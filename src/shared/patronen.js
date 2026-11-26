@@ -50,6 +50,19 @@ JE.patronen = (function () {
       AVIS: { NL: 'Advies', FR: 'Avis' },
     },
 
+    /**
+     * Namen van rechtscolleges per ECLI-code, voor leesbare lijsten "citeert / geciteerd door".
+     * BRON: filterlabels op Juportal-resultatenpagina's (26-11-2026) en CLAUDE.md. Onbekende codes
+     * worden als code getoond. Aan te vullen uit de officiële ECLI-documentatie.
+     */
+    hofNamen: {
+      CASS: 'Hof van Cassatie', GHCC: 'Grondwettelijk Hof', RVSCE: 'Raad van State',
+      HBANT: 'Hof van beroep Antwerpen', CABRL: 'Hof van beroep Brussel', HBGNT: 'Hof van beroep Gent',
+      EAOVL: 'Rechtbank eerste aanleg Oost-Vlaanderen', ORGNT: 'Ondernemingsrechtbank Gent',
+      ORBRL: 'Nederlandstalige ondernemingsrechtbank Brussel', ARGNT: 'Arbeidsrechtbank Gent',
+      COHSAV: 'Commissie financiële hulp slachtoffers',
+    },
+
     /** Cassatierolnummer, bv. C.19.0550.F (letter = soort zaak, laatste letter = taal). */
     cassatieRolnummer: /^([A-Z])\.?\s?(\d{2})\.?\s?(\d{4})\.?\s?([NFD])$/i,
 
@@ -98,16 +111,58 @@ JE.patronen = (function () {
         versies: ['Versie(s)', 'Version(s)'],
         arrest: ['Vonnis/arrest', 'Jugement/arrêt'],
       },
+      /** Labels in fiches en annotaties (label: waarde). */
+      ficheLabels: {
+        cas: ['Thesaurus CAS', 'Thésaurus Cassation'], utu: ['UTU-thesaurus', 'Thésaurus UTU'],
+        vrij: ['Vrije woorden', 'Mots libres'], wet: ['Wettelijke bepalingen', 'Bases légales'],
+        publicaties: ['Publicaties', 'Publications'],
+      },
       /** Legende met soort en datum: "Vonnis/arrest van 09 januari 2023". */
       titel: /^(Vonnis\/arrest van|Conclusie van het Openbaar Ministerie van|Jugement\/arrêt du|Conclusions? du Ministère public du)\s+(.+)$/i,
       tekstLegende: /^(Tekst van de beslissing|Tekst van de conclusie|Texte de la décision|Texte des conclusions)/i,
       citeert: /^(citeert|cite)\s*:?$/i,
       geciteerdDoor: /^(geciteerd door|cité par)\s*:?$/i,
-      /** Advocaat-generaal die concludeerde (NL en FR). */
+      /** Advocaat-generaal die concludeerde (NL en FR). Groep 1 = titel, groep 2 = naam. */
       advocaatGeneraal: [
-        /Advocaat-generaal\s+(?:met opdracht\s+)?([A-ZÀ-Ý][^\n<]{1,60}?)\s+heeft\s+geconcludeerd/,
-        /(?:L['’])?avocat général\s+(?:délégué\s+)?([A-ZÀ-Ý][^\n<]{1,60}?)\s+a\s+conclu/i,
+        /((?:Eerste\s+)?[Aa]dvocaat-generaal(?:\s+met\s+opdracht)?|Procureur-generaal)\s+([A-ZÀ-Ý][^\n<]{1,60}?)\s+heeft\s+geconcludeerd/,
+        /((?:[Pp]remier\s+)?[Aa]vocat\s+général(?:\s+délégué)?|[Pp]rocureur\s+général)\s+([A-ZÀ-Ý][^\n<]{1,60}?)\s+a\s+conclu/,
+        /Conclusie\s+van\s+(?:de\s+)?((?:eerste\s+)?advocaat-generaal(?:\s+met\s+opdracht)?|procureur-generaal)\s+([A-ZÀ-Ý][^:\n<]{1,40}?)\s*:/i,
+        /Conclusions?\s+de\s+(?:M\.\s+|Mme\s+)?(?:l['’])?((?:premier\s+)?avocat\s+général(?:\s+délégué)?|procureur\s+général)\s+([A-ZÀ-Ý][^:\n<]{1,40}?)\s*:/i,
       ],
+      /** Afkorting van de titel in een referentie ("concl. adv.-gen. …"). VOORSTEL, na te kijken. */
+      agAfkorting: [
+        [/^eerste advocaat-generaal/i, 'eerste adv.-gen.'], [/^advocaat-generaal/i, 'adv.-gen.'],
+        [/^procureur[- ]g[eé]n[eé]ra/i, 'proc.-gen.'], [/^premier avocat/i, 'eerste adv.-gen.'], [/^avocat/i, 'adv.-gen.'],
+      ],
+      /** Scheidingslijn vóór de voetnoten ("________"). */
+      notenScheiding: /^_{5,}$/,
+      /** Begin van een voetnoot onderaan: "(1) …". */
+      notenBegin: /^\((\d{1,3})\)\s*/,
+      /** Verwijzing naar een voetnoot in de tekst: "(1)" (niet aan het begin van een regel). */
+      notenVerwijzing: /\((\d{1,3})\)/g,
+      /** Sterke koppen (hoofdstukken): "I. RECHTSPLEGING …", "II.Beoordeling", "OM DEZE REDENEN", "Par ces motifs". */
+      kop1: [/^[IVX]{1,4}\.\s*[A-Za-zÀ-ÿ].{0,90}$/, /^(OM DEZE REDENEN|Om deze redenen|PAR CES MOTIFS|Par ces motifs|Dictum|DICTUM)[,:]?$/],
+      /** Tussenkoppen (pas na de eerste sterke kop): "Beoordeling", "Eerste middel", "A. …", "Sur le moyen :". */
+      kop2: [
+        /^(Beoordeling|Ontvankelijkheid|Vordering tot (?:gemeenverklaring|bindendverklaring)|Middel|Cassatiemiddel|Ambtshalve middel|Recevabilité|Le moyen|Sur la recevabilité.*)$/,
+        /^(Eerste|Tweede|Derde|Vierde|Vijfde|Zesde|Enig) (middel|onderdeel)( in zijn geheel)?$/,
+        /^Sur le (premier |deuxième |second |troisième |quatrième )?(moyen|branche)( pris en sa .{1,30} branche)?\s*:?$/,
+        /^Quant (au|à la) .{1,60}\s*:?$/,
+        /^[A-H]\.\s*[A-ZÀ-Ý][^.;]{2,110}$/,
+      ],
+      /** Koppen om rechtstreeks naartoe te springen. */
+      sprongBeoordeling: /^(?:[IVX]+\.\s*)?(Beoordeling|BESLISSING VAN HET HOF|La décision de la Cour|Sur le moyen)/i,
+      sprongDictum: /^(Dictum|OM DEZE REDENEN|Par ces motifs)/i,
+      /** Kernoverwegingen bij het Hof van Cassatie (automatische markering, uitschakelbaar). VOORSTEL. */
+      kern: [
+        /^(?:\d+\.\s*)?Krachtens (?:de )?artikel/, /^(?:\d+\.\s*)?Uit (?:die|deze|voormelde|de voormelde) (?:bepaling|bepalingen|wetsbepaling|wetsbepalingen)(?:en)? volgt/,
+        /^(?:\d+\.\s*)?Luidens (?:de )?artikel/, /^(?:\d+\.\s*)?Overeenkomstig (?:de )?artikel/,
+        /(?:faalt|falen) naar recht/, /^(?:\d+\.\s*)?(?:Het|Dit|Het onderdeel|Het middel) (?:middel |onderdeel )?kan niet worden aangenomen/,
+        /^(?:\d+\.\s*)?(?:En vertu de|Suivant|Aux termes de) l['’]article/, /^(?:\d+\.\s*)?Il (?:suit|s['’]ensuit|résulte) de (?:cette|ces) disposition/,
+        /manque en droit/, /ne peut être accueilli/,
+      ],
+      /** Pasicrisie / Arresten van het Hof van Cassatie in de bibliografische gegevens. */
+      pasicrisie: /\b(Pas\.|Pasicrisie|Arr\.\s?Cass\.|A\.C\.|AC)\s*,?\s*(\d{4})[^;\n]*/,
       /** Koppen in cassatiearresten (fase 2 bouwt hierop verder; na te kijken op meer voorbeelden). */
       koppen: {
         NL: [/^I+V?\.?\s+RECHTSPLEGING VOOR HET HOF/i, /^I+V?\.?\s+CASSATIEMIDDEL/i, /^I+V?\.?\s+BESLISSING VAN HET HOF/i, /^Beoordeling\b/i, /^(Eerste |Tweede |Derde )?[Mm]iddel\b/, /^Dictum\b/i],

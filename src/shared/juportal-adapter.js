@@ -362,7 +362,8 @@ JE.juportal = (function () {
     // Rechtscollege: het icoon met alt-tekst vlak boven de metagegevens.
     const imgs = [...doc.querySelectorAll('img[alt]')].map((i) => JE.schoon(i.getAttribute('alt'))).filter((a) => a && !/JUPORTAL/i.test(a));
     let ag = '';
-    for (const re of pb.advocaatGeneraal) { const m = re.exec(tekst); if (m) { ag = JE.schoon(m[1]); break; } }
+    let agTitel = '';
+    for (const re of pb.advocaatGeneraal) { const m = re.exec(tekst); if (m) { agTitel = JE.schoon(m[1]); ag = JE.schoon(m[2]); break; } }
 
     const gerelateerd = { citeert: [], geciteerdDoor: [] };
     let modus = null;
@@ -390,16 +391,131 @@ JE.juportal = (function () {
       jaar: info.jaar,
       taal: taalDoc,
       advocaatGeneraal: ag,
+      advocaatGeneraalTitel: agTitel,
       pdf: pdf ? absoluut(pdf.getAttribute('href')) : '',
       gerelateerd,
       heeftTekst: !!tekstBlok,
     };
   }
 
+  // ---------------------------------------------------------------- tekst, voetnoten, fiches
+
+  /** Element met de tekst van de beslissing (de <div> onder de legende "Tekst van …"). */
+  function tekstElement(doc) {
+    const legende = [...doc.querySelectorAll('legend')].find((l) => P().beslissing.tekstLegende.test(JE.schoon(l.textContent)));
+    if (!legende) return null;
+    const veld = legende.parentElement;
+    return veld.querySelector('div') || veld;
+  }
+
+  /**
+   * Inhoud van een knoop als veilige HTML: tekst ontsnapt, links naar beslissingen behouden,
+   * opmaak (b, i, u, sup, sub) behouden, al het andere (stijlen, spans) weggelaten.
+   */
+  function veiligeHtml(knopen) {
+    let uit = '';
+    for (const k of knopen) {
+      if (k.nodeType === 3) { uit += JE.html(k.textContent.replace(/ /g, ' ')); continue; }
+      if (k.nodeType !== 1) continue;
+      const tag = k.tagName.toLowerCase();
+      const binnen = veiligeHtml([...k.childNodes]);
+      if (tag === 'a') {
+        const href = k.getAttribute('href') || '';
+        if (/^\/content\/ECLI:|^https?:\/\//.test(href)) {
+          uit += `<a href="${JE.html(absoluut(href))}"${/^\/content/.test(href) ? ' class="je-ecli"' : ' target="_blank" rel="noopener"'}>${binnen}</a>`;
+        } else uit += binnen;
+      } else if (['b', 'strong', 'i', 'em', 'u', 'sup', 'sub'].includes(tag)) {
+        uit += `<${tag}>${binnen}</${tag}>`;
+      } else uit += binnen;
+    }
+    return uit;
+  }
+
+  /** Regels van de tekst (gesplitst op <br> en <p>), elk met { html, tekst }. */
+  function tekstRegels(el) {
+    const regels = [];
+    let huidig = [];
+    const sluit = () => {
+      const html = veiligeHtml(huidig).replace(/\s+/g, ' ').trim();
+      const tekst = JE.schoon(huidig.map((k) => k.textContent).join(''));
+      if (tekst) regels.push({ html, tekst });
+      huidig = [];
+    };
+    const loop = (knoop) => {
+      for (const k of [...knoop.childNodes]) {
+        if (k.nodeType === 1 && k.tagName === 'BR') sluit();
+        else if (k.nodeType === 1 && ['P', 'DIV'].includes(k.tagName)) { sluit(); loop(k); sluit(); } else huidig.push(k);
+      }
+    };
+    loop(el);
+    sluit();
+    return regels;
+  }
+
+  /**
+   * Tekst van een beslissing gestructureerd: blokken (kop1, kop2, p) en voetnoten.
+   * Voetnoten: na de LAATSTE scheidingslijn "_____" waarop "(1) …" volgt.
+   */
+  function leesTekst(doc) {
+    const el = tekstElement(doc);
+    if (!el) return null;
+    const pb = P().beslissing;
+    const regels = tekstRegels(el);
+
+    // Voetnoten afsplitsen.
+    const noten = {};
+    let einde = regels.length;
+    for (let i = regels.length - 2; i >= 0; i--) {
+      if (pb.notenScheiding.test(regels[i].tekst) && pb.notenBegin.test(regels[i + 1].tekst)) { einde = i; break; }
+    }
+    let nr = null;
+    for (const r of regels.slice(einde + 1)) {
+      const m = pb.notenBegin.exec(r.tekst);
+      if (m) { nr = m[1]; noten[nr] = r.html.replace(/^\(\d{1,3}\)\s*/, ''); } else if (nr) noten[nr] += '<br>' + r.html;
+    }
+
+    // Koppen herkennen.
+    const blokken = [];
+    let naSterk = false;
+    for (const r of regels.slice(0, einde)) {
+      const t = r.tekst;
+      const eindLeesteken = /[.;,]$/.test(t);
+      let soort = 'p';
+      if (pb.sprongDictum.test(t) && t.length <= 30) { soort = 'kop1'; naSterk = true; } else if (!eindLeesteken && t.length <= 95 && pb.kop1.some((re) => re.test(t))) { soort = 'kop1'; naSterk = true; } else if (naSterk && !/[.;,]$/.test(t) && t.length <= 115 && pb.kop2.some((re) => re.test(t))) soort = 'kop2';
+      blokken.push({ soort, html: r.html, tekst: t });
+    }
+    return { blokken, noten };
+  }
+
+  /** Fiches: { titel, tekst, rijen: [{label, html}] }. */
+  function leesFiches(doc) {
+    const uit = [];
+    for (const legende of doc.querySelectorAll('legend')) {
+      const titel = JE.schoon(legende.textContent);
+      if (!/^(Fiches?|Notices?)\b/i.test(titel)) continue;
+      const veld = legende.parentElement;
+      const tekstDiv = veld.querySelector(':scope > div');
+      const rijen = [...veld.querySelectorAll('tr')].filter((tr) => tr.cells.length >= 2 && JE.schoon(tr.cells[0].textContent))
+        .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), html: veiligeHtml([...tr.cells[1].childNodes]).replace(/\s+/g, ' ').trim() }));
+      uit.push({ titel, tekst: tekstDiv ? JE.schoon(tekstDiv.textContent) : '', rijen });
+    }
+    return uit;
+  }
+
+  /** Annotaties (publicaties) als tekst en HTML. */
+  function leesAnnotaties(doc) {
+    const legende = [...doc.querySelectorAll('legend')].find((l) => /^(Annotaties|Annotations)/i.test(JE.schoon(l.textContent)));
+    if (!legende) return null;
+    const veld = legende.parentElement;
+    const rijen = [...veld.querySelectorAll('tr')].filter((tr) => tr.cells.length >= 2 && JE.schoon(tr.cells[0].textContent))
+      .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), html: veiligeHtml([...tr.cells[1].childNodes]).replace(/\s+/g, ' ').trim(), tekst: JE.schoon(tr.cells[1].textContent) }));
+    return rijen;
+  }
+
   return {
     domeinen, basisUrl, paden, velden, sel,
     isJuportal, formulierUrl, beslissingUrl, pdfUrl, absoluut,
     zoekFormulier, leesKeuzelijsten, vulFormulier, wisGeolocatie, zoekKnop, heeftCaptcha, leesFormulierMelding,
-    ecliInfo, leesResultaten, leesBeslissing,
+    ecliInfo, leesResultaten, leesBeslissing, tekstElement, leesTekst, leesFiches, leesAnnotaties, veiligeHtml,
   };
 })();

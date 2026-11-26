@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Proef leesweergave — Juportal enhanced</title>
+</head>
+<body>
+<!--
+  Proefpagina voor ontwikkeling: laadt een bewaarde Juportal-beslissing uit tests/fixtures en
+  voert daarop het echte content script van de leesweergave uit, met een nagebootste opslag.
+  Er wordt niets naar Juportal gestuurd (externe verzoeken mislukken hier bewust).
+  Parameters: ?f=conclusie-om-nl (bestandsnaam zonder .html), &taal=FR, &thema=sepia|donker,
+  &noten=onderaan, &termen=derdenbeslag
+-->
+<script>
+  (async function () {
+    const q = new URLSearchParams(location.search);
+    const opslag = { instellingen: { taal: q.get('taal') || 'NL', lezen: { thema: q.get('thema') || 'licht', noten: q.get('noten') || 'naast' } } };
+    const api = {
+      get: async (k) => (k == null ? { ...opslag } : Object.fromEntries([].concat(k).filter((s) => s in opslag).map((s) => [s, opslag[s]]))),
+      set: async (o) => Object.assign(opslag, JSON.parse(JSON.stringify(o))), remove: async () => {},
+    };
+    window.chrome = { storage: { local: api, session: api, onChanged: { addListener() {} } }, runtime: { sendMessage: async (b) => { window.__bericht = b; return { ok: true }; }, getURL: (p) => '../' + p } };
+    if (q.get('termen')) history.replaceState(null, '', location.pathname + location.search + '#je=' + encodeURIComponent(JSON.stringify(q.get('termen').split(','))));
+
+    const html = await (await fetch('fixtures/' + (q.get('f') || 'conclusie-om-nl') + '.html')).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    document.documentElement.setAttribute('lang', doc.documentElement.getAttribute('lang') || 'nl');
+    document.body.innerHTML = doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '');
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = '../src/pages/ontwerp.css';
+    document.head.append(css);
+    for (const src of ['shared/basis.js', 'shared/teksten.js', 'shared/patronen.js', 'data/wetboeken.js', 'shared/juportal-adapter.js', 'shared/citaat.js', 'shared/opslag.js', 'content/beslissing.js']) {
+      await new Promise((ok, nok) => { const el = document.createElement('script'); el.src = '../src/' + src; el.onload = ok; el.onerror = () => nok(new Error(src)); document.body.append(el); });
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+    const root = document.getElementById('je-lees');
+    if (window.__fout) return;
+    document.title = 'PROEF LEES ' + (root ? 'actief' : 'NIET actief') +
+      '; koppen: ' + document.querySelectorAll('#je-lees .lees-tekst h2, #je-lees .lees-tekst h3').length +
+      '; voetnootverwijzingen: ' + document.querySelectorAll('#je-lees sup.vn').length +
+      '; zijnoten: ' + document.querySelectorAll('#je-lees .lees-noten.naast .lees-noot').length +
+      '; kern: ' + document.querySelectorAll('#je-lees p.kern').length +
+      '; artikellinks: ' + document.querySelectorAll('#je-lees a.je-art').length +
+      '; rollinks: ' + document.querySelectorAll('#je-lees a.je-rol').length +
+      '; termen: ' + document.querySelectorAll('#je-lees mark.term').length +
+      '; referentie: ' + ((document.querySelector('#je-lees .lees-ref a.ref') || {}).textContent || '-') +
+      '; origineel verborgen: ' + (getComputedStyle(document.querySelector('#conteneur')).display === 'none');
+  })().catch((e) => { document.title = 'PROEF FOUT ' + e.message; });
+  window.addEventListener('unhandledrejection', (e) => { document.title = 'PROEF FOUT (async) ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); window.__fout = true; });
+  window.addEventListener('error', (e) => { document.title = 'PROEF JS-FOUT ' + e.message + ' @' + e.filename + ':' + e.lineno; });
+</script>
+</body>
+</html>

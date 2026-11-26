@@ -55,6 +55,8 @@
     if (uitLink) {
       s.z = { ...ZV.leeg(), ...uitLink };
       zetFormulier(s.z);
+      if (s.z.wetsartikelTekst || (s.z.basisWet || []).length) $('#secWet').open = true;
+      if (s.z.ecli || s.z.rolnummer) $('#secEcli').open = true;
       toonMelding(t('m.linkGeladen'), 'ok', { duur: 6000 });
     }
     werkAllesBij();
@@ -815,6 +817,13 @@
     return html;
   }
 
+  /** Link naar de beslissing: taal volgens de instellingen (D 64), zoektermen meegeven voor markering (B 48). */
+  function beslissingLink(r, termen) {
+    let url = r.url;
+    if (s.inst.linkTaal === 'NL' || s.inst.linkTaal === 'FR') url = url.replace(/\/(NL|FR|DE)(?=$|[?#])/, '/' + s.inst.linkTaal);
+    return url.replace(/#.*$/, '') + (termen.length ? '#je=' + encodeURIComponent(JSON.stringify(termen)) : '');
+  }
+
   function tekenItem(r, termen, i, metVia) {
     const soort = soortVan(r);
     const eerste = r.fiches.find((f) => f.tekst) || null;
@@ -838,7 +847,7 @@
       </div>
       ${eerste ? `<p class="r-fiche">${markeer(eerste.tekst, termen)}</p>` : trefwoord ? `<p class="r-geenfiche">${markeer(trefwoord, termen)}</p>` : `<p class="r-geenfiche">${JE.html(t('r.geenFiche'))}</p>`}
       <div class="r-acties">
-        <a href="${JE.html(r.url)}" target="_blank" rel="noopener" data-open>${JE.html(t('r.open'))}</a>
+        <a href="${JE.html(beslissingLink(r, termen))}" target="_blank" rel="noopener" data-open>${JE.html(t('r.open'))}</a>
         <button type="button" data-actie="kopieer" title="${JE.html(t('r.kopieer.uitleg'))}">${JE.html(t('r.kopieer'))}</button>
         ${pdf}
         ${r.fiches.length ? `<button type="button" data-actie="open" aria-expanded="${open}">${JE.html(open ? t('r.fichesDicht') : t('r.fichesOpen', { n: r.fiches.length }))}</button>` : ''}
@@ -867,7 +876,7 @@
   async function kopieerReferentie(r) {
     const tekst = JE.citaat.maak(r, { sjabloon: s.inst.citeerSjabloon, afkortingen: s.inst.afkortingen, taal: 'NL' });
     try {
-      await JE.citaat.kopieer(tekst, JE.juportal.beslissingUrl(r.ecli, r.taal));
+      await JE.citaat.kopieer(tekst, beslissingLink(r, []));
       toonMelding(t('m.gekopieerd', { tekst }), 'ok', { duur: 4000 });
     } catch (err) {
       toonMelding(t('m.kopieerFout'), 'fout', { oplossing: t('m.kopieerOplossing') });

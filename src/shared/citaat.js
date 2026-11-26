@@ -64,7 +64,24 @@ JE.citaat = (function () {
     tekst = tekst.replace(/,\s*(?=[.,]|$)/g, '').replace(/\s+([.,])/g, '$1').replace(/\.\.+$/, '.').replace(/\s{2,}/g, ' ').trim();
     // Rolnummer eindigt soms zelf op een punt? Dan geen dubbele punt.
     tekst = tekst.replace(/\.\.$/, '.');
+    // Conclusie van het openbaar ministerie (alleen als die gepubliceerd is): vóór het slotpunt.
+    if (item.conclusie && o.metConclusie !== false) {
+      tekst = tekst.replace(/\.?$/, `, concl. ${item.conclusie}.`);
+    }
     return tekst;
+  }
+
+  /**
+   * "Hendrik Modelman" + "Advocaat-generaal" → "adv.-gen. H. Modelman".
+   * VOORSTEL, na te kijken (afkortingen in patronen.beslissing.agAfkorting).
+   */
+  function conclusieNaam(naam, titel) {
+    if (!naam) return '';
+    const delen = JE.schoon(naam).split(' ');
+    // Voornaam afkorten als die met een hoofdletter begint en er nog een familienaam volgt.
+    const kort = delen.length > 1 && /^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(delen[0]) ? [delen[0][0] + '.', ...delen.slice(1)].join(' ') : delen.join(' ');
+    const regel = JE.patronen.beslissing.agAfkorting.find(([re]) => re.test(titel || 'advocaat-generaal'));
+    return `${regel ? regel[1] : 'adv.-gen.'} ${kort}`;
   }
 
   /** Klembord: platte tekst + HTML met hyperlink naar Juportal. */
@@ -83,5 +100,5 @@ JE.citaat = (function () {
     return true;
   }
 
-  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, kopieer };
+  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, kopieer, conclusieNaam };
 })();

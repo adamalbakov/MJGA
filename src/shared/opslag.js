@@ -25,6 +25,25 @@ JE.opslag = (function () {
     favorieteWetten: null, // Juportal-labels bovenaan "Wetboek of wet"; null = JE.wetboeken.favorietenStandaard
     standaardZoekopdracht: null, // null = JE.zoekvraag.leeg()
     cacheUren: 24,
+    citeerConclusie: true, // "concl. adv.-gen. …" toevoegen als er een gepubliceerde conclusie is
+    linkTaal: 'origineel', // taal van links naar Juportal: 'origineel', 'NL' of 'FR'
+    herstijlen: true, // beslissingen standaard in de leesweergave tonen
+    lezen: {
+      letter: 'serif', // 'serif', 'sans' of 'leesbaar'
+      grootte: 18, // px
+      regel: 1.6,
+      breedte: 72, // tekens per regel (ch)
+      uitlijning: 'left', // 'left' of 'justify'
+      thema: 'licht', // 'licht', 'sepia' of 'donker'
+      noten: 'naast', // 'naast' of 'onderaan'
+      autoMarkeringen: true, // kernoverwegingen bij Cassatie markeren
+    },
+    aiOpdrachten: [
+      'Vat samen: feiten, vraagstelling, beoordeling, beslissing.',
+      'Welk aanslagjaar en welke wetsartikelen worden toegepast?',
+      'Geef de kernoverweging letterlijk weer.',
+      'Vertaal deze Franse passage naar het Nederlands.',
+    ],
   };
 
   async function lees(sleutel, standaard) {
@@ -37,7 +56,7 @@ JE.opslag = (function () {
 
   async function instellingen() {
     const eigen = await lees('instellingen', {});
-    return { ...STANDAARD_INSTELLINGEN, ...eigen };
+    return { ...STANDAARD_INSTELLINGEN, ...eigen, lezen: { ...STANDAARD_INSTELLINGEN.lezen, ...(eigen.lezen || {}) } };
   }
   async function bewaarInstellingen(deel) {
     const huidig = await lees('instellingen', {});

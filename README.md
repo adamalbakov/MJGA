@@ -29,6 +29,26 @@ Geen officiële toepassing van de FOD Justitie.
   opnieuw is meteen klaar, zonder Juportal te belasten.
 - De verborgen locatievelden van het Juportal-formulier worden altijd leeg gelaten.
 
+## Een beslissing lezen
+
+Open je een beslissing op Juportal (`/content/ECLI…`), dan toont de extensie ze in een
+**leesweergave**: grote, rustige letters, duidelijke koppen, een inhoudstafel met snelknoppen
+naar de beoordeling en de beslissing, voetnoten naast de tekst, en bovenaan de referentie in
+jouw citeerwijze. Met **Originele weergave** schakel je terug naar Juportal zelf.
+
+- **Leesinstellingen**: lettertype, grootte, regelafstand, regelbreedte, uitlijning, kleur
+  (licht, sepia, donker), voetnoten naast de tekst of onderaan. Elke wijziging zie je meteen.
+- **Kernoverwegingen** bij het Hof van Cassatie krijgen automatisch een gele achtergrond
+  (uit te schakelen).
+- **Klikbare** ECLI-nummers, rolnummers en wetsartikelen (die laatste twee openen het zoekscherm).
+- **Conclusie van het OM**: bij een cassatiearrest kijkt de extensie of er een gepubliceerde
+  conclusie is (één opvraging, daarna bewaard) en vermeldt ze in de referentie.
+- **Kopiëren**: wie tekst kopieert, krijgt de referentie er automatisch bij.
+  **Kopieer voor AI** kopieert de tekst met de referentie en een opdracht naar keuze.
+- **Pdf downloaden** met een vaste bestandsnaam, bv. `Cass. 2023-01-09 C.22.0231.N.pdf`.
+- **NL en FR naast elkaar** bij vertaalde arresten (de andere versie wordt pas na een klik opgehaald).
+- Sneltoetsen: `n` / `Shift+n` volgende / vorige zoekterm, `+` / `-` letters groter / kleiner.
+
 ## Privacy
 
 Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten, tijdelijke opslag) blijven

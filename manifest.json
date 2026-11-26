@@ -61,6 +61,24 @@
         "src/content/resultaten.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://juportal.be/content/*",
+        "https://juportal.just.fgov.be/content/*"
+      ],
+      "css": ["src/pages/ontwerp.css"],
+      "js": [
+        "src/shared/basis.js",
+        "src/shared/teksten.js",
+        "src/shared/patronen.js",
+        "src/data/wetboeken.js",
+        "src/shared/juportal-adapter.js",
+        "src/shared/citaat.js",
+        "src/shared/opslag.js",
+        "src/content/beslissing.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "options_ui": {

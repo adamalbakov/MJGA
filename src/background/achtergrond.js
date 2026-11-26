@@ -109,6 +109,14 @@ async function verwerk(bericht, afzender) {
     }
 
     // ---------------------------------------------------- vanuit de content scripts
+    case 'je:openZoeken': {
+      // Vanuit een beslissing: eigen zoekscherm openen, ingevuld (zoeken gebeurt pas na een klik).
+      const z = bericht.z && typeof bericht.z === 'object' ? bericht.z : {};
+      const hash = Object.keys(z).length ? '#z=' + encodeURIComponent(JSON.stringify(z)) : '';
+      await api.tabs.create({ url: api.runtime.getURL('src/pages/zoeken.html') + hash, index: afzender.tab ? afzender.tab.index + 1 : undefined });
+      return { ok: true };
+    }
+
     case 'je:formulierKlaar': {
       const op = await opdrachtVoorTab(tabId);
       if (!op) return { actie: null }; // gewone pagina van de gebruiker: niets doen

@@ -64,6 +64,20 @@
     tekenVerborgen();
     voorbeeld();
 
+    $('#herstijlen').checked = inst.herstijlen !== false;
+    $('#citeerConclusie').checked = inst.citeerConclusie !== false;
+    $('#linkTaal').value = inst.linkTaal || 'origineel';
+    $('#aiOpdrachten').value = (inst.aiOpdrachten || []).join('\n');
+    $('#knopLezenBewaar').addEventListener('click', async () => {
+      await JE.opslag.bewaarInstellingen({
+        herstijlen: $('#herstijlen').checked,
+        citeerConclusie: $('#citeerConclusie').checked,
+        linkTaal: $('#linkTaal').value,
+        aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),
+      });
+      melding(t('opt.bewaard'));
+    });
+
     $('#taal').addEventListener('change', async (e) => {
       await JE.opslag.bewaarInstellingen({ taal: e.target.value });
       location.reload();

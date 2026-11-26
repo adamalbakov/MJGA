@@ -158,6 +158,41 @@
     gelijk('koppelteken: uitzondering respecteren', ZV.koppeltekensAfschermen('proces-verbaal nietigheid', ['proces-verbaal']).expressie, 'proces-verbaal nietigheid');
     gelijk('naarJuportal: geen interne velden', ['geenAanhalingstekens', 'datumInTekst', 'wetsartikelTekst'].filter((k) => k in ZV.naarJuportal({ ...leeg, wetsartikelTekst: 'x' })), []);
 
+    // ------------------------------------------------------------ fase 2: tekst, koppen, voetnoten
+    const koppen = (d) => d.blokken.filter((b) => b.soort !== 'p').map((b) => `${b.soort}:${b.tekst}`);
+    const tNl = JE.juportal.leesTekst(await pagina('beslissing-cassatie-nl.html'));
+    gelijk('cassatie NL: koppen', koppen(tNl), [
+      'kop1:I. RECHTSPLEGING VOOR HET HOF', 'kop1:II. CASSATIEMIDDELEN', 'kop1:III. BESLISSING VAN HET HOF',
+      'kop2:Beoordeling', 'kop2:Eerste middel', 'kop2:Tweede middel', 'kop2:Vordering tot gemeenverklaring', 'kop1:Dictum']);
+    waar('cassatie NL: kernoverweging "Krachtens artikel" herkend', tNl.blokken.some((b) => b.soort === 'p' && JE.patronen.beslissing.kern.some((re) => re.test(b.tekst)) && /^1\.\s*Krachtens/.test(b.tekst)));
+    waar('cassatie NL: "faalt naar recht" herkend', tNl.blokken.some((b) => /faalt naar recht/.test(b.tekst) && JE.patronen.beslissing.kern.some((re) => re.test(b.tekst))));
+    gelijk('cassatie NL: geen voetnoten', Object.keys(tNl.noten).length, 0);
+    const tFr = JE.juportal.leesTekst(await pagina('beslissing-cassatie-fr.html'));
+    gelijk('cassatie FR: koppen', koppen(tFr), [
+      'kop1:I. La procédure devant la Cour', 'kop1:II. Le moyen de cassation', 'kop1:III. La décision de la Cour', 'kop2:Sur le moyen :', 'kop1:Par ces motifs,']);
+    const tFeit = JE.juportal.leesTekst(await pagina('beslissing-feitenrechter.html'));
+    const kFeit = koppen(tFeit);
+    waar('feitenrechter: "I. Voorgaanden" en "II.Beoordeling" als hoofdstuk', kFeit.includes('kop1:I. Voorgaanden') && kFeit.includes('kop1:II.Beoordeling'), JSON.stringify(kFeit));
+    waar('feitenrechter: "A. In hoofdorde…" als tussenkop', kFeit.some((k) => /^kop2:A\. In hoofdorde/.test(k)), JSON.stringify(kFeit));
+    waar('feitenrechter: "OM DEZE REDENEN"', kFeit.includes('kop1:OM DEZE REDENEN'), JSON.stringify(kFeit));
+    waar('feitenrechter: geen koppen in de hoofding (partijen)', !kFeit.some((k) => /appellant|SCHELFHOUT/.test(k)), JSON.stringify(kFeit));
+    const tConc = JE.juportal.leesTekst(await pagina('conclusie-om-nl.html'));
+    gelijk('conclusie: 11 voetnoten', Object.keys(tConc.noten).length, 11);
+    waar('conclusie: voetnoot 2 met link naar arrest', /href="https:\/\/juportal\.be\/content\/ECLI:BE:CASS:2008:ARR\.20080926\.2\/NL"/.test(tConc.noten['2']), tConc.noten['2']);
+    waar('conclusie: verwijzing "(1)" in de tekst', tConc.blokken.some((b) => /derde\(1\)/.test(b.tekst)));
+    waar('conclusie: scheidingslijn niet in de tekst', !tConc.blokken.some((b) => /^_{5,}$/.test(b.tekst)));
+    gelijk('conclusie: advocaat-generaal', conc.advocaatGeneraal, 'Tester');
+    gelijk('cassatie NL: titel advocaat-generaal', nl.advocaatGeneraalTitel, 'Advocaat-generaal');
+    gelijk('referentie met conclusie', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2023-01-09', rolnummer: 'C.22.0231.N', conclusie: JE.citaat.conclusieNaam('Hendrik Modelman', 'Advocaat-generaal') }),
+      'Cass. 9 januari 2023, C.22.0231.N, concl. adv.-gen. H. Modelman.');
+    gelijk('referentie: conclusie uitgeschakeld', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2023-01-09', rolnummer: 'C.22.0231.N', conclusie: 'adv.-gen. H. Modelman' }, { metConclusie: false }),
+      'Cass. 9 januari 2023, C.22.0231.N.');
+    gelijk('conclusienaam FR', JE.citaat.conclusieNaam('Philippe Modèle', "L'avocat général".replace("L'", '')), 'adv.-gen. P. Modèle');
+    const fichesNl = JE.juportal.leesFiches(await pagina('beslissing-cassatie-nl.html'));
+    waar('fiches gelezen', fichesNl.length >= 3 && fichesNl[0].rijen.length >= 1, JSON.stringify(fichesNl.slice(0, 1)));
+    const annFr = JE.juportal.leesAnnotaties(await pagina('beslissing-cassatie-fr.html'));
+    waar('annotaties gelezen', annFr && /Revue pratique des sociétés/.test(annFr[0].tekst), JSON.stringify(annFr));
+
     // ------------------------------------------------------------ zoeken op artikel (sectie N)
     gelijk('artikel: kaal nummer', ZV.artikelNormaal('49'), '49');
     gelijk('artikel: art. 49', ZV.artikelNormaal('art. 49'), '49');
