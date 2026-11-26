@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Proef instellingen — Juportal enhanced</title>
+  <link rel="stylesheet" href="../src/pages/ontwerp.css">
+</head>
+<body>
+<!-- Proefpagina voor ontwikkeling: laadt de echte instellingenpagina met een nagebootste opslag. ?taal=FR&thema=donker -->
+<script>
+  (function () {
+    const q = new URLSearchParams(location.search);
+    const opslag = { instellingen: { taal: q.get('taal') || 'NL', thema: q.get('thema') || 'systeem', verborgenRechtscolleges: ['Raad van State'] } };
+    const api = {
+      get: async (k) => (k == null ? { ...opslag } : Object.fromEntries([].concat(k).filter((s) => s in opslag).map((s) => [s, opslag[s]]))),
+      set: async (o) => Object.assign(opslag, o), remove: async () => {},
+    };
+    window.chrome = { storage: { local: api, session: api, onChanged: { addListener() {} } } };
+  })();
+  (async function () {
+    const doc = new DOMParser().parseFromString(await (await fetch('../src/pages/opties.html')).text(), 'text/html');
+    document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
+    for (const s of doc.querySelectorAll('script[src]')) {
+      await new Promise((ok) => { const el = document.createElement('script'); el.src = '../src/pages/' + s.getAttribute('src'); el.onload = ok; document.body.append(el); });
+    }
+    setTimeout(() => { document.title = 'PROEF KLAAR ' + document.getElementById('citeerVoorbeeld').textContent; }, 300);
+  })();
+</script>
+</body>
+</html>

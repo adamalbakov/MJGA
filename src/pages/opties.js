@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
+  const t = (k, v) => JE.t(k, v);
 
   /** Voorbeelden voor de voorvertoning (echte beslissingen uit de testpagina's). */
   const VOORBEELDEN = [
@@ -9,9 +10,9 @@
     { rechtscollege: 'Hof van beroep van Gent', datum: '2011-02-22', rolnummer: '2010-AR-0443', ecli: 'ECLI:BE:HBGNT:2011:ARR.20110222.8' },
     { rechtscollege: 'Ondernemingsrechtbank Gent', datum: '2025-05-20', rolnummer: 'O/19/00135', ecli: 'ECLI:BE:ORGNT:2025:JUG.20250520.1' },
   ];
+  // Namen zoals vastgesteld in Juportal-resultaten (26-11-2026); andere namen voegt de gebruiker toe.
   const STANDAARD_NAMEN = [
     'Hof van Cassatie', 'Grondwettelijk Hof (Arbitragehof)', 'Raad van State',
-    // Namen zoals vastgesteld in Juportal-resultaten (26-11-2026); andere namen voegt de gebruiker toe.
     'Hof van beroep van Antwerpen', 'Hof van beroep van Brussel', 'Hof van beroep van Gent',
     'Ondernemingsrechtbank Gent', 'Rechtbank eerste aanleg Oost-Vlaanderen',
   ];
@@ -21,7 +22,7 @@
 
   function melding(tekst, soort) {
     const m = $('#melding');
-    m.className = 'melding ' + (soort || 'ok');
+    m.className = 'melding paginamelding ' + (soort || 'ok');
     m.textContent = tekst;
     m.hidden = false;
     clearTimeout(melding.t);
@@ -39,30 +40,42 @@
     $('#afkortingen').innerHTML = namen.map((n) => `<tr>
       <td>${JE.html(n)}</td>
       <td class="zacht">${JE.html(JE.citaat.afkorting(n, {}))}</td>
-      <td><input type="text" data-naam="${JE.html(n)}" value="${JE.html(afk[n] || '')}" placeholder="(voorstel gebruiken)"></td></tr>`).join('');
+      <td><input type="text" data-naam="${JE.html(n)}" value="${JE.html(afk[n] || '')}" placeholder="${JE.html(t('opt.gebruikVoorstel'))}" aria-label="${JE.html(n)}"></td></tr>`).join('');
   }
 
   function tekenVerborgen() {
     const lijst = inst.verborgenRechtscolleges || [];
     $('#verborgen').innerHTML = lijst.length
-      ? lijst.map((n) => `<li>${JE.html(n)} <button type="button" class="klein" data-toon="${JE.html(n)}">Opnieuw tonen</button></li>`).join('')
-      : '<li class="zacht">Geen.</li>';
+      ? lijst.map((n) => `<li>${JE.html(n)} <button type="button" class="klein" data-toon="${JE.html(n)}">${JE.html(t('opt.toon'))}</button></li>`).join('')
+      : `<li class="zacht">${JE.html(t('opt.geen'))}</li>`;
   }
 
   async function start() {
     inst = await JE.opslag.instellingen();
+    JE.zetTaal(inst.taal);
+    JE.pasThemaToe(inst.thema);
+    JE.vertaalPagina(document);
     afk = { ...(inst.afkortingen || {}) };
     $('#citeerSjabloon').value = inst.citeerSjabloon;
     $('#cacheUren').value = inst.cacheUren;
     $('#taal').value = inst.taal;
+    $('#thema').value = inst.thema || 'systeem';
     tekenAfkortingen();
     tekenVerborgen();
     voorbeeld();
 
+    $('#taal').addEventListener('change', async (e) => {
+      await JE.opslag.bewaarInstellingen({ taal: e.target.value });
+      location.reload();
+    });
+    $('#thema').addEventListener('change', async (e) => {
+      JE.pasThemaToe(e.target.value);
+      await JE.opslag.bewaarInstellingen({ thema: e.target.value });
+    });
     $('#citeerSjabloon').addEventListener('input', voorbeeld);
     $('#knopCiteerBewaar').addEventListener('click', async () => {
       await JE.opslag.bewaarInstellingen({ citeerSjabloon: $('#citeerSjabloon').value.trim() || JE.citaat.STANDAARD_SJABLOON });
-      melding('Citeerwijze bewaard.');
+      melding(t('opt.citeerBewaard'));
     });
     $('#knopCiteerStandaard').addEventListener('click', () => {
       $('#citeerSjabloon').value = JE.citaat.STANDAARD_SJABLOON;
@@ -84,7 +97,15 @@
     $('#knopAfkBewaar').addEventListener('click', async () => {
       const schoon = Object.fromEntries(Object.entries(afk).filter(([, v]) => v));
       await JE.opslag.bewaarInstellingen({ afkortingen: schoon });
-      melding('Afkortingen bewaard.');
+      melding(t('opt.afkBewaard'));
+    });
+    $('#knopStandaardWissen').addEventListener('click', async () => {
+      await JE.opslag.bewaarInstellingen({ standaardZoekopdracht: null });
+      melding(t('opt.standaardGewist'));
+    });
+    $('#knopRondleiding').addEventListener('click', async () => {
+      await JE.opslag.bewaarInstellingen({ rondleidingGezien: false });
+      melding(t('opt.rondleidingAan'));
     });
     $('#verborgen').addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-toon]');
@@ -96,13 +117,13 @@
     $('#knopCacheBewaar').addEventListener('click', async () => {
       const u = Math.max(1, Math.min(720, parseInt($('#cacheUren').value, 10) || 24));
       await JE.opslag.bewaarInstellingen({ cacheUren: u });
-      melding('Bewaard.');
+      melding(t('opt.bewaard'));
     });
     $('#knopCacheWissen').addEventListener('click', async () => {
       await JE.opslag.cacheWissen();
-      melding('Tijdelijke opslag gewist.');
+      melding(t('opt.cacheGewist'));
     });
   }
 
-  start().catch((e) => melding('Fout: ' + e.message, 'fout'));
+  start().catch((e) => melding(t('opt.fout', { fout: e.message }), 'fout'));
 })();

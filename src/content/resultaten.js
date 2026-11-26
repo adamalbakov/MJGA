@@ -23,6 +23,8 @@
       type: 'je:fout',
       code: e instanceof JE.JuportalGewijzigd ? 'gewijzigd' : 'lezen',
       melding: e.message,
+      functie: e.functie || '',
+      detail: e.detail || '',
     });
     return;
   }

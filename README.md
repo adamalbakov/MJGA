@@ -46,6 +46,9 @@ keuzelijsten van het zoekformulier).
 | `src/shared/zoekvraag.js` | Zoekterm omzetten naar Juportal-syntaxis en controleren vóór het versturen |
 | `src/shared/citaat.js` | Referenties in de eigen citeerwijze |
 | `src/shared/opslag.js` | Lokale opslag, instellingen, tijdelijke opslag, geschiedenis |
+| `src/shared/teksten.js` | **Alle** teksten van de interface in het Nederlands en het Frans, en het thema |
+| `src/pages/ontwerp.css` | **Het enige stylesheet**: ontwerpsysteem (kleuren, afstanden, letters), licht en donker thema |
+| `src/pages/rondleiding.js` | Korte rondleiding bij het eerste gebruik |
 | `src/data/wetboeken.js` | Afkortingen van wetboeken → type "wettelijke bepaling" in Juportal (na te kijken) |
 | `src/background/achtergrond.js` | Regelt het zoeken via het echte Juportal-formulier |
 | `src/content/` | Scripts op de Juportal-pagina's (één per paginatype) |
@@ -60,8 +63,16 @@ werkt tijdelijk niet" in plaats van foute resultaten.
 
 - **Herkenning:** open de instellingen → "Testpagina openen" (of
   `chrome-extension://<id>/tests/tests.html`). Alle regels moeten groen zijn.
+  De testpagina controleert ook het kleurcontrast (WCAG AA) in het lichte en het donkere thema,
+  en of elke tekst een Franse vertaling heeft.
 - **Zoekscherm zonder Juportal:** `tests/zoekscherm-proef.html?zoek=1` toont het zoekscherm met de
-  bewaarde voorbeeldresultaten (verstuurt niets naar Juportal).
+  bewaarde voorbeeldresultaten (verstuurt niets naar Juportal). Extra: `&taal=FR`, `&thema=donker`,
+  `&rondleiding=1`. Idem `tests/opties-proef.html` voor de instellingen.
+
+## Sneltoetsen in het zoekscherm
+
+`/` zoekbalk · `↓` `↑` door de resultaten · `Enter` openen · `c` referentie kopiëren ·
+`f` fiches tonen · `?` hulp. Alles werkt ook met de muis.
 
 ## Bronnen en nakijken
 

@@ -15,7 +15,9 @@ JE.opslag = (function () {
   const opslag = () => JE.api.storage.local;
 
   const STANDAARD_INSTELLINGEN = {
-    taal: 'NL',
+    taal: 'NL', // taal van de interface: 'NL' of 'FR'
+    thema: 'systeem', // 'systeem', 'licht' of 'donker'
+    rondleidingGezien: false,
     citeerSjabloon: '{rechtscollege} {datum}, {rolnummer}.',
     afkortingen: {}, // eigen afkortingen van rechtscolleges: { "Hof van beroep van Gent": "Gent" }
     favorieteRechtscolleges: ['1'], // waarden uit de Juportal-lijst; '1' = Hof van Cassatie

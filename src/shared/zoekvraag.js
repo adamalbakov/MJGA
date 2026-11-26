@@ -27,6 +27,9 @@ JE.zoekvraag = (function () {
       modus: 'BOOLEAN', operator: 'AND', score: '0', limiet: '25000',
       perPagina: '100', // Juportal: 50. Iets meer per keer = minder klikken op "meer laden".
       sortering: 'SCORE', richting: 'DESC',
+      // Automatische aanpassingen die de gebruiker ongedaan maakte (labels met ×):
+      geenAanhalingstekens: [], // woorden met koppelteken die NIET tussen aanhalingstekens moeten
+      datumInTekst: false, // datum in de zoekbalk laten staan i.p.v. naar het datumveld te verplaatsen
     };
   }
 
@@ -43,13 +46,14 @@ JE.zoekvraag = (function () {
    * Woorden met een koppelteken (proces-verbaal) tussen aanhalingstekens zetten.
    * Een min VOORAAN een woord is wel de operator "mag niet" en blijft staan.
    */
-  function koppeltekensAfschermen(expr) {
+  function koppeltekensAfschermen(expr, uitzonderingen) {
     const gewijzigd = [];
+    const niet = new Set((uitzonderingen || []).map((w) => w.toLowerCase()));
     const nieuw = stukken(expr || '').map((s) => {
       if (s.startsWith('"')) return s;
       const m = /^([+\-~<>(]*)(.*?)([)*]*)$/.exec(s);
       const [, voor, kern, na] = m;
-      if (/\p{L}-\p{L}|\p{L}-\d|\d-\p{L}/u.test(kern)) {
+      if (/\p{L}-\p{L}|\p{L}-\d|\d-\p{L}/u.test(kern) && !niet.has(kern.toLowerCase())) {
         gewijzigd.push(kern);
         return `${voor}"${kern}"${na.replace('*', '')}`;
       }
@@ -89,45 +93,38 @@ JE.zoekvraag = (function () {
     const waarschuwingen = [];
     const expr = (z.expressie || '').trim();
 
+    const t = JE.t;
     const aanhalingstekens = (expr.match(/"/g) || []).length;
-    if (aanhalingstekens % 2) fouten.push('Er ontbreekt een aanhalingsteken ("). Sluit de exacte woordgroep af.');
+    if (aanhalingstekens % 2) fouten.push(t('ctl.aanhalingsteken'));
     const open = (expr.match(/\(/g) || []).length;
     const dicht = (expr.match(/\)/g) || []).length;
-    if (open !== dicht) fouten.push('Het aantal haakjes klopt niet: elke "(" heeft een ")" nodig.');
+    if (open !== dicht) fouten.push(t('ctl.haakjes'));
 
     if (expr) {
       const ws = woorden(expr);
       const zinvol = ws.filter((w) => !stopwoorden.has(JE.zonderAccenten(w)));
       if (!zinvol.length) {
-        fouten.push('De zoekterm bevat alleen veelvoorkomende woorden; Juportal schrapt die. Voeg een specifieker woord toe.');
+        fouten.push(t('ctl.stopwoorden'));
       } else {
         const lang = zinvol.some((w) => w.length >= 5);
         const drie = zinvol.filter((w) => w.length >= 3).length;
-        if (!lang && drie < 2) {
-          fouten.push('Juportal vereist minstens één woord van 5 tekens, of meerdere woorden van minstens 3 tekens.');
-        }
+        if (!lang && drie < 2) fouten.push(t('ctl.kort'));
       }
       for (const w of stukken(expr)) {
-        if (!w.startsWith('"') && /\*./.test(w.replace(/[)]+$/, ''))) {
-          waarschuwingen.push(`Het jokerteken * werkt alleen achteraan een woord ("${w}").`);
-        }
+        if (!w.startsWith('"') && /\*./.test(w.replace(/[)]+$/, ''))) waarschuwingen.push(t('ctl.joker', { w }));
       }
-      if (/\b(EN|OF|NIET|AND|OR|NOT|ET|OU|SAUF)\b/.test(expr)) {
-        waarschuwingen.push('Juportal kent geen woorden als EN/OF/NIET als operator. Gebruik + (moet), - (mag niet) of de keuze EN/OF hieronder.');
-      }
+      if (/\b(EN|OF|NIET|AND|OR|NOT|ET|OU|SAUF)\b/.test(expr)) waarschuwingen.push(t('ctl.woordoperator'));
     }
-    if (z.rolnummer && z.rolnummer.replace(/[%_\s]/g, '').length < 4) {
-      fouten.push('Een rolnummer moet minstens 4 tekens bevatten.');
-    }
-    if (z.datumVan && z.datumTot && z.datumVan > z.datumTot) fouten.push('De begindatum van de beslissing ligt na de einddatum.');
-    if (z.invoerVan && z.invoerTot && z.invoerVan > z.invoerTot) fouten.push('De begindatum van de invoerdatum ligt na de einddatum.');
-    if (!z.talen || !Object.values(z.talen).some(Boolean)) fouten.push('Kies minstens één taal.');
-    if (expr && z.zoekIn && !Object.values(z.zoekIn).some(Boolean)) fouten.push('Kies minstens één plaats om in te zoeken (tekst, samenvatting, …).');
+    if (z.rolnummer && z.rolnummer.replace(/[%_\s]/g, '').length < 4) fouten.push(t('ctl.rolnummer'));
+    if (z.datumVan && z.datumTot && z.datumVan > z.datumTot) fouten.push(t('ctl.datum'));
+    if (z.invoerVan && z.invoerTot && z.invoerVan > z.invoerTot) fouten.push(t('ctl.invoerdatum'));
+    if (!z.talen || !Object.values(z.talen).some(Boolean)) fouten.push(t('ctl.taal'));
+    if (expr && z.zoekIn && !Object.values(z.zoekIn).some(Boolean)) fouten.push(t('ctl.zoekin'));
 
     const iets = expr || z.ecli || z.rolnummer || z.datumVan || z.datumTot || z.invoerVan || z.invoerTot ||
       z.basisWetArt || z.basisWetNr || ['thesCas1', 'thesCas', 'thesUtu1', 'thesUtu', 'basisWet'].some((k) => (z[k] || []).length);
-    if (!iets) fouten.push('Geef minstens één zoekcriterium in (zoekterm, ECLI, rolnummer, datum, trefwoord of wetsartikel).');
-    return { fouten, waarschuwingen };
+    if (!iets) fouten.push(t('ctl.leeg'));
+    return { fouten, waarschuwingen, leeg: !iets };
   }
 
   /**
@@ -218,7 +215,10 @@ JE.zoekvraag = (function () {
   /** Eindresultaat voor het Juportal-formulier (met afgeschermde koppeltekens en patronen). */
   function naarJuportal(z) {
     const uit = { ...leeg(), ...z };
-    uit.expressie = koppeltekensAfschermen(z.expressie || '').expressie;
+    uit.expressie = koppeltekensAfschermen(z.expressie || '', z.geenAanhalingstekens).expressie;
+    delete uit.geenAanhalingstekens;
+    delete uit.datumInTekst;
+    delete uit.wetsartikelTekst;
     uit.rolnummer = rolnummerPatroon(z.rolnummer || '');
     uit.ecli = ecliPatroon(z.ecli || '');
     return uit;

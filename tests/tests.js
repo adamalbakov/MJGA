@@ -154,6 +154,51 @@
     gelijk('formulier: 100 per pagina', form.querySelector('input[name=TRECHNPPAGE]:checked').value, '100');
     const vul2 = JE.juportal.vulFormulier(form, { ...params, perPagina: '777' });
     waar('formulier: onbekende waarde gemeld', !vul2.ok && vul2.ontbrekend.includes('TRECHNPPAGE=777'));
+    // ------------------------------------------------------------ labels die de gebruiker ongedaan maakte
+    gelijk('koppelteken: uitzondering respecteren', ZV.koppeltekensAfschermen('proces-verbaal nietigheid', ['proces-verbaal']).expressie, 'proces-verbaal nietigheid');
+    gelijk('naarJuportal: geen interne velden', ['geenAanhalingstekens', 'datumInTekst', 'wetsartikelTekst'].filter((k) => k in ZV.naarJuportal({ ...leeg, wetsartikelTekst: 'x' })), []);
+
+    // ------------------------------------------------------------ vertalingen
+    const htmlSleutels = new Set();
+    for (const pagina of ['../src/pages/zoeken.html', '../src/pages/opties.html']) {
+      const d = new DOMParser().parseFromString(await (await fetch(pagina)).text(), 'text/html');
+      for (const attr of ['data-t', 'data-t-html', 'data-t-title', 'data-t-placeholder', 'data-t-aria']) {
+        d.querySelectorAll(`[${attr}]`).forEach((el) => htmlSleutels.add(el.getAttribute(attr)));
+      }
+    }
+    const zonderFR = [...htmlSleutels].filter((k) => !(k in JE.teksten.FR));
+    gelijk('vertaling: elke HTML-tekst heeft een Franse versie', zonderFR, []);
+    const zonderFRjs = Object.keys(JE.teksten.NL).filter((k) => !(k in JE.teksten.FR));
+    gelijk('vertaling: elke JS-tekst heeft een Franse versie', zonderFRjs, []);
+    const jsBronnen = await Promise.all(['../src/pages/zoeken.js', '../src/shared/zoekvraag.js', '../src/pages/rondleiding.js', '../src/pages/keuzelijst.js', '../src/pages/opties.js']
+      .map((p) => fetch(p).then((r) => r.text())));
+    const gebruikt = new Set();
+    for (const bron of jsBronnen) for (const m of bron.matchAll(/\bt\('([\w.]+)'/g)) gebruikt.add(m[1]);
+    for (const bron of jsBronnen) for (const m of bron.matchAll(/JE\.t\('([\w.]+)'/g)) gebruikt.add(m[1]);
+    const ontbrekend = [...gebruikt].filter((k) => !(k in JE.teksten.NL) && !k.startsWith('sort.kort.'));
+    gelijk('vertaling: alle gebruikte sleutels bestaan in NL', ontbrekend, []);
+    JE.zetTaal('FR');
+    gelijk('vertaling: FR met variabele', JE.t('res.titel', { totaal: 42, geladen: 20 }), '42 résultats · 20 chargés');
+    JE.zetTaal('NL');
+
+    // ------------------------------------------------------------ contrast WCAG AA (K 98), licht en donker thema
+    const lum = (hex) => {
+      const c = hex.replace('#', '').match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const paren = [['tekst', 'wit'], ['tekst', 'vlak'], ['zacht', 'wit'], ['zacht', 'vlak'], ['accent', 'wit'], ['accent', 'vlak'],
+      ['knop-tekst', 'accent'], ['tekst', 'accent-licht'], ['accent', 'accent-licht'], ['fout', 'fout-licht'], ['let-op', 'let-op-licht'],
+      ['ok', 'ok-licht'], ['tekst', 'markeer']];
+    for (const thema of ['licht', 'donker']) {
+      document.documentElement.dataset.thema = thema;
+      const st = getComputedStyle(document.documentElement);
+      const kleur = (n) => st.getPropertyValue('--' + n).trim();
+      const slecht = paren.map(([v, a]) => [v, a, contrast(kleur(v), kleur(a))]).filter(([, , c]) => c < 4.5)
+        .map(([v, a, c]) => `${v} op ${a}: ${c.toFixed(2)}`);
+      gelijk(`contrast WCAG AA (4,5:1), thema ${thema}`, slecht, []);
+    }
+    delete document.documentElement.dataset.thema;
   } catch (e) {
     uitslagen.push({ naam: 'onverwachte fout', ok: false, detail: e.stack || String(e) });
   }

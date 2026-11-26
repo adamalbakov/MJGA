@@ -148,7 +148,7 @@ async function verwerk(bericht, afzender) {
       const op = await opdrachtVoorTab(tabId);
       if (!op) return { ok: false };
       await wijzigOpdracht(op.id, { status: 'fout' });
-      await naarZoekscherm(op, { type: 'je:fout', melding: bericht.melding, code: bericht.code });
+      await naarZoekscherm(op, { type: 'je:fout', melding: bericht.melding, code: bericht.code, functie: bericht.functie, detail: bericht.detail });
       return { ok: true };
     }
   }

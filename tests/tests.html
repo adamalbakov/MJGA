@@ -3,20 +3,16 @@
 <head>
   <meta charset="utf-8">
   <title>Tests — Juportal enhanced</title>
-  <link rel="stylesheet" href="../src/pages/stijl.css">
-  <style>
-    main { max-width: 960px; margin: 1rem auto; padding: 0 1rem; }
-    .ok { color: var(--ok); } .nok { color: var(--fout); font-weight: 600; }
-    li { margin: 0.15rem 0; } pre { white-space: pre-wrap; font-size: 0.85em; }
-  </style>
+  <link rel="stylesheet" href="../src/pages/ontwerp.css">
 </head>
 <body>
   <header class="kop"><h1>Juportal enhanced <span>· tests op voorbeeldpagina's</span></h1></header>
-  <main>
+  <main class="smal">
     <p id="samenvatting">Bezig…</p>
-    <ol id="uitslag"></ol>
+    <ol id="uitslag" class="testlijst"></ol>
   </main>
   <script src="../src/shared/basis.js"></script>
+  <script src="../src/shared/teksten.js"></script>
   <script src="../src/shared/patronen.js"></script>
   <script src="../src/data/wetboeken.js"></script>
   <script src="../src/shared/juportal-adapter.js"></script>

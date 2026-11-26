@@ -15,7 +15,12 @@
   }
   if (!antwoord || !antwoord.actie) return;
 
-  const fout = (code, melding) => api.runtime.sendMessage({ type: 'je:fout', code, melding });
+  const fout = (code, melding) => api.runtime.sendMessage({
+    type: 'je:fout', code, melding,
+    // Voor een vertaalde melding op het zoekscherm: welke functie en wat er ontbrak.
+    functie: code === 'gewijzigd' ? 'Zoeken' : '',
+    detail: code === 'gewijzigd' ? (/\(([^)]*)\)\s*$/.exec(melding) || [])[1] || '' : '',
+  });
 
   if (antwoord.actie === 'fout') {
     const melding = JE.juportal.leesFormulierMelding(document);

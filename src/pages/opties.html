@@ -5,90 +5,93 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instellingen — Juportal enhanced</title>
   <link rel="icon" href="../../icons/icoon-32.png">
-  <link rel="stylesheet" href="stijl.css">
-  <style>
-    main { max-width: 820px; margin: 1rem auto 3rem; padding: 0 1rem; display: grid; gap: 1rem; }
-    section { background: var(--wit); border: 1px solid var(--lijn); border-radius: var(--radius); padding: 1rem 1.2rem; }
-    section h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
-    label.veld { display: grid; gap: 0.25rem; margin: 0.5rem 0; }
-    label.veld input[type="text"] { width: 100%; }
-    .voorbeeld { padding: 0.5rem 0.7rem; background: var(--vlak); border-radius: var(--radius); font-family: Georgia, "Times New Roman", serif; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
-    th, td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--lijn); vertical-align: middle; }
-    td input { width: 100%; }
-    .knoppen { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
-    .let-op-tekst { color: var(--let-op); font-size: 0.88em; }
-  </style>
+  <link rel="stylesheet" href="ontwerp.css">
 </head>
 <body>
   <header class="kop">
-    <h1>Juportal enhanced <span>· instellingen</span></h1>
-    <nav><a href="zoeken.html">Naar het zoekscherm</a></nav>
+    <h1>Juportal enhanced <span data-t="opt.sub">· instellingen</span></h1>
+    <nav><a href="zoeken.html" data-t="opt.naarZoeken">Naar het zoekscherm</a></nav>
   </header>
-  <div id="melding" class="melding" role="status" hidden></div>
+  <div id="melding" class="melding paginamelding" role="status" aria-live="polite" hidden></div>
 
-  <main>
-    <section>
-      <h2>Citeerwijze</h2>
-      <label class="veld"><span>Sjabloon. Mogelijke velden: <code>{rechtscollege}</code> <code>{datum}</code> <code>{rolnummer}</code> <code>{ecli}</code></span>
+  <main class="smal">
+    <section class="paneel" aria-labelledby="h-weergave">
+      <h2 id="h-weergave" data-t="opt.weergave">Weergave</h2>
+      <div class="twee">
+        <label class="veld"><span data-t="opt.taal">Taal van de interface</span>
+          <select id="taal"><option value="NL">Nederlands</option><option value="FR">Français</option></select>
+        </label>
+        <label class="veld"><span data-t="opt.thema">Thema</span>
+          <select id="thema">
+            <option value="systeem" data-t="thema.systeem">zoals de computer</option>
+            <option value="licht" data-t="thema.licht">licht</option>
+            <option value="donker" data-t="thema.donker">donker</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" data-t="opt.taalHint">Referenties blijven in jouw citeerwijze (Nederlands).</p>
+    </section>
+
+    <section class="paneel" aria-labelledby="h-citeer">
+      <h2 id="h-citeer" data-t="opt.citeer">Citeerwijze</h2>
+      <label class="veld"><span><span data-t="opt.sjabloon">Sjabloon. Mogelijke velden:</span> <code>{rechtscollege}</code> <code>{datum}</code> <code>{rolnummer}</code> <code>{ecli}</code></span>
         <input type="text" id="citeerSjabloon">
       </label>
-      <p class="zacht klein-tekst">Voorbeelden met dit sjabloon:</p>
-      <div class="voorbeeld" id="citeerVoorbeeld"></div>
+      <p class="hint" data-t="opt.voorbeelden">Voorbeelden met dit sjabloon:</p>
+      <div class="citaat-voorbeeld" id="citeerVoorbeeld" aria-live="polite"></div>
       <div class="knoppen">
-        <button type="button" id="knopCiteerBewaar" class="primair">Bewaren</button>
-        <button type="button" id="knopCiteerStandaard">Terug naar: Cass. 5 juni 2020, C.19.0550.F.</button>
+        <button type="button" id="knopCiteerBewaar" class="primair" data-t="opt.bewaren">Bewaren</button>
+        <button type="button" id="knopCiteerStandaard" data-t="opt.citeerStandaard">Terug naar: Cass. 5 juni 2020, C.19.0550.F.</button>
       </div>
     </section>
 
-    <section>
-      <h2>Afkortingen van rechtscolleges</h2>
-      <p class="let-op-tekst">Voorstel, na te kijken. Alleen "Cass." komt uit jouw citeervoorbeeld; de andere afkortingen zijn een voorstel.
-        Vul hieronder je eigen afkorting in om het voorstel te vervangen.</p>
-      <table>
-        <thead><tr><th>Naam zoals op Juportal</th><th>Voorstel</th><th>Eigen afkorting</th></tr></thead>
+    <section class="paneel" aria-labelledby="h-afk">
+      <h2 id="h-afk" data-t="opt.afk">Afkortingen van rechtscolleges</h2>
+      <p class="let-op-tekst" data-t="opt.afkLetop">Voorstel, na te kijken. Alleen "Cass." komt uit jouw citeervoorbeeld; de andere afkortingen zijn een voorstel. Vul je eigen afkorting in om het voorstel te vervangen.</p>
+      <table class="raster">
+        <thead><tr><th data-t="opt.afkNaam">Naam zoals op Juportal</th><th data-t="opt.afkVoorstel">Voorstel</th><th data-t="opt.afkEigen">Eigen afkorting</th></tr></thead>
         <tbody id="afkortingen"></tbody>
       </table>
       <div class="knoppen">
-        <input type="text" id="nieuweNaam" placeholder="Andere naam, bv. Hof van beroep van Luik" style="flex:1">
-        <button type="button" id="knopNaamToevoegen">Toevoegen</button>
-        <button type="button" id="knopAfkBewaar" class="primair">Bewaren</button>
+        <input type="text" id="nieuweNaam" placeholder="Andere naam, bv. Hof van beroep van Luik" data-t-placeholder="opt.afkNieuw" aria-label="Andere naam" data-t-aria="opt.afkNieuw" style="flex:1">
+        <button type="button" id="knopNaamToevoegen" data-t="opt.toevoegen">Toevoegen</button>
+        <button type="button" id="knopAfkBewaar" class="primair" data-t="opt.bewaren">Bewaren</button>
       </div>
     </section>
 
-    <section>
-      <h2>Verborgen rechtscolleges</h2>
-      <p class="zacht klein-tekst">Resultaten van deze rechtscolleges worden in de resultatenlijst niet getoond.</p>
+    <section class="paneel" aria-labelledby="h-zoeken">
+      <h2 id="h-zoeken" data-t="opt.zoeken">Zoeken</h2>
+      <p class="hint" data-t="opt.standaardUitleg">Je standaardinstellingen voor het zoeken bewaar je in het zoekscherm, via "Meer… → Deze keuzes als standaard bewaren".</p>
+      <div class="knoppen">
+        <button type="button" id="knopStandaardWissen" data-t="opt.standaardWissen">Terug naar de standaardinstellingen van de extensie</button>
+        <button type="button" id="knopRondleiding" data-t="opt.rondleiding">Rondleiding opnieuw tonen bij de volgende keer</button>
+      </div>
+      <h3 class="klein" style="margin-top:var(--r4)" data-t="opt.verborgen">Verborgen rechtscolleges</h3>
+      <p class="hint" data-t="opt.verborgenUitleg">Resultaten van deze rechtscolleges worden niet getoond.</p>
       <ul id="verborgen"></ul>
     </section>
 
-    <section>
-      <h2>Taal</h2>
-      <label class="veld"><span>Taal van de interface en de referenties</span>
-        <select id="taal"><option value="NL">Nederlands</option><option value="FR" disabled>Français (volgt in een latere fase)</option></select>
-      </label>
-    </section>
-
-    <section>
-      <h2>Tijdelijke opslag en gegevens</h2>
-      <label class="veld"><span>Opgehaalde resultaten bewaren gedurende (uren)</span>
+    <section class="paneel" aria-labelledby="h-opslag">
+      <h2 id="h-opslag" data-t="opt.opslag">Tijdelijke opslag en gegevens</h2>
+      <label class="veld"><span data-t="opt.cacheUren">Opgehaalde resultaten bewaren gedurende (uren)</span>
         <input type="number" id="cacheUren" min="1" max="720" style="width:8em">
       </label>
       <div class="knoppen">
-        <button type="button" id="knopCacheBewaar">Bewaren</button>
-        <button type="button" id="knopCacheWissen">Tijdelijke opslag wissen (resultaten en keuzelijsten)</button>
+        <button type="button" id="knopCacheBewaar" data-t="opt.bewaren">Bewaren</button>
+        <button type="button" id="knopCacheWissen" data-t="opt.cacheWissen">Tijdelijke opslag wissen (resultaten en keuzelijsten)</button>
       </div>
-      <p class="zacht klein-tekst">Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten) blijven lokaal in deze browser.
-        Er worden geen gegevens naar andere servers gestuurd dan Juportal zelf, en alleen wanneer je zoekt.</p>
+      <p class="hint" data-t="opt.privacy">Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten) blijven in deze browser. Er gaan geen gegevens naar andere servers dan Juportal zelf, en alleen wanneer je zoekt.</p>
     </section>
 
-    <section>
-      <h2>Voor ontwikkeling</h2>
-      <p class="klein-tekst"><a href="../../tests/tests.html" target="_blank">Testpagina openen</a> — controleert de herkenning op bewaarde voorbeeldpagina's van Juportal.</p>
+    <section class="paneel" aria-labelledby="h-ontw">
+      <h2 id="h-ontw" data-t="opt.ontwikkeling">Voor ontwikkeling</h2>
+      <p class="klein"><a href="../../tests/tests.html" target="_blank" data-t="opt.testpagina">Testpagina openen</a>
+        <span data-t="opt.testUitleg">— controleert de herkenning op bewaarde voorbeeldpagina's van Juportal.</span></p>
     </section>
   </main>
 
   <script src="../shared/basis.js"></script>
+  <script src="../shared/teksten.js"></script>
   <script src="../shared/patronen.js"></script>
   <script src="../shared/citaat.js"></script>
   <script src="../shared/opslag.js"></script>

@@ -27,8 +27,8 @@ JE.Keuzelijst = class {
       this.filter = document.createElement('input');
       this.filter.type = 'search';
       this.filter.className = 'filter';
-      this.filter.placeholder = this.o.plaatshouder || 'Typ om te filteren…';
-      this.filter.setAttribute('aria-label', this.o.plaatshouder || 'Filter');
+      this.filter.placeholder = this.o.plaatshouder || JE.t('kl.filter');
+      this.filter.setAttribute('aria-label', this.filter.placeholder);
       this.filter.addEventListener('input', () => { this.filterTekst = this.filter.value; this.teken(); });
       doos.append(this.filter);
     }
@@ -72,14 +72,14 @@ JE.Keuzelijst = class {
       return `<li data-niveau="${it.niveau || 1}"><label for="${id}">` +
         `<input type="checkbox" id="${id}" value="${JE.html(it.waarde)}"${this.gekozen.has(String(it.waarde)) ? ' checked' : ''}>` +
         `<span class="naam">${JE.html(it.tekst)}</span>` +
-        (it.aantal != null ? `<span class="badge" title="aantal publicaties">${it.aantal.toLocaleString('nl-BE')}</span>` : '') +
-        (fav ? `<button type="button" class="ster" data-waarde="${JE.html(it.waarde)}" aria-pressed="${fav.has(String(it.waarde))}" title="Snelknop aan/uit">★</button>` : '') +
+        (it.aantal != null ? `<span class="badge" title="${JE.html(JE.t('kl.aantal'))}">${it.aantal.toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE')}</span>` : '') +
+        (fav ? `<button type="button" class="ster" data-waarde="${JE.html(it.waarde)}" aria-pressed="${fav.has(String(it.waarde))}" title="${JE.html(JE.t('kl.ster'))}" aria-label="${JE.html(JE.t('kl.ster'))}: ${JE.html(it.tekst)}">★</button>` : '') +
         `</label></li>`;
     }).join('');
     const rest = passend.length - zichtbaar.length;
-    this.meer.textContent = !items.length ? 'Lijst nog niet geladen.'
-      : !passend.length ? 'Niets gevonden.'
-      : rest > 0 ? `${rest} meer — typ verder om te verfijnen.` : '';
+    this.meer.textContent = !items.length ? JE.t('kl.nietGeladen')
+      : !passend.length ? JE.t('kl.niets')
+      : rest > 0 ? JE.t('kl.meer', { n: rest }) : '';
     this.meer.hidden = !this.meer.textContent;
   }
 };
