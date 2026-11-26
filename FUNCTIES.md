@@ -49,7 +49,8 @@ is over Juportal.
 17. Wetsartikel in gewone taal ("art. 1539 Ger.W.", "art. 49 WIB 92") omgezet naar
     de velden voor wettelijke bepalingen (type, datum, volgnummer, artikel), met een
     lijst van gangbare afkortingen. Waarschuwing dat die velden alleen metagegevens
-    vinden; voorstel om ook full-text op het artikel te zoeken.
+    vinden; voorstel om ook full-text op het artikel te zoeken. Aangevuld door
+    sectie N (keuzelijst "Wetboek of wet", punten 117–124).
 18. Oud en nieuw recht samen: oude en nieuwe artikelnummers en termen
     (bv. art. 1382 oud BW ↔ art. 6.5 BW; Faillissementswet ↔ boek XX WER;
     W.Venn. ↔ WVV; BVBA ↔ BV; rechtbank van koophandel ↔ ondernemingsrechtbank;
@@ -92,8 +93,9 @@ is over Juportal.
 39. Gelezen markeren, notities en tags per beslissing; "nieuw sinds vorige keer" bij
     bewaarde zoekopdrachten.
 40. Per resultaat: referentie kopiëren, downloaden.
-41. Selectie exporteren: referentielijst in de citeerwijze van de gebruiker (met
-    hyperlinks), pdf's, tabel (Excel/CSV); selectie bekijken/afdrukken.
+41. Selectie bekijken/afdrukken. Selecteren, downloaden (pdf's) en exporteren
+    (referentielijst met hyperlinks, tabel Excel/CSV, tekstbestand): zie sectie L
+    (punten 107–112).
 
 ## B. Weergave van een beslissing
 42. Nieuwe opmaak: links de tekst in grote, goed leesbare letters met beperkte
@@ -137,7 +139,8 @@ is over Juportal.
     (NL standaard), met conclusie OM waar die bestaat.
 62. Bij kopiëren van tekst wordt de referentie automatisch toegevoegd.
 63. Pdf-download met vaste Nederlandse bestandsnaam; arrest en conclusie samengevoegd
-    in één pdf.
+    in één pdf. Dezelfde bestandsnaam en werkwijze gelden voor meerdere beslissingen
+    tegelijk (sectie L).
 64. Taal van links en referenties instelbaar (NL, FR, origineel).
 
 ## E. Fiscaliteit (alle belastingen)
@@ -215,7 +218,8 @@ fiscaal strafrecht, invordering.
 80. Beslissing samenvatten; vraag beantwoorden over de resultaten met verwijzing
     naar de passage; vraag in gewone taal → zoekopdracht. Vereist koppeling met een
     AI-dienst (kosten; zoekvragen gaan naar die dienst — gevoelig bij
-    cliëntgegevens). Alles moet terug te vinden zijn in de bron.
+    cliëntgegevens). Alles moet terug te vinden zijn in de bron. Samenwerking met
+    AI-assistenten van de gebruiker zelf, zonder koppeling: zie sectie M.
 
 ## J. Instellingen en techniek
 81. Instellingenmenu: taal, citeerwijze, kleuren, markeringen, standaardopties.
@@ -269,6 +273,95 @@ nooit gebruikte meteen aan de slag kan zonder uitleg te zoeken.
      "standaard herstellen".
 106. Instellingen bewaard en toegepast op elke beslissing.
 
+## L. Meerdere beslissingen tegelijk downloaden
+(Vervangt het exporteren uit punt 41 en breidt punt 63 uit naar een selectie.)
+
+107. Selecteren in de resultatenlijst, in een dossier of in de bibliotheek:
+     selectievakje per beslissing, "alles selecteren", Shift-klik voor een reeks.
+108. Eén knop "Download selectie" met een klein venster om te kiezen:
+     - **afzonderlijke pdf's** in één zip-bestand, met vaste bestandsnamen
+       (citeerwijze van de gebruiker, bv. "Cass. 2020-06-05 C.19.0550.F.pdf"), of
+     - **één gebundelde pdf** met een inhoudstafel als eerste pagina, waarin elke
+       beslissing een hyperlink is naar haar begin in dezelfde pdf, en bladwijzers
+       per beslissing.
+109. Opties: conclusie van het openbaar ministerie meenemen (samengevoegd met het
+     arrest), eigen markeringen zichtbaar of niet, taal (NL/FR/origineel), volgorde
+     (zoals in de lijst, op datum, op rechtscollege).
+110. Bron: de officiële pdf van Juportal waar die bestaat; anders een nette pdf
+     gemaakt van de tekst, met bovenaan de referentie, de URL van de beslissing en de
+     datum van download.
+111. Juportal ontzien: beslissingen één voor één ophalen met een korte pauze,
+     voortgangsbalk ("12 van 30"), annuleren mogelijk, eerder gedownloade
+     beslissingen uit de cache. Standaard maximum 50 per keer, met waarschuwing
+     daarboven. Bij een fout: overslaan, verder gaan en op het einde tonen welke
+     beslissingen niet gelukt zijn, met een knop om die opnieuw te proberen.
+112. Dezelfde selectie ook exporteren als referentielijst in de citeerwijze van de
+     gebruiker (met hyperlinks), tabel (Excel/CSV) of tekstbestand (zie M).
+
+## M. Samenwerking met AI-assistenten (Copilot, Claude, …)
+Een extensie kan alleen rechtstreeks met een andere extensie communiceren als die
+daarvoor een koppeling openstelt; Copilot-extensies doen dat (voor zover bekend)
+niet. Daarom werkt de samenwerking via de pagina zelf en via het klembord/bestanden.
+(Aanvulling op punt 80, dat een eigen koppeling met een AI-dienst beschrijft.)
+
+113. Herstijlde pagina's zo opbouwen dat een AI-assistent die de open pagina leest
+     (Copilot, Claude in de browser) de beslissing goed begrijpt: duidelijke koppen,
+     metagegevens bovenaan, geen overbodige menu's en knoppen in de leestekst.
+114. Knop "Kopieer voor AI": kopieert de tekst van de beslissing met de referentie en
+     een gekozen opdracht naar het klembord. Voorbeeldopdrachten (door de gebruiker
+     aan te passen en uit te breiden):
+     - "Vat samen: feiten, vraagstelling, beoordeling, beslissing."
+     - "Welk aanslagjaar en welke wetsartikelen worden toegepast?"
+     - "Geef de kernoverweging letterlijk weer."
+     - "Vertaal deze Franse passage naar het Nederlands."
+115. Selectie van meerdere beslissingen exporteren als één tekst- of pdf-bestand om
+     aan een AI-assistent te geven, met een opdracht zoals "Vergelijk deze beslissingen
+     over art. 49 WIB 92".
+116. Privacy: notities, dossiernamen en eigen markeringen standaard NIET meenemen
+     (kunnen cliëntgegevens bevatten); alleen na uitdrukkelijke keuze van de
+     gebruiker.
+
+## N. Zoeken op artikel
+(Vult punt 17 "wetsartikel in gewone taal" aan; vervangt het niet.)
+
+117. **Keuzelijst "Wetboek of wet"** naast het veld "Artikel", gebaseerd op de lijst
+     van Juportal, maar:
+     - **doorzoekbaar terwijl je typt**, ook op afkortingen en in het Frans
+       ("WIB", "CIR", "W.BTW", "Ger.W.", "C.jud.", "BW", "Sw.", …);
+     - **gegroepeerd**: Fiscale wetboeken · Federale wetboeken · Grondwet ·
+       Algemene types (wet, KB, …) · Gewesten en gemeenschappen · Europees en
+       internationaal · Algemene rechtsbeginselen;
+     - **favorieten bovenaan**, standaard de fiscale wetboeken en het Ger.W., oud BW
+       en BW; door de gebruiker aan te passen;
+     - **aantal publicaties** apart en discreet getoond; items met 0 publicaties
+       grijs of verborgen;
+     - **leesbare labels** (tikfouten van Juportal gecorrigeerd in de weergave; de
+       onderliggende waarde blijft die van Juportal);
+     - **meerdere keuzes** mogelijk (bv. oud BW én BW).
+118. **Altijd actueel**: de lijst wordt uit het live formulier van Juportal gelezen
+     (met de echte waarden en aantallen) en tijdelijk bewaard, zodat nieuwe items
+     vanzelf verschijnen. Afkortingen en groepen komen uit een eigen tabel die naar
+     de Juportal-labels verwijst.
+119. **Velden alleen tonen als ze nodig zijn**: bij een benoemd wetboek alleen
+     "Artikel"; bij een algemeen type (Wet, Koninklijk Besluit, Collectieve
+     arbeidsovereenkomst met nummer, …) ook "Datum" en, waar relevant,
+     "Volgnummer", met een korte uitleg en voorbeeld.
+120. **Artikelnotatie** vrij in te geven en correct omgezet (bv. "49", "art. 49",
+     "XX.99", "1385undecies", "344, § 1" → het formaat dat Juportal verwacht; na te
+     gaan op echte zoekopdrachten).
+121. **Gewone taal blijft ook werken**: "art. 49 WIB 92" in de zoekbalk vult de
+     keuzelijst en het artikelveld automatisch in (en omgekeerd: de keuze wordt als
+     label onder de zoekbalk getoond).
+122. **Hulp bij oud en nieuw recht**: kies je "oud Burgerlijk Wetboek" of "Burgerlijk
+     Wetboek", dan stelt de extensie voor om ook het andere mee te nemen (met het
+     overeenstemmende artikel waar de omzettingstabel dat kent).
+123. **Waarschuwing en vangnet**: korte melding dat dit alleen beslissingen vindt
+     waarbij het artikel als metagegeven is ingevoerd, met een vinkje (standaard aan)
+     "ook zoeken in de tekst" dat een full-text zoekopdracht op het artikel toevoegt.
+124. **Algemene rechtsbeginselen** als aparte, doorzoekbare groep; varianten van
+     hetzelfde beginsel (bv. drie labels voor ongerechtvaardigde verrijking) samen
+     selecteerbaar met één klik.
+
 ---
 
 ## Fasen (voorstel)
@@ -280,11 +373,16 @@ stap: elk nieuw scherm volgt meteen het ontwerpsysteem en de regels van sectie K
   veldnamen, URL's), centrale tekstpatronen NL/FR, opslag, instellingen,
   testpagina's, ontwerpsysteem (K 89). Open vragen stellen.
 - **Fase 1 — Eigen zoekmachine (basis):** A1 1–9, 14–17, 20–25; A2 27–28, 30, 32,
-  36–37, 40.
+  36–37, 40; zoeken op artikel N 117–124.
 - **Fase 2 — Weergave van een beslissing:** B 42–53, D 61–64, leesinstellingen
-  K 101–106.
+  K 101–106, "Kopieer voor AI" M 114. Als het eenvoudig kan, hier (of al in
+  fase 1) ook selecteren en downloaden van een selectie als afzonderlijke pdf's
+  (L 107, eerste keuze van 108, met de regels van 111).
 - **Fase 3 — Markeringen en notities:** C 55–60.
 - **Fase 4 — Slimmer zoeken en fiscaliteit:** A1 10–13, 18–19, 26; A2 29, 31,
-  33–35, 38–39, 41; E 65–72.
+  33–35, 38–39, 41; E 65–72; meerdere beslissingen downloaden en exporteren
+  L 107–112 (voor zover niet al eerder gedaan).
 - **Fase 5 — Persoonlijke laag en citatienetwerk:** F 73–76, G 77–78, B 54.
-- **Fase 6 — Meerdere bronnen en AI:** H 79, I 80.
+- **Fase 6 — Meerdere bronnen en AI:** H 79, I 80, samenwerking met
+  AI-assistenten M 113, 115–116. (Punt 113 is ook een richtlijn voor het herstijlen
+  in fase 2.)
