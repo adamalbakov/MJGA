@@ -143,16 +143,22 @@
             <input type="text" id="wetsartikel" placeholder="bv. art. 49 WIB 92" data-t-placeholder="wet.plaatshouder">
           </label>
           <div id="wetUitleg" class="hint" aria-live="polite"></div>
-          <details class="klein-uitklap">
-            <summary data-t="wet.zelf">Velden zelf invullen</summary>
-            <label class="veld"><span data-t="wet.type">Wetboek of soort tekst</span><select id="basisWetType"><option value="">—</option></select></label>
+          <div class="hint" data-t="wet.type">Of kies het wetboek of de wet (meerdere mag):</div>
+          <div id="wetboekLijst"></div>
+          <div id="wetGekozen" class="gekozen"></div>
+          <div id="wetOudNieuw" aria-live="polite"></div>
+          <label class="veld"><span data-t="wet.art">Artikel</span>
+            <input type="text" id="basisWetArt" placeholder="bv. 49, XX.99 of 344, § 1" data-t-placeholder="wet.art.plaatshouder"></label>
+          <div id="wetDatumVelden" hidden>
+            <p class="hint" data-t="wet.datumUitleg">Voor een wet, koninklijk besluit, decreet, … vind je een concrete tekst via de datum (bv. de wet van 10 augustus 2001). Het volgnummer is het nummer van een KB of cao met nummer, of van een richtlijn.</p>
             <div class="twee">
               <label class="veld"><span data-t="wet.datum">Datum van de wet</span><input type="date" id="basisWetDatum"></label>
-              <label class="veld"><span data-t="wet.nr">Volgnummer</span><input type="text" id="basisWetNr"></label>
+              <label class="veld" id="wetNrVeld"><span data-t="wet.nr">Volgnummer</span><input type="text" id="basisWetNr" placeholder="bv. 62" data-t-placeholder="wet.nr.plaatshouder"></label>
             </div>
-            <label class="veld"><span data-t="wet.art">Artikel</span><input type="text" id="basisWetArt"></label>
-          </details>
-          <p class="hint" data-t="wet.letop">Let op: zo vind je alleen beslissingen waarbij Juportal het artikel als gegeven heeft ingevoerd. Klik op "ook in de tekst zoeken" om niets te missen.</p>
+          </div>
+          <p class="hint" data-t="wet.letop">Let op: deze velden vinden alleen beslissingen waarbij Juportal het artikel als gegeven heeft ingevoerd.</p>
+          <label class="rij"><input type="checkbox" id="ookInTekst"> <span data-t="wet.ookInTekst">Ook in de tekst zoeken (aangeraden)</span></label>
+          <p class="hint" id="ookInTekstUitleg" data-t="wet.ookInTekstUitleg">De extensie doet dan twee zoekopdrachten na elkaar (eerst op het gegeven, dan in de tekst) en voegt de resultaten samen zonder dubbels. Dat duurt langer.</p>
         </details>
 
         <details class="sectie" id="secThesaurus">
@@ -248,12 +254,13 @@
         <div id="filtersType" class="filtergroep"></div>
         <div id="filtersSoort" class="filtergroep"></div>
         <div id="filtersJaar" class="filtergroep"></div>
+        <div id="filtersVia" class="filtergroep"></div>
         <div id="filtersVerborgen" class="filtergroep"></div>
         <div id="filtersJuportal" class="xs zacht"></div>
       </div>
 
       <ol id="lijst" class="resultaten" aria-labelledby="resTitel"></ol>
-      <button type="button" id="knopMeer" class="meerladen" hidden>Meer resultaten laden</button>
+      <div id="meerKnoppen" class="meerladen-rij"></div>
 
       <div id="leeg" class="leeg paneel">
         <h2 data-t="leeg.titel">Waar ben je naar op zoek?</h2>
@@ -313,6 +320,7 @@
   <script src="../shared/citaat.js"></script>
   <script src="../shared/opslag.js"></script>
   <script src="keuzelijst.js"></script>
+  <script src="wetboeklijst.js"></script>
   <script src="rondleiding.js"></script>
   <script src="zoeken.js"></script>
 </body>

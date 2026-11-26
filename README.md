@@ -49,7 +49,8 @@ keuzelijsten van het zoekformulier).
 | `src/shared/teksten.js` | **Alle** teksten van de interface in het Nederlands en het Frans, en het thema |
 | `src/pages/ontwerp.css` | **Het enige stylesheet**: ontwerpsysteem (kleuren, afstanden, letters), licht en donker thema |
 | `src/pages/rondleiding.js` | Korte rondleiding bij het eerste gebruik |
-| `src/data/wetboeken.js` | Afkortingen van wetboeken → type "wettelijke bepaling" in Juportal (na te kijken) |
+| `src/data/wetboeken.js` | Zoeken op artikel: afkortingen (NL/FR), groepen, favorieten, tekstwoorden voor het vangnet, bundels van rechtsbeginselen — verwijzend naar de Juportal-labels (na te kijken) |
+| `src/pages/wetboeklijst.js` | Keuzelijst "Wetboek of wet" (doorzoekbaar, gegroepeerd, favorieten) |
 | `src/background/achtergrond.js` | Regelt het zoeken via het echte Juportal-formulier |
 | `src/content/` | Scripts op de Juportal-pagina's (één per paginatype) |
 | `src/pages/` | Eigen zoekscherm en instellingen |
@@ -76,6 +77,10 @@ werkt tijdelijk niet" in plaats van foute resultaten.
 
 ## Bronnen en nakijken
 
-- Namen van wetboeken: de keuzelijst "Wettelijke bepaling" van Juportal (26-11-2026).
+- Namen van wetboeken: de keuzelijst "Wettelijke bepaling" van Juportal (26-11-2026); die lijst
+  wordt telkens live gelezen.
+- Zoeken op artikel: de woorden waarmee het vangnet het artikel in de tekst zoekt
+  (bv. `("artikel 344" WIB)`) en de bundeling van varianten van rechtsbeginselen zijn een
+  **voorstel, na te kijken**.
 - Afkortingen van wetboeken en rechtscolleges, en de betekenis van de letters in
   cassatierolnummers (C, P, F, S, D): **voorstel, na te kijken** door de gebruiker.

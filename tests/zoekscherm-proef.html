@@ -25,7 +25,20 @@
         jaren: [{ waarde: '2026', tekst: '2026', aantal: 4249 }],
         thesCas1: [{ waarde: '001', tekst: 'AANBOD VAN GEREDE BETALING', aantal: 3 }, { waarde: '400', tekst: 'INKOMSTENBELASTINGEN', aantal: 6693 }],
         thesCas: [], thesUtu1: [{ waarde: '2', tekst: '1-1 GERECHTELIJK RECHT', code: '1-1', niveau: 2, aantal: 111 }], thesUtu: [],
-        basisWet: [{ waarde: 'Q0pVRA==', tekst: 'Gerechtelijk Wetboek', aantal: 100 }, { waarde: 'Q0lS', tekst: 'Wetboek van Inkomstenbelastingen', aantal: 100 }],
+        basisWet: [
+          { waarde: 'QUxM', tekst: 'Alle wettelijke bases', aantal: null },
+          { waarde: 'Q0pVRA==', tekst: 'Gerechtelijk Wetboek', aantal: 45513 }, { waarde: 'Q0lS', tekst: 'Wetboek van Inkomstenbelastingen', aantal: 7714 },
+          { waarde: 'Q1RWQQ==', tekst: 'Wetboek van de belasting over de toegevoegde waarde', aantal: 993 },
+          { waarde: 'Q1RJUg==', tekst: 'Wetboek met Inkomstenbelasingen Gelijkgestelde Belastingen', aantal: 0 },
+          { waarde: 'YUND', tekst: 'oud Burgerlijk Wetboek', aantal: 42131 }, { waarde: 'Q0M=', tekst: 'Burgerlijk Wetboek', aantal: 41 },
+          { waarde: 'TA==', tekst: 'Wet', aantal: 126792 }, { waarde: 'QVI=', tekst: 'Koninklijk Besluit', aantal: 28940 },
+          { waarde: 'QVJu', tekst: 'Koninklijk Besluit met nummer', aantal: 900 },
+          { waarde: 'RENGTA==', tekst: 'Decreet Vlaamse Raad', aantal: 3000 }, { waarde: 'RFJF', tekst: 'Richtlijn EG/EU', aantal: 800 },
+          { waarde: 'UEdEfDM4MzM=', tekst: 'Algemeen rechtsbeginsel van het verbod van ongerechtvaardigde verrijking', aantal: 5 },
+          { waarde: 'UEdEfDM5MTE=', tekst: 'Algemeen rechtsbeginsel van het verbod op verrijking zonder oorzaak', aantal: 3 },
+          { waarde: 'UEdEfDM4MzU=', tekst: 'Algemeen rechtsbeginsel van de verrijking zonder oorzaak', aantal: 4 },
+          { waarde: 'UEdEfDM4OTQ=', tekst: 'Algemeen rechtsbeginsel van de scheiding der machten', aantal: 7 },
+        ],
       } },
     };
     const luisteraars = [];
@@ -47,13 +60,17 @@
         sendMessage: async (b) => {
           window.__verstuurd = (window.__verstuurd || []).concat([b]);
           if (b.type === 'je:zoek') {
+            const n = (window.__zoekNr = (window.__zoekNr || 0) + 1);
+            const id = 'proef' + n;
             setTimeout(async () => {
-              luisteraars.forEach((f) => f({ type: 'je:voortgang', stap: 'verstuurd', doel: 'zoekscherm', opdrachtId: 'proef' }));
+              luisteraars.forEach((f) => f({ type: 'je:voortgang', stap: 'verstuurd', doel: 'zoekscherm', opdrachtId: id }));
               const html = await (await fetch('fixtures/resultaten.html')).text();
               const data = JE.juportal.leesResultaten(new DOMParser().parseFromString(html, 'text/html'));
-              setTimeout(() => luisteraars.forEach((f) => f({ type: 'je:resultaten', data, duur: 18000, doel: 'zoekscherm', opdrachtId: 'proef' })), 300);
+              if (n === 2) { data.resultaten = data.resultaten.slice(2); data.totaal = 30; data.heeftVolgende = true; } // tweede deel: deels overlappend
+              else if (q.get('artikel')) { data.resultaten = data.resultaten.slice(0, 3); data.totaal = 3; data.heeftVolgende = false; }
+              setTimeout(() => luisteraars.forEach((f) => f({ type: 'je:resultaten', data, duur: 18000, doel: 'zoekscherm', opdrachtId: id })), 300);
             }, 200);
-            return { opdrachtId: 'proef' };
+            return { opdrachtId: id };
           }
           return { ok: true };
         },
@@ -72,6 +89,22 @@
         el.onload = ok; el.onerror = () => nok(new Error(el.src));
         document.body.append(el);
       });
+    }
+    if (/artikel=1/.test(location.search)) {
+      await new Promise((r) => setTimeout(r, 300));
+      const exp = document.getElementById('expressie');
+      exp.value = 'art. 344, § 1 WIB 92 herkwalificatie';
+      exp.dispatchEvent(new Event('input', { bubbles: true }));
+      const labels1 = document.getElementById('labels').innerText.replace(/\s+/g, ' ');
+      document.getElementById('knopZoeken').click();
+      await new Promise((r) => setTimeout(r, 2500));
+      document.getElementById('secWet').open = true;
+      document.getElementById('zoekpaneel') && 0;
+      const labels2 = document.getElementById('labels').innerText.replace(/\s+/g, ' ');
+      document.title = 'PROEF ARTIKEL ' + document.querySelectorAll('.resultaat').length + ' resultaten; zoeken: ' + window.__zoekNr +
+        '; labels voor: ' + labels1 + '; labels na: ' + labels2 + '; titel: ' + document.getElementById('resTitel').textContent +
+        '; art: ' + document.getElementById('basisWetArt').value + '; meer: ' + document.getElementById('meerKnoppen').innerText;
+      window.__klaar = true;
     }
     if (/zoek=1/.test(location.search)) {
       await new Promise((r) => setTimeout(r, 300));

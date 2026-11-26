@@ -320,6 +320,60 @@ JE.teksten = {
   },
 };
 
+// Zoeken op artikel (sectie N).
+Object.assign(JE.teksten.NL, {
+  'wl.filter': 'Zoek een wetboek of wet, bv. WIB, Ger.W., CIR, decreet…', 'wl.aria': 'Wetboek of wet',
+  'wl.leeg': 'ook tonen wat geen publicaties heeft', 'wl.varianten': '{n} varianten', 'wl.ster': 'Bovenaan zetten of weghalen',
+  'wl.favorieten': 'Favorieten',
+  'lab.art': '{g} → {wet}, art. {art}', 'lab.art.uitleg': 'Herkend als wetsartikel: bij het zoeken worden het wetboek en het artikel ingevuld.',
+  'lab.artUit': '{g} blijft in de zoekterm',
+  'lab.wetZonderArt': 'wettelijke bepaling: {wet} (alle artikels)',
+  'lab.vangnet': '+ ook in de tekst zoeken', 'lab.vangnet.uitleg': 'Tweede zoekopdracht in de tekst: {expr}',
+  'lab.vangnetUit': 'niet in de tekst zoeken', 'lab.vangnetGeen': 'in de tekst zoeken: niet mogelijk voor dit wetboek',
+  'lab.vangnetGeen.uitleg': 'Voor dit wetboek zijn nog geen woorden gekend om het artikel in de tekst te zoeken.',
+  'wet.oudNieuw': 'Je koos {heeft}. Ook {mist} meenemen? Het overeenstemmende artikelnummer kan verschillen; een officiële omzettingstabel is nog niet opgenomen.',
+  'wet.oudNieuwKnop': 'Ook {mist}',
+  'wet.afkOnbekend': 'Artikel <strong>{art}</strong>. Afkorting "{afk}" niet herkend: kies het wetboek in de lijst hieronder.',
+  'm.artikelVerplaatst': '"{g}" werd herkend als wetsartikel en naar de artikelvelden verplaatst.',
+  'st.openenTekst': 'Tweede zoekopdracht: het artikel in de tekst zoeken…',
+  'st.wachtenTekst': 'Tweede zoekopdracht verstuurd (artikel in de tekst). Wachten op Juportal…',
+  'res.titel2': '{wet} via wettelijke bepaling + {tekst} via de tekst · {geladen} verschillende geladen',
+  'res.tweeDelen': 'Twee zoekopdrachten samengevoegd, zonder dubbels.',
+  'res.geenVangnet': 'In de tekst zoeken was niet mogelijk voor dit wetboek.',
+  'res.meerVia': 'Meer {via}', 'res.meerCacheKort': '(opnieuw uitvoeren)',
+  'f.via': 'Gevonden', 'via.wet': 'via wettelijke bepaling', 'via.tekst': 'via de tekst', 'via.hoofd': 'via de zoekopdracht',
+  'ctl.artikelZonderWet': 'Kies ook het wetboek of de wet bij het artikel; anders zoekt Juportal dit artikelnummer in alle wetten.',
+});
+Object.assign(JE.teksten.FR, {
+  'wl.filter': 'Cherchez un code ou une loi, p. ex. CIR, C.jud., WIB, décret…', 'wl.aria': 'Code ou loi',
+  'wl.leeg': 'afficher aussi ce qui n\'a pas de publications', 'wl.varianten': '{n} variantes', 'wl.ster': 'Mettre en haut ou retirer',
+  'wl.favorieten': 'Favoris',
+  'lab.art': '{g} → {wet}, art. {art}', 'lab.art.uitleg': 'Reconnu comme article : le code et l\'article seront remplis lors de la recherche.',
+  'lab.artUit': '{g} reste dans les termes',
+  'lab.wetZonderArt': 'disposition légale : {wet} (tous les articles)',
+  'lab.vangnet': '+ chercher aussi dans le texte', 'lab.vangnet.uitleg': 'Deuxième recherche dans le texte : {expr}',
+  'lab.vangnetUit': 'ne pas chercher dans le texte', 'lab.vangnetGeen': 'recherche dans le texte : impossible pour ce code',
+  'lab.vangnetGeen.uitleg': 'Pour ce code, aucun mot n\'est encore connu pour chercher l\'article dans le texte.',
+  'wet.oudNieuw': 'Vous avez choisi {heeft}. Inclure aussi {mist} ? Le numéro d\'article correspondant peut différer ; aucune table de concordance officielle n\'est encore reprise.',
+  'wet.oudNieuwKnop': 'Aussi {mist}',
+  'wet.afkOnbekend': 'Article <strong>{art}</strong>. Abréviation « {afk} » non reconnue : choisissez le code dans la liste ci-dessous.',
+  'm.artikelVerplaatst': '« {g} » a été reconnu comme article et déplacé vers les champs d\'article.',
+  'st.openenTekst': 'Deuxième recherche : l\'article dans le texte…',
+  'st.wachtenTekst': 'Deuxième recherche envoyée (article dans le texte). En attente de Juportal…',
+  'res.titel2': '{wet} via la disposition légale + {tekst} via le texte · {geladen} différents chargés',
+  'res.tweeDelen': 'Deux recherches fusionnées, sans doublons.',
+  'res.geenVangnet': 'La recherche dans le texte n\'était pas possible pour ce code.',
+  'res.meerVia': 'Plus {via}', 'res.meerCacheKort': '(relancer)',
+  'f.via': 'Trouvé', 'via.wet': 'via la disposition légale', 'via.tekst': 'via le texte', 'via.hoofd': 'via la recherche',
+  'ctl.artikelZonderWet': 'Choisissez aussi le code ou la loi de l\'article ; sinon Juportal cherche ce numéro dans toutes les lois.',
+  // HTML (zoekscherm, sectie N)
+  'wet.type': 'Ou choisissez le code ou la loi (plusieurs possibles) :', 'wet.art.plaatshouder': 'p. ex. 49, XX.99 ou 344, § 1',
+  'wet.datumUitleg': 'Pour une loi, un arrêté royal, un décret, … un texte concret se trouve par sa date (p. ex. la loi du 10 août 2001). Le numéro est celui d\'un AR ou d\'une CCT numéroté, ou d\'une directive.',
+  'wet.nr.plaatshouder': 'p. ex. 62', 'wet.ookInTekst': 'Chercher aussi dans le texte (recommandé)',
+  'wet.ookInTekstUitleg': 'L\'extension fait alors deux recherches successives (d\'abord sur la donnée, puis dans le texte) et fusionne les résultats sans doublons. Cela prend plus de temps.',
+  'wet.letop': 'Attention : ces champs ne trouvent que les décisions pour lesquelles Juportal a encodé l\'article.',
+});
+
 // Teksten van de instellingenpagina die JavaScript toont (NL).
 Object.assign(JE.teksten.NL, {
   'opt.bewaard': 'Bewaard.', 'opt.citeerBewaard': 'Citeerwijze bewaard.', 'opt.afkBewaard': 'Afkortingen bewaard.',

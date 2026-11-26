@@ -158,6 +158,58 @@
     gelijk('koppelteken: uitzondering respecteren', ZV.koppeltekensAfschermen('proces-verbaal nietigheid', ['proces-verbaal']).expressie, 'proces-verbaal nietigheid');
     gelijk('naarJuportal: geen interne velden', ['geenAanhalingstekens', 'datumInTekst', 'wetsartikelTekst'].filter((k) => k in ZV.naarJuportal({ ...leeg, wetsartikelTekst: 'x' })), []);
 
+    // ------------------------------------------------------------ zoeken op artikel (sectie N)
+    gelijk('artikel: kaal nummer', ZV.artikelNormaal('49'), '49');
+    gelijk('artikel: art. 49', ZV.artikelNormaal('art. 49'), '49');
+    gelijk('artikel: paragraaf weg (vastgesteld op Juportal)', ZV.artikelNormaal('344, § 1'), '344');
+    gelijk('artikel: §2 zonder spatie', ZV.artikelNormaal('art. 344 §2'), '344');
+    gelijk('artikel: WER-notatie', ZV.artikelNormaal('XX.99, eerste lid'), 'XX.99');
+    gelijk('artikel: undecies', ZV.artikelNormaal('1385 undecies'), '1385undecies');
+    gelijk('artikel: lid weg', ZV.artikelNormaal('artikel 1017, vierde lid'), '1017');
+    const a1 = ZV.artikelUitTekst('beroepskosten art. 49 WIB 92 bewijs');
+    gelijk('zoekbalk: art. 49 WIB 92 herkend', a1 && [a1.artikel, a1.juportal, a1.expressie], ['49', 'Wetboek van Inkomstenbelastingen', 'beroepskosten bewijs']);
+    const a2 = ZV.artikelUitTekst('artikel 1385undecies Ger.W.');
+    gelijk('zoekbalk: Ger.W.', a2 && [a2.artikel, a2.juportal], ['1385undecies', 'Gerechtelijk Wetboek']);
+    const a3 = ZV.artikelUitTekst('art. 344, § 1 CIR 92');
+    gelijk('zoekbalk: FR-afkorting met paragraaf', a3 && [a3.artikel, a3.juportal], ['344', 'Wetboek van Inkomstenbelastingen']);
+    gelijk('zoekbalk: geen artikel zonder "art"', ZV.artikelUitTekst('WIB beroepskosten'), null);
+    const zArt = { ...leeg, basisWet: ['Q0lS'], basisWetArt: '344, § 1', talen: { NL: true, FR: false, DE: false } };
+    const variant = ZV.tekstVariant(zArt, ['Wetboek van Inkomstenbelastingen']);
+    waar('vangnet: tekstvariant bevat "artikel 344" WIB', variant.includes('("artikel 344" WIB)'), variant);
+    const plan = ZV.zoekplan(zArt, ['Wetboek van Inkomstenbelastingen']);
+    gelijk('vangnet: twee zoekopdrachten', plan.map((d) => d.id), ['wet', 'tekst']);
+    gelijk('vangnet: deel 1 op het gegeven', [plan[0].params.basisWet, plan[0].params.basisWetArt], [['Q0lS'], '344']);
+    gelijk('vangnet: deel 2 zonder wettelijke bepaling', [plan[1].params.basisWet, plan[1].params.basisWetArt], [[], '']);
+    gelijk('vangnet uit: één zoekopdracht', ZV.zoekplan({ ...zArt, ookInTekst: false }, ['Wetboek van Inkomstenbelastingen']).map((d) => d.id), ['hoofd']);
+    gelijk('vangnet: onbekend wetboek → geen tweede', ZV.zoekplan({ ...zArt, basisWet: ['TA=='] }, ['Wet']).map((d) => [d.id, !!d.geenVangnet]), [['wet', true]]);
+    waar('controle: artikel zonder wetboek', ZV.controleer({ ...leeg, basisWetArt: '49' }).waarschuwingen.length === 1);
+
+    const WB = JE.wetboeken;
+    const groep = (waarde, tekst) => WB.groepVan({ waarde, tekst });
+    gelijk('groep: WIB fiscaal', groep('Q0lS', 'Wetboek van Inkomstenbelastingen'), 'fiscaal');
+    gelijk('groep: WIGB met tikfout fiscaal', groep('Q1RJUg==', 'Wetboek met Inkomstenbelasingen Gelijkgestelde Belastingen'), 'fiscaal');
+    gelijk('groep: Ger.W. federaal', groep('Q0pVRA==', 'Gerechtelijk Wetboek'), 'federaal');
+    gelijk('groep: Wet = algemeen type', groep('TA==', 'Wet'), 'types');
+    gelijk('groep: Gecoordineerde Wetten = algemeen type', groep('TEM=', 'Gecoordineerde Wetten'), 'types');
+    gelijk('groep: Grondwet 1994', groep('TkM=', 'Grondwet 1994'), 'grondwet');
+    gelijk('groep: Decreet Vlaamse Raad', groep('RENGTA==', 'Decreet Vlaamse Raad'), 'gewest');
+    gelijk('groep: Richtlijn EG/EU', groep('RFJF', 'Richtlijn EG/EU'), 'europees');
+    gelijk('groep: rechtsbeginsel (code PGD)', groep('UEdEfDM2MzI=', 'Algemeen rechtsbeginsel "non bis in idem"'), 'beginselen');
+    gelijk('groep: Grondwettelijk Hof niet bij Grondwet', groep('Q0NPTg==', 'Grondwettelijk Hof'), 'overige');
+    gelijk('leesbaar label', WB.leesbaar('Wetboek met Inkomstenbelasingen Gelijkgestelde Belastingen'), 'Wetboek met Inkomstenbelastingen Gelijkgestelde Belastingen');
+    gelijk('datum nodig: Wet ja, WIB nee', [WB.vraagtDatum({ waarde: 'TA==', tekst: 'Wet' }), WB.vraagtDatum({ waarde: 'Q0lS', tekst: 'Wetboek van Inkomstenbelastingen' })], [true, false]);
+    gelijk('volgnummer: KB met nummer', WB.vraagtNummer({ tekst: 'Koninklijk Besluit met nummer' }), true);
+    const wl = new JE.WetboekLijst(document.createElement('div'), { items: [] });
+    const bundels = wl.bundels([
+      { waarde: 'a', tekst: 'Algemeen rechtsbeginsel van het verbod van ongerechtvaardigde verrijking', aantal: 2 },
+      { waarde: 'b', tekst: 'Algemeen rechtsbeginsel van het verbod van ongerechtvaardigde verrijking', aantal: 1 },
+      { waarde: 'c', tekst: 'Algemeen rechtsbeginsel van de verrijking zonder oorzaak', aantal: 3 },
+      { waarde: 'd', tekst: 'Algemeen rechtsbeginsel van de scheiding der machten', aantal: 1 },
+    ]);
+    gelijk('beginselen: varianten gebundeld', bundels.map((b) => b.leden.map((x) => x.waarde).join('')), ['abc', 'd']);
+    waar('zoeken op afkorting: "CIR" vindt het WIB', wl.past({ waarde: 'Q0lS', tekst: 'Wetboek van Inkomstenbelastingen' }, ['cir']));
+    waar('zoeken op afkorting: "Ger.W" vindt het Ger.W.', wl.past({ waarde: 'Q0pVRA==', tekst: 'Gerechtelijk Wetboek' }, ['gerw']));
+
     // ------------------------------------------------------------ vertalingen
     const htmlSleutels = new Set();
     for (const pagina of ['../src/pages/zoeken.html', '../src/pages/opties.html']) {
@@ -175,7 +227,7 @@
     const gebruikt = new Set();
     for (const bron of jsBronnen) for (const m of bron.matchAll(/\bt\('([\w.]+)'/g)) gebruikt.add(m[1]);
     for (const bron of jsBronnen) for (const m of bron.matchAll(/JE\.t\('([\w.]+)'/g)) gebruikt.add(m[1]);
-    const ontbrekend = [...gebruikt].filter((k) => !(k in JE.teksten.NL) && !k.startsWith('sort.kort.'));
+    const ontbrekend = [...gebruikt].filter((k) => !(k in JE.teksten.NL) && !k.endsWith('.')); // "sort.kort." en "via." worden aangevuld
     gelijk('vertaling: alle gebruikte sleutels bestaan in NL', ontbrekend, []);
     JE.zetTaal('FR');
     gelijk('vertaling: FR met variabele', JE.t('res.titel', { totaal: 42, geladen: 20 }), '42 résultats · 20 chargés');

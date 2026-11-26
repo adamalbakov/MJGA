@@ -49,11 +49,14 @@ async function sluitTab(tabId) {
   try { await api.tabs.remove(tabId); } catch (e) { /* al gesloten */ }
 }
 
-async function startZoekopdracht(params, afzender) {
+async function startZoekopdracht(params, afzender, nieuweReeks) {
   const o = await opdrachten();
-  // Eén lopende zoekopdracht per zoekscherm: de vorige wordt afgesloten.
-  for (const x of Object.values(o)) {
-    if (x.zoekschermTab === afzender.tabId) { await sluitTab(x.tabId); delete o[x.id]; }
+  // Nieuwe zoekopdracht: de vorige van dit zoekscherm wordt afgesloten. Bij het tweede deel
+  // van een zoekplan (vangnet "ook in de tekst") blijft het eerste deel open voor "meer laden".
+  if (nieuweReeks !== false) {
+    for (const x of Object.values(o)) {
+      if (x.zoekschermTab === afzender.tabId) { await sluitTab(x.tabId); delete o[x.id]; }
+    }
   }
   const id = 'z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const tab = await api.tabs.create({
@@ -78,7 +81,7 @@ async function verwerk(bericht, afzender) {
   switch (bericht.type) {
     // ---------------------------------------------------- vanuit het zoekscherm
     case 'je:zoek':
-      return startZoekopdracht(bericht.params, { tabId, index: afzender.tab ? afzender.tab.index : null });
+      return startZoekopdracht(bericht.params, { tabId, index: afzender.tab ? afzender.tab.index : null }, bericht.nieuweReeks);
 
     case 'je:volgende': {
       const op = await wijzigOpdracht(bericht.opdrachtId, { status: 'volgende' });

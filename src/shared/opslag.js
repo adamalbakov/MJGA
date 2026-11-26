@@ -22,6 +22,7 @@ JE.opslag = (function () {
     afkortingen: {}, // eigen afkortingen van rechtscolleges: { "Hof van beroep van Gent": "Gent" }
     favorieteRechtscolleges: ['1'], // waarden uit de Juportal-lijst; '1' = Hof van Cassatie
     verborgenRechtscolleges: [], // namen zoals in de resultaten, bv. "Raad van State"
+    favorieteWetten: null, // Juportal-labels bovenaan "Wetboek of wet"; null = JE.wetboeken.favorietenStandaard
     standaardZoekopdracht: null, // null = JE.zoekvraag.leeg()
     cacheUren: 24,
   };

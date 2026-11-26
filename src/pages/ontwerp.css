@@ -191,6 +191,14 @@ details.klein-uitklap > summary { cursor: pointer; color: var(--accent); font-si
 .keuzelijst .ster { border: 0; background: none; padding: 0 0.2rem; color: var(--zacht); }
 .keuzelijst .ster[aria-pressed="true"] { color: #b07f00; background: none; }
 
+.wetboeklijst .wl-inhoud { max-height: 20rem; overflow: auto; padding: var(--r1) 0; }
+.wetboeklijst ul { max-height: none; overflow: visible; padding: 0; }
+.wetboeklijst .wl-kop { font-size: var(--t-xs); color: var(--zacht); text-transform: uppercase; letter-spacing: 0.03em; padding: var(--r2) var(--r2) 0; }
+.wetboeklijst .wl-groep > summary { cursor: pointer; font-size: var(--t-s); font-weight: 600; padding: var(--r1) var(--r2); }
+.wetboeklijst li.leeg .naam, .wetboeklijst li.leeg .badge { color: var(--zacht); }
+.wetboeklijst li.leeg .naam { font-style: italic; }
+.voorstel { display: flex; flex-wrap: wrap; gap: var(--r2); align-items: center; }
+
 .gekozen, .labels { display: flex; flex-wrap: wrap; gap: var(--r1); margin: var(--r2) 0; }
 
 dialog {
@@ -305,7 +313,8 @@ ol.resultaten { list-style: none; margin: 0; padding: 0; }
 .trefwoorden span { font-size: var(--t-xs); background: var(--vlak); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
 .trefwoorden span.vrij { background: transparent; font-style: italic; }
 .niet-beschikbaar { color: var(--let-op); font-size: var(--t-xs); }
-.meerladen { display: block; margin: var(--r3) auto; }
+.meerladen-rij { display: flex; flex-wrap: wrap; gap: var(--r2); justify-content: center; margin: var(--r3) 0; }
+.r-via { font-size: var(--t-xs); color: var(--zacht); border: 1px dashed var(--lijn); border-radius: 3px; padding: 0 0.35em; }
 .legenda { display: flex; flex-wrap: wrap; gap: var(--r3); font-size: var(--t-xs); color: var(--zacht); }
 .legenda i { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; vertical-align: -0.05em; margin-right: 0.25em; }
 

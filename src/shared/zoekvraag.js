@@ -30,6 +30,8 @@ JE.zoekvraag = (function () {
       // Automatische aanpassingen die de gebruiker ongedaan maakte (labels met ×):
       geenAanhalingstekens: [], // woorden met koppelteken die NIET tussen aanhalingstekens moeten
       datumInTekst: false, // datum in de zoekbalk laten staan i.p.v. naar het datumveld te verplaatsen
+      artikelInTekst: false, // "art. 49 WIB 92" in de zoekbalk laten staan i.p.v. naar de artikelvelden
+      ookInTekst: true, // vangnet: bij zoeken op artikel ook in de tekst zoeken (tweede zoekopdracht)
     };
   }
 
@@ -116,6 +118,7 @@ JE.zoekvraag = (function () {
       if (/\b(EN|OF|NIET|AND|OR|NOT|ET|OU|SAUF)\b/.test(expr)) waarschuwingen.push(t('ctl.woordoperator'));
     }
     if (z.rolnummer && z.rolnummer.replace(/[%_\s]/g, '').length < 4) fouten.push(t('ctl.rolnummer'));
+    if (z.basisWetArt && !(z.basisWet || []).length) waarschuwingen.push(t('ctl.artikelZonderWet'));
     if (z.datumVan && z.datumTot && z.datumVan > z.datumTot) fouten.push(t('ctl.datum'));
     if (z.invoerVan && z.invoerTot && z.invoerVan > z.invoerTot) fouten.push(t('ctl.invoerdatum'));
     if (!z.talen || !Object.values(z.talen).some(Boolean)) fouten.push(t('ctl.taal'));
@@ -206,6 +209,78 @@ JE.zoekvraag = (function () {
     return { artikel, juportal: gevonden ? gevonden.juportal : '', afkorting: gevonden ? gevonden.afkorting : '', rest: m[2] };
   }
 
+  const SUFFIX = 'bis|ter|quater|quinquies|sexies|septies|octies|novies|decies|undecies|duodecies|terdecies|quaterdecies|quinquiesdecies|sexiesdecies';
+
+  /**
+   * Artikel in eender welke notatie → wat Juportal verwacht: het artikelnummer zonder
+   * paragraaf of lid ("art. 344, § 1" → "344"; "1385 undecies" → "1385undecies";
+   * "XX.99" en "6.5" blijven). Vastgesteld 26-11-2026: "344" vindt ook "Art. 344, § 1".
+   */
+  function artikelNormaal(invoer) {
+    let s = JE.schoon(invoer).replace(/^art(?:ikel|icle|\.)?\.?\s*/i, '');
+    s = s.split(/\s*(?:,|§|\blid\b|\bal\.|\balinea\b|\b\d+(?:e|de|ste)\s+lid)/i)[0];
+    s = s.replace(new RegExp(`\\s+(${SUFFIX})\\b`, 'i'), '$1').replace(/\s+/g, '');
+    return s;
+  }
+
+  /** Alle afkortingen uit de tabel, langste eerst (voor herkenning in vrije tekst). */
+  function afkortingenRegex() {
+    const alle = [];
+    for (const w of JE.wetboeken.lijst) for (const a of w.afkortingen) alle.push([a, w.juportal]);
+    alle.sort((a, b) => b[0].length - a[0].length);
+    return alle;
+  }
+
+  /**
+   * "art. 49 WIB 92" in de zoekbalk herkennen (punt 121). Alleen met "art"/"artikel"
+   * vooraan, om vergissingen te vermijden. Geeft { expressie (rest), artikel, juportal, gevonden }.
+   */
+  function artikelUitTekst(expr) {
+    const s = expr || '';
+    const nummer = `[0-9IVXLC]+(?:[.:/][0-9]+)*(?:\\s?(?:${SUFFIX}))?`;
+    for (const [afk, juportal] of afkortingenRegex()) {
+      const a = afk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\.\s*/g, '\\.\\s*').replace(/\s+/g, '\\s*');
+      const re = new RegExp(`(^|[\\s(])(art(?:ikel|icle)?\\.?\\s*(${nummer})\\s*,?\\s*(?:§\\s*\\d+\\s*,?\\s*)?(?:(?:\\d+(?:e|de|ste)|eerste|tweede|derde)\\s+lid\\s*,?\\s*)?${a})(?=$|[\\s,;)])`, 'i');
+      const m = re.exec(s);
+      if (m) {
+        const rest = (s.slice(0, m.index + m[1].length) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+        return { expressie: rest, artikel: artikelNormaal(m[3]), juportal, gevonden: m[2] };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Vangnet (punt 123): zoekterm om hetzelfde artikel in de TEKST te vinden, voor de
+   * gekozen wetboeken. Gebruikt groepen: binnen een groep EN, tussen groepen OF.
+   * Bv. ("artikel 344" WIB) ("art. 344" WIB) ("artikel 344" inkomstenbelastingen) …
+   * Geeft '' als er geen tekstwoorden gekend zijn voor de gekozen wetboeken.
+   */
+  function tekstVariant(z, labels) {
+    const artikel = artikelNormaal(z.basisWetArt || '');
+    if (!artikel) return '';
+    const talen = Object.entries(z.talen || { NL: true }).filter(([, v]) => v).map(([k]) => k);
+    const woorden = { NL: ['artikel', 'art.'], FR: ['article', 'art.'], DE: ['Artikel', 'Art.'] };
+    const termen = new Set();
+    const groepen = new Set();
+    for (const label of labels) {
+      const info = JE.wetboeken.info(label);
+      if (!info) continue;
+      for (const taal of talen) {
+        for (const term of (info.tekst[taal] || info.tekst.NL || [])) {
+          termen.add(term);
+          for (const w of woorden[taal] || woorden.NL) groepen.add(`"${w} ${artikel}" ${term}`);
+        }
+      }
+    }
+    if (!groepen.size) return '';
+    const eigen = (z.expressie || '').trim();
+    // Eigen zoekwoorden in elke groep opnemen (alleen als ze zelf geen groepen bevatten).
+    const prefix = eigen && !/[()]/.test(eigen) ? eigen + ' ' : '';
+    const uit = [...groepen].map((g) => `(${prefix}${g})`).join(' ');
+    return eigen && !prefix ? `${eigen} ${uit}` : uit;
+  }
+
   /** Waarde in een keuzelijst zoeken op (exacte) naam. */
   function zoekOptie(lijst, naam) {
     const n = JE.zonderAccenten(naam);
@@ -216,16 +291,34 @@ JE.zoekvraag = (function () {
   function naarJuportal(z) {
     const uit = { ...leeg(), ...z };
     uit.expressie = koppeltekensAfschermen(z.expressie || '', z.geenAanhalingstekens).expressie;
-    delete uit.geenAanhalingstekens;
-    delete uit.datumInTekst;
-    delete uit.wetsartikelTekst;
+    uit.basisWetArt = artikelNormaal(z.basisWetArt || '');
     uit.rolnummer = rolnummerPatroon(z.rolnummer || '');
     uit.ecli = ecliPatroon(z.ecli || '');
+    for (const k of ['geenAanhalingstekens', 'datumInTekst', 'artikelInTekst', 'wetsartikelTekst', 'ookInTekst']) delete uit[k];
     return uit;
+  }
+
+  /**
+   * Zoekplan: één zoekopdracht, of twee na elkaar wanneer op een artikel gezocht wordt
+   * met het vangnet "ook in de tekst" (punt 123). Juportal kent geen OF tussen velden,
+   * dus het vangnet is een tweede, aparte zoekopdracht zonder de velden "wettelijke bepaling".
+   * labels: Juportal-labels van de gekozen wetboeken.
+   */
+  function zoekplan(z, labels) {
+    const hoofd = naarJuportal(z);
+    const opArtikel = (z.basisWet || []).length && artikelNormaal(z.basisWetArt || '');
+    if (!opArtikel || z.ookInTekst === false) return [{ id: 'hoofd', params: hoofd }];
+    const expr = tekstVariant(z, labels);
+    if (!expr) return [{ id: 'wet', params: hoofd, geenVangnet: true }];
+    const tekst = naarJuportal({ ...z, expressie: '', basisWet: [], basisWetArt: '', basisWetNr: '', basisWetDatum: '' });
+    tekst.expressie = expr; // al correct opgebouwd; geen koppeltekenaanpassing nodig
+    tekst.zoekIn = { ...tekst.zoekIn, tekst: true };
+    return [{ id: 'wet', params: hoofd }, { id: 'tekst', params: tekst }];
   }
 
   return {
     leeg, stukken, woorden, zoektermen, koppeltekensAfschermen, controleer,
     rolnummerPatroon, ecliPatroon, datumUitTekst, wetsartikel, zoekOptie, naarJuportal, stopwoorden,
+    artikelNormaal, artikelUitTekst, tekstVariant, zoekplan,
   };
 })();
