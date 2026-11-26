@@ -172,7 +172,7 @@ Voorbeelden voor Chrome, Edge en Firefox: [beleid-voorbeeld.md](beleid-voorbeeld
 - **Procedure bij een nieuwe versie:** wijzigingen + CHANGELOG → `tools/controle.ps1` →
   onafhankelijke review → `tools/bouw.ps1` (zip + SHA-256) → IT-dossier bijwerken → publicatie of
   overdracht aan de IT-dienst.
-- **Contactpersoon onderhoud en incidenten:** `[IN TE VULLEN: naam, functie, e-mailadres]`.
+- **Contactpersoon onderhoud en incidenten:** Adam Albakov, adam.albakov@hotmail.com.
   Zie ook `SECURITY.md`.
 
 ## 8. Aanbevelingen voor de opdrachtgever (organisatorisch)

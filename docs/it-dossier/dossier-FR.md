@@ -155,7 +155,7 @@ Après le déploiement, vérifiez sur la page des paramètres que les règles fi
 - **Procédure pour une nouvelle version :** modifications + CHANGELOG → `tools/controle.ps1` →
   revue indépendante → `tools/bouw.ps1` → mise à jour du dossier → publication ou remise au service
   informatique.
-- **Personne de contact maintenance et incidents :** `[À COMPLÉTER : nom, fonction, adresse e-mail]`.
+- **Personne de contact maintenance et incidents :** Adam Albakov, adam.albakov@hotmail.com.
   Voir aussi `SECURITY.md`.
 
 ## 8. Recommandations au donneur d'ordre (organisation)

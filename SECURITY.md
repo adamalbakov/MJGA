@@ -2,7 +2,7 @@
 
 ## Een beveiligingsprobleem melden / Signaler un problème de sécurité
 
-**Contact:** `[IN TE VULLEN: e-mailadres voor beveiligingsmeldingen]`
+**Contact:** Adam Albakov — adam.albakov@hotmail.com
 
 Meld een vermoedelijk beveiligingsprobleem bij voorkeur niet openbaar, maar rechtstreeks via het
 adres hierboven. Vermeld de versie (zie `manifest.json` of de extensiepagina van de browser), wat
