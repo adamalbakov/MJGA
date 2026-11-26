@@ -1,0 +1,87 @@
+/*
+ * Juportal enhanced — referenties in de citeerwijze van de gebruiker.
+ *
+ * Citeerwijze van de gebruiker (vastgelegd 26-11-2026):
+ *   "Cass. 5 juni 2020, C.19.0550.F."
+ * = {rechtscollege} {datum}, {rolnummer}.   (zonder ECLI in de tekst; het ECLI zit in de hyperlink)
+ *
+ * De afkortingen van rechtscolleges hieronder zijn een VOORSTEL, NA TE KIJKEN door de
+ * gebruiker. Alleen "Cass." is bevestigd (citeervoorbeeld van de gebruiker). Ze zijn
+ * aanpasbaar in de instellingen (eigen afkortingen gaan altijd voor).
+ */
+var JE = (globalThis.JE = globalThis.JE || {});
+
+JE.citaat = (function () {
+  const STANDAARD_SJABLOON = '{rechtscollege} {datum}, {rolnummer}.';
+
+  /** Regels: naam van het rechtscollege (zoals Juportal hem toont) → afkorting. */
+  const afkortingRegels = [
+    { re: /^Hof van Cassatie$|^Cour de cassation$/i, afk: () => 'Cass.', bevestigd: true },
+    { re: /^Grondwettelijk Hof|^Cour constitutionnelle/i, afk: () => 'GwH' },
+    { re: /^Raad van State$|^Conseil d['’]État$/i, afk: () => 'RvS' },
+    { re: /^Hof van beroep (?:van |te )?(.+)$/i, afk: (m) => m[1] },
+    { re: /^Cour d['’]appel de (.+)$/i, afk: (m) => m[1] },
+    { re: /^Arbeidshof (?:van |te )?(.+)$/i, afk: (m) => `Arbh. ${m[1]}` },
+    { re: /^Arbeidsrechtbank (?:van |te )?(.+)$/i, afk: (m) => `Arbrb. ${m[1]}` },
+    { re: /^Ondernemingsrechtbank (?:van |te )?(.+)$/i, afk: (m) => `Ondern. ${m[1]}` },
+    { re: /^Rechtbank (?:van )?eerste aanleg (?:van |te )?(.+)$/i, afk: (m) => `Rb. ${m[1]}` },
+    { re: /^Vredegerecht (?:van |te )?(?:het kanton )?(.+)$/i, afk: (m) => `Vred. ${m[1]}` },
+    { re: /^Politierechtbank (?:van |te )?(.+)$/i, afk: (m) => `Pol. ${m[1]}` },
+  ];
+
+  /** Afkorting voor een rechtscollege; eigen afkortingen (instellingen) gaan voor. */
+  function afkorting(rechtscollege, eigen) {
+    const naam = JE.schoon(rechtscollege);
+    if (eigen && eigen[naam]) return eigen[naam];
+    for (const r of afkortingRegels) {
+      const m = r.re.exec(naam);
+      if (m) return r.afk(m);
+    }
+    return naam;
+  }
+
+  /** "09 januari 2023" of ISO → "9 januari 2023". */
+  function datumVoorCitaat(item, taal) {
+    if (item.datum) return JE.isoNaarTekst(item.datum, taal || 'NL');
+    return JE.schoon(item.datumTekst).replace(/^0(\d)/, '$1');
+  }
+
+  /**
+   * Referentie maken. item: { rechtscollege, datum (ISO) of datumTekst, rolnummer, ecli }.
+   * opties: { sjabloon, afkortingen (eigen), taal }.
+   */
+  function maak(item, opties) {
+    const o = opties || {};
+    const sjabloon = o.sjabloon || STANDAARD_SJABLOON;
+    const waarden = {
+      rechtscollege: afkorting(item.rechtscollege, o.afkortingen),
+      datum: datumVoorCitaat(item, o.taal),
+      rolnummer: JE.schoon(item.rolnummer),
+      ecli: item.ecli || '',
+    };
+    let tekst = sjabloon.replace(/\{(\w+)\}/g, (_, k) => (k in waarden ? waarden[k] : ''));
+    // Lege onderdelen netjes opruimen: ", ." → "." en dubbele leestekens/spaties.
+    tekst = tekst.replace(/,\s*(?=[.,]|$)/g, '').replace(/\s+([.,])/g, '$1').replace(/\.\.+$/, '.').replace(/\s{2,}/g, ' ').trim();
+    // Rolnummer eindigt soms zelf op een punt? Dan geen dubbele punt.
+    tekst = tekst.replace(/\.\.$/, '.');
+    return tekst;
+  }
+
+  /** Klembord: platte tekst + HTML met hyperlink naar Juportal. */
+  async function kopieer(tekst, url) {
+    const html = url ? `<a href="${JE.html(url)}">${JE.html(tekst)}</a>` : JE.html(tekst);
+    try {
+      if (globalThis.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([tekst], { type: 'text/plain' }),
+          'text/html': new Blob([html], { type: 'text/html' }),
+        })]);
+        return true;
+      }
+    } catch (e) { /* val terug op platte tekst */ }
+    await navigator.clipboard.writeText(tekst);
+    return true;
+  }
+
+  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, kopieer };
+})();

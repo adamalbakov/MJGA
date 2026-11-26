@@ -1,0 +1,290 @@
+# Functies van de extensie
+
+Volledige lijst van wat de extensie moet doen, ingedeeld per onderdeel, met een
+voorstel van fasen onderaan. Zie `CLAUDE.md` voor de projectregels en wat al bekend
+is over Juportal.
+
+## Open vragen (eerst aan de gebruiker stellen)
+- Definitieve naam van de extensie.
+- Exacte citeerwijze voor rechtspraak. Werkvoorbeeld:
+  "Cass. 5 juni 2020, C.19.0550.F, ECLI:BE:CASS:2020:ARR.20200605.1F.3",
+  eventueel met "concl. adv.-gen. …".
+- Gewenste kleuren en betekenissen voor markeringen.
+
+---
+
+## A. Eigen zoekmachine
+
+### A1. Zoeken
+1. Eigen zoekscherm (extensiepagina) met één zoekbalk; de gebruiker hoeft niet naar
+   de Juportal-pagina's zelf.
+2. Robotcontrole: de klik van de gebruiker op "Zoeken" is de bevestiging; de
+   extensie gebruikt het echte Juportal-formulier (eigen token, eigen scripts van
+   Juportal) op de achtergrond. Een echte captcha wordt aan de gebruiker getoond.
+3. Knoppen voor de zoekoperatoren: moet (+), mag niet (−), exacte zin ("…"),
+   jokerteken (*), groepen ( ), meer/minder gewicht (> <), negatief (~). Correct
+   omgezet naar Juportal-syntaxis.
+4. Woorden met koppelteken automatisch tussen aanhalingstekens (anders leest
+   Juportal het koppelteken als NOT).
+5. Controle vóór het versturen (minimale lengte, enkel stopwoorden, …) met
+   duidelijke uitleg, zodat de gebruiker niet nodeloos wacht.
+6. Zoekmodus: exact (booleaans) of natuurlijke taal; standaardoperator EN/OF.
+7. Zoeken in: tekst, naam van de zaak (partijen), trefwoorden/vrije woorden,
+   samenvatting, nota, titel juridische publicatie (annotaties).
+8. Talen: Nederlands, Frans, Duits.
+9. Minimale score en maximaal aantal resultaten.
+10. Automatische woordvormen (enkelvoud/meervoud, jokerteken), uitschakelbaar.
+11. Juridische woordenlijst NL ↔ FR (↔ DE) met synoniemen en samenstellingen
+    (derdenbeslag = beslag onder derden = saisie-arrêt); met één klik in alle talen
+    zoeken. Door de gebruiker aan te vullen.
+12. Resultaten van varianten en vertalingen samenvoegen, zonder dubbels (zelfde ECLI).
+13. "Bedoelde u …?" bij tikfouten (op basis van de woordenlijst).
+14. ECLI (volledig of gedeeltelijk, met `%` en `_`) en rolnummer in eender welke
+    notatie; cassatierolnummers automatisch omgezet naar een patroon dat zowel de
+    versie met als zonder punten vindt (C.04.0614.N → C%04%0614%N). Rolnummerpatronen
+    (bv. P%%N).
+15. "Wie citeert dit arrest?" (zoeken in aangehaalde ECLI-nummers).
+16. Datum van de beslissing (dag of periode); een datum getypt in de zoekbalk wordt
+    automatisch naar het datumveld verplaatst. Invoerdatum (periode).
+17. Wetsartikel in gewone taal ("art. 1539 Ger.W.", "art. 49 WIB 92") omgezet naar
+    de velden voor wettelijke bepalingen (type, datum, volgnummer, artikel), met een
+    lijst van gangbare afkortingen. Waarschuwing dat die velden alleen metagegevens
+    vinden; voorstel om ook full-text op het artikel te zoeken.
+18. Oud en nieuw recht samen: oude en nieuwe artikelnummers en termen
+    (bv. art. 1382 oud BW ↔ art. 6.5 BW; Faillissementswet ↔ boek XX WER;
+    W.Venn. ↔ WVV; BVBA ↔ BV; rechtbank van koophandel ↔ ondernemingsrechtbank;
+    WIB 64 ↔ WIB 92; W.Succ. ↔ Vlaamse Codex Fiscaliteit). Omzettingstabellen
+    alleen op basis van officiële bronnen, na te kijken door de gebruiker.
+19. Zoeken in gewone taal (vraag → zoekopdracht), eerst met vaste regels.
+20. Trefwoordlijsten (CAS hoofd/gedetailleerd, UTU niveaus 1–3/gedetailleerd,
+    wettelijke bepalingen) doorzoekbaar terwijl je typt, aanvinken in plaats van
+    Ctrl/Shift-klikken; UTU als boomstructuur; aantallen apart getoond.
+21. Automatisch advies CAS of UTU (UTU pas sinds 15.3.2007; cassatie na 1.4.2014 →
+    CAS).
+22. Beperken tot rechtscollege, rechtsgebied, type publicatie, jaar; snelknoppen
+    voor favoriete rechtscolleges.
+23. Korte uitleg van de zoeksyntaxis bij de zoekbalk.
+24. Vaste standaardinstellingen (sortering, aantal per pagina, talen, rechtscolleges)
+    en "standaardinstellingen herstellen".
+25. Bewaarde zoekopdrachten met eigen link, zoekgeschiedenis.
+26. Lijst "meest bekeken beslissingen" bereikbaar met filters.
+
+### A2. Resultaten
+27. Resultaten tonen zodra ze binnenkomen, met voortgangsindicator.
+28. Compacte lijst (rechtscollege, datum, rolnummer, begin van de fiche),
+    uitklapbaar; kiezen welke elementen getoond worden (samenvatting, CAS, UTU,
+    vrije woorden, wettelijke bepalingen; alle of alleen relevante samenvattingen).
+29. Gesplitst scherm: resultaten links, geopende beslissing rechts.
+30. Klikbare filters met aantallen (rechtscollege, rechtsgebied, type, jaar) en
+    extra filters (kamer, advocaat-generaal, trefwoord, geciteerd artikel).
+31. Tijdlijn per jaar; klik om te filteren.
+32. Filteren en sorteren lokaal, zonder opnieuw te zoeken. Sorteren op relevantie,
+    raadplegingen, datum beslissing, publicatiedatum, ECLI; op- of aflopend.
+33. Eigen rangschikking: Juportal-relevantie + zoekterm in fiche + hoogte
+    rechtscollege + datum + raadplegingen + aantal keer geciteerd.
+34. Samenhorende documenten samen: arrest + conclusie, vertaling + origineel, en
+    waar mogelijk dezelfde zaak in verschillende aanleggen.
+35. Groeperen per thema op basis van trefwoorden en fiches.
+36. Kleurcode per soort cassatiezaak (C, P, F, S, D).
+37. Rechtscolleges verbergen met één klik (keuze bewaard).
+38. Bij uitklappen: passages met de zoekterm (één beslissing per keer, op verzoek,
+    gecachet). Preview bij muisaanwijzer.
+39. Gelezen markeren, notities en tags per beslissing; "nieuw sinds vorige keer" bij
+    bewaarde zoekopdrachten.
+40. Per resultaat: referentie kopiëren, downloaden.
+41. Selectie exporteren: referentielijst in de citeerwijze van de gebruiker (met
+    hyperlinks), pdf's, tabel (Excel/CSV); selectie bekijken/afdrukken.
+
+## B. Weergave van een beslissing
+42. Nieuwe opmaak: links de tekst in grote, goed leesbare letters met beperkte
+    regelbreedte.
+43. Rechts de voetnoten, op dezelfde hoogte als de alinea waarin ze voorkomen;
+    nummer en voetnoot lichten samen op; op een smal scherm als venstertje.
+44. Duidelijke koppen, zwevende inhoudstafel, snelknoppen naar "Beoordeling" en
+    "Beslissing"/dictum.
+45. Fiches en metagegevens inklapbaar.
+46. Herkenning en opmaak van de onderdelen (NL en FR): cassatiemiddelen, bestreden
+    beslissing, beoordeling, dictum; bij feitenrechters feiten, procedure,
+    beoordeling, "om deze redenen".
+47. Kernoverwegingen bij Cassatie gemarkeerd ("Krachtens artikel …", "Uit die
+    bepaling volgt dat …", "Het middel faalt naar recht"). Automatische markeringen
+    herkenbaar en uitschakelbaar.
+48. Zoektermen gemarkeerd, vorige/volgende treffer.
+49. Klikbare ECLI-nummers, rolnummers en wetsartikelen in de tekst (naar Juportal
+    en Justel).
+50. Leesbare "citeert"/"geciteerd door"-lijsten: rechtscollege en datum afgeleid uit
+    het ECLI, gesorteerd en gegroepeerd.
+51. NL en FR naast elkaar bij vertaalde arresten.
+52. Knop naar de bijbehorende conclusie/het arrest, met de naam van de
+    advocaat-generaal.
+53. Pasicrisie-referentie tonen als die op de pagina staat.
+54. Annotaties met één klik opzoeken in monKEY of StradaLex.
+
+## C. Markeringen en notities
+55. Zelf markeren in verschillende kleuren, met een betekenis die de gebruiker
+    kiest (bv. geel = kernoverweging, groen = gunstig voor belastingplichtige,
+    rood = ongunstig, blauw = feiten, paars = procedure).
+56. Notitie per markering.
+57. Markeringen blijvend bewaard per beslissing (via ECLI), robuust verankerd aan de
+    tekst.
+58. Overzicht van markeringen per beslissing, dossier of kleur.
+59. Export als citaten met referentie en hyperlink; markeringen zichtbaar in de
+    pdf-download.
+60. Back-up/terugzetten van markeringen en notities als bestand.
+
+## D. Referenties en downloads
+61. Volledige, klikbare referentie bovenaan in de citeerwijze van de gebruiker
+    (NL standaard), met conclusie OM waar die bestaat.
+62. Bij kopiëren van tekst wordt de referentie automatisch toegevoegd.
+63. Pdf-download met vaste Nederlandse bestandsnaam; arrest en conclusie samengevoegd
+    in één pdf.
+64. Taal van links en referenties instelbaar (NL, FR, origineel).
+
+## E. Fiscaliteit (alle belastingen)
+Gedekt: inkomstenbelastingen (PB, Ven.B, RPB, BNI, roerende voorheffing,
+bedrijfsvoorheffing), btw, registratie-, erfbelasting/successie- en
+schenkingsrechten, diverse rechten en taksen, met het zegel gelijkgestelde taksen,
+douane en accijnzen, gewestelijke belastingen (onroerende voorheffing,
+verkeersbelasting, …), provinciale en gemeentelijke belastingen, fiscale boetes,
+fiscaal strafrecht, invordering.
+
+65. Snelfilters per belasting, op basis van de Juportal-trefwoorden
+    (INKOMSTENBELASTINGEN, BELASTING OVER DE TOEGEVOEGDE WAARDE, REGISTRATIE (RECHT
+    VAN), SUCCESSIERECHTEN, DOUANE EN ACCIJNZEN, GEMEENSCHAPS- EN
+    GEWESTBELASTINGEN, GEMEENTE-, PROVINCIE- EN PLAATSELIJKE BELASTINGEN,
+    ADMINISTRATIEVE GELDBOETE IN FISCALE ZAKEN, MET HET ZEGEL GELIJKGESTELDE TAKSEN,
+    BELASTINGEN (MET DE INKOMSTENBELASTINGEN GELIJKGESTELDE), …), fiscale UTU-codes,
+    rechtsgebied Belastingrecht, fiscale cassatiezaken (F-rolnummers), fiscale kamers.
+66. Fiscale woordenlijst NL ↔ FR voor alle belastingen (roerende voorheffing /
+    précompte mobilier, beroepskosten / frais professionnels, abnormale of
+    goedgunstige voordelen / avantages anormaux ou bénévoles, geheime
+    commissielonen / commissions secrètes, subsidiaire aanslag / cotisation
+    subsidiaire, bezwaarschrift / réclamation, ambtshalve ontheffing / dégrèvement
+    d'office, aanslag van ambtswege / taxation d'office, btw-termen, registratie- en
+    erfbelastingtermen, …).
+67. Artikelen in gewone taal voor alle fiscale wetboeken: WIB 92, W.BTW, W.Reg.,
+    W.Succ., Vlaamse Codex Fiscaliteit en Brusselse/Waalse regels, Wetboek diverse
+    rechten en taksen, douanewetgeving, Invorderingswetboek, wetgeving lokale
+    belastingen.
+68. Oud ↔ nieuw recht per belasting (WIB 64 ↔ WIB 92, W.Succ. ↔ VCF, hervorming
+    vennootschapsbelasting 2017-2018, W.Venn. ↔ WVV, …), op officiële bronnen.
+69. Relevant tijdstip herkennen per belasting: aanslagjaar (inkomstenbelastingen),
+    tijdvak/belastbaar feit (btw), datum akte (registratie), datum overlijden
+    (erfbelasting); filteren daarop; link naar de wetsversie in Justel die toen gold.
+70. Kant-en-klare zoekopdrachten per belasting voor procedure, termijnen en
+    verjaring, bewijs, boetes, invordering; voor inkomstenbelastingen o.a.
+    aanslagtermijnen (art. 353-354, 358 WIB 92), nieuwe en subsidiaire aanslag
+    (art. 355-356), bezwaar en ontheffing (art. 366-376), fiscaal beroep
+    (art. 1385decies en 1385undecies Ger.W.), motivering, bewijs,
+    onderzoeksbevoegdheden, rechten van verdediging, behoorlijk bestuur,
+    antimisbruikbepaling (art. 344, § 1 WIB 92). Door de gebruiker aanpasbaar.
+    Artikelverwijzingen nakijken op de geldende tekst.
+71. Pagina "Nieuwe fiscale rechtspraak": recent ingevoerde fiscale beslissingen via
+    de zoekopdracht op invoerdatum en/of de RSS-feeds van Juportal; bijgewerkt
+    wanneer de gebruiker de pagina opent (niet voortdurend op de achtergrond); per
+    week en per rechtscollege; tabbladen/filters per belasting; fiche, tijdstip
+    (aanslagjaar, …) en geciteerde artikelen; gelezen/ongelezen; aantal nieuwe op
+    het icoon; export als weekoverzicht met hyperlinks. Duidelijk vermelden dat
+    Juportal slechts een selectie publiceert. Later uit te breiden met
+    Fisconetplus.
+72. Procedureketen tonen (bezwaar → rechtbank → hof van beroep → Cassatie) waar de
+    beslissingen dat toelaten.
+
+## F. Persoonlijke laag
+73. Eigen bibliotheek van geopende en bewaarde beslissingen, lokaal, volledig
+    doorzoekbaar inclusief notities.
+74. Dossiers/thema's (bv. per hoofdstuk van een handboek of een opleiding):
+    beslissingen bundelen met notities en markeringen.
+75. Export naar een nota: referenties met hyperlinks, tijdstip (aanslagjaar, …),
+    geciteerde artikelen en gemarkeerde passages als citaten.
+76. Opvolging van bewaarde zoekopdrachten via RSS, "nieuw sinds laatste bezoek".
+
+## G. Citatienetwerk
+77. Meest geciteerde beslissingen binnen de resultaten aanduiden.
+78. Bij een beslissing tonen welke latere beslissingen ernaar verwijzen
+    (enkel citatie, geen oordeel over volgen of afwijken).
+
+## H. Meerdere bronnen
+79. Dezelfde zoekopdracht (waar nodig vertaald) ook naar: Fisconetplus, VLABEL,
+    Raad van State, Grondwettelijk Hof, Hof van Justitie (EUR-Lex/Curia), EHRM
+    (HUDOC), de Kamer (parlementaire vragen en voorbereiding), Justel, monKEY,
+    StradaLex. Resultaten in hetzelfde scherm waar technisch mogelijk en
+    toegelaten, anders in een nieuw tabblad. Per bron eerst nagaan wat mag en kan.
+
+## I. AI (optioneel, standaard uitgeschakeld)
+80. Beslissing samenvatten; vraag beantwoorden over de resultaten met verwijzing
+    naar de passage; vraag in gewone taal → zoekopdracht. Vereist koppeling met een
+    AI-dienst (kosten; zoekvragen gaan naar die dienst — gevoelig bij
+    cliëntgegevens). Alles moet terug te vinden zijn in de bron.
+
+## J. Instellingen en techniek
+81. Instellingenmenu: taal, citeerwijze, kleuren, markeringen, standaardopties.
+82. Melding bij een nieuwe versie.
+83. Alleen laden wat een pagina nodig heeft; pdf-bibliotheek pas bij downloaden.
+84. Opmaak via stylesheets; alle selectors en tekstpatronen centraal.
+85. Geen onnodige belasting van Juportal; cache van resultaten en beslissingen.
+86. Duidelijke foutmelding als Juportal iets wijzigt.
+87. Chrome en Firefox (Manifest V3).
+88. Alle gegevens lokaal in de browser.
+
+## K. Vormgeving en gebruiksgemak
+Doel: mooi, rustig en professioneel, en zo intuïtief dat iemand die de extensie
+nooit gebruikte meteen aan de slag kan zonder uitleg te zoeken.
+
+89. Eén samenhangend ontwerpsysteem (kleuren, lettertypes, afstanden, knoppen,
+    iconen) voor de extensie én voor de herstijlde Juportal-pagina's: neutrale
+    kleuren, één accentkleur, veel witruimte, duidelijke hiërarchie. Licht en
+    donker thema.
+90. Juportal-pagina's (zoekformulier, resultaten, beslissing) volledig herstijld in
+    dezelfde stijl, met een knop "originele weergave" om terug te schakelen.
+91. Eenvoud eerst: standaard alleen de zoekbalk en de belangrijkste filters;
+    geavanceerde opties uitklapbaar. Slimme standaardinstellingen, zodat je zonder
+    iets in te stellen goede resultaten krijgt.
+92. Korte rondleiding bij het eerste gebruik (3–5 stappen, overslaan kan, later
+    terug op te roepen); een vraagteken-knop met hulp in gewone taal.
+93. Lege schermen met voorbeelden om aan te klikken ("Probeer: art. 49 WIB 92",
+    "derdenbeslag", "C.19.0550.F").
+94. Alles wat de extensie automatisch toevoegt (varianten, vertalingen, oud/nieuw
+    recht) zichtbaar als labels onder de zoekbalk, die je met één klik weghaalt.
+95. Iconen altijd met tekstlabel of uitleg bij muisaanwijzer; geen jargon.
+96. Duidelijke voortgang bij wachten (Juportal is traag) en foutmeldingen in gewone
+    taal met een oplossing.
+97. Sneltoetsen (bv. `/` zoeken, pijltjes door resultaten, `?` overzicht), maar
+    alles blijft ook met de muis bereikbaar.
+98. Toegankelijk: voldoende contrast (WCAG AA), volledig met toetsenbord
+    bedienbaar, labels voor schermlezers, werkt ook in een smal venster.
+99. Interface in het Nederlands, Frans als optie.
+100. Testen met iemand die de extensie nooit zag: kan die zonder hulp zoeken,
+     filteren, een beslissing lezen, markeren en een referentie kopiëren?
+
+### Leesinstellingen voor vonnissen en arresten
+101. Lettertype kiezen: met schreef, zonder schreef, of extra leesbaar. Alleen
+     lettertypes met een vrije licentie (bv. SIL Open Font License), meegeleverd
+     in de extensie (niet via een externe server, om privacy te bewaren).
+102. Lettergrootte (schuifregelaar), regelafstand, regelbreedte, uitlijning
+     (links of uitgevuld).
+103. Thema voor het lezen: licht, sepia, donker.
+104. Voetnoten naast de tekst of onderaan.
+105. Live voorbeeld bij het aanpassen; knoppen A− / A+ op de pagina zelf;
+     "standaard herstellen".
+106. Instellingen bewaard en toegepast op elke beslissing.
+
+---
+
+## Fasen (voorstel)
+
+**Vormgeving en gebruiksgemak (K 90–100) gelden voor elke fase**, niet als laatste
+stap: elk nieuw scherm volgt meteen het ontwerpsysteem en de regels van sectie K.
+
+- **Fase 0 — Fundament:** projectstructuur, manifest, Juportal-adapter (selectors,
+  veldnamen, URL's), centrale tekstpatronen NL/FR, opslag, instellingen,
+  testpagina's, ontwerpsysteem (K 89). Open vragen stellen.
+- **Fase 1 — Eigen zoekmachine (basis):** A1 1–9, 14–17, 20–25; A2 27–28, 30, 32,
+  36–37, 40.
+- **Fase 2 — Weergave van een beslissing:** B 42–53, D 61–64, leesinstellingen
+  K 101–106.
+- **Fase 3 — Markeringen en notities:** C 55–60.
+- **Fase 4 — Slimmer zoeken en fiscaliteit:** A1 10–13, 18–19, 26; A2 29, 31,
+  33–35, 38–39, 41; E 65–72.
+- **Fase 5 — Persoonlijke laag en citatienetwerk:** F 73–76, G 77–78, B 54.
+- **Fase 6 — Meerdere bronnen en AI:** H 79, I 80.

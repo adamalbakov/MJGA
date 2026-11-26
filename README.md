@@ -1,0 +1,70 @@
+# Juportal enhanced
+
+Browserextensie (Chrome, Edge en Firefox, Manifest V3) die Juportal, de openbare databank van
+Belgische rechtspraak, gebruiksvriendelijker maakt, met een eigen zoekscherm.
+Geen officiële toepassing van de FOD Justitie.
+
+## Installeren (ontwikkelversie)
+
+**Chrome / Edge**
+1. Ga naar `chrome://extensions` (Edge: `edge://extensions`).
+2. Zet **Ontwikkelaarsmodus** aan.
+3. Klik op **Uitgepakte extensie laden** en kies deze map (de map met `manifest.json`).
+4. Klik op het icoon (blauw vergrootglas) in de werkbalk: het zoekscherm opent.
+
+**Firefox** (vanaf versie 128)
+1. Ga naar `about:debugging#/runtime/this-firefox`.
+2. Klik op **Tijdelijke add-on laden** en kies `manifest.json`.
+3. Vraagt het zoekscherm om toegang tot juportal.be, klik dan op de knop om die te geven.
+
+## Hoe het zoeken werkt
+
+- Je typt in het eigen zoekscherm en klikt op **Zoeken**.
+- De extensie opent dan het echte zoekformulier van Juportal in een achtergrondtabblad, vult het in
+  (met het token van Juportal zelf) en klikt op Juportal's eigen knop "Zoeken". De resultaten
+  worden gelezen en in het zoekscherm getoond; daarna sluit het tabblad.
+- Er wordt nooit automatisch of op de achtergrond gezocht. Een echte captcha wordt nooit omzeild:
+  dan wordt het Juportal-tabblad getoond om ze zelf in te vullen.
+- Opgehaalde resultaten worden tijdelijk bewaard (standaard 24 uur): dezelfde zoekopdracht
+  opnieuw is meteen klaar, zonder Juportal te belasten.
+- De verborgen locatievelden van het Juportal-formulier worden altijd leeg gelaten.
+
+## Privacy
+
+Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten, tijdelijke opslag) blijven
+lokaal in de browser. Geen externe servers, geen analytics. De extensie praat alleen met
+juportal.be, en alleen wanneer je zoekt (plus hooguit één keer per week het ophalen van de
+keuzelijsten van het zoekformulier).
+
+## Opbouw
+
+| Map / bestand | Inhoud |
+|---|---|
+| `manifest.json` | Beschrijving van de extensie |
+| `src/shared/juportal-adapter.js` | **Alle** kennis over Juportal: URL's, veldnamen, selectors, het lezen van pagina's |
+| `src/shared/patronen.js` | **Alle** tekstpatronen (NL/FR): labels, maanden, koppen, advocaat-generaal, rolnummers, aanslagjaar |
+| `src/shared/zoekvraag.js` | Zoekterm omzetten naar Juportal-syntaxis en controleren vóór het versturen |
+| `src/shared/citaat.js` | Referenties in de eigen citeerwijze |
+| `src/shared/opslag.js` | Lokale opslag, instellingen, tijdelijke opslag, geschiedenis |
+| `src/data/wetboeken.js` | Afkortingen van wetboeken → type "wettelijke bepaling" in Juportal (na te kijken) |
+| `src/background/achtergrond.js` | Regelt het zoeken via het echte Juportal-formulier |
+| `src/content/` | Scripts op de Juportal-pagina's (één per paginatype) |
+| `src/pages/` | Eigen zoekscherm en instellingen |
+| `tests/` | Testpagina's en bewaarde voorbeeldpagina's van Juportal (`tests/fixtures`) |
+
+Wijzigt Juportal iets, dan hoeft meestal alleen `juportal-adapter.js` of `patronen.js` aangepast
+te worden. Vindt de extensie iets niet meer terug, dan toont ze "Juportal is gewijzigd, functie X
+werkt tijdelijk niet" in plaats van foute resultaten.
+
+## Testen
+
+- **Herkenning:** open de instellingen → "Testpagina openen" (of
+  `chrome-extension://<id>/tests/tests.html`). Alle regels moeten groen zijn.
+- **Zoekscherm zonder Juportal:** `tests/zoekscherm-proef.html?zoek=1` toont het zoekscherm met de
+  bewaarde voorbeeldresultaten (verstuurt niets naar Juportal).
+
+## Bronnen en nakijken
+
+- Namen van wetboeken: de keuzelijst "Wettelijke bepaling" van Juportal (26-11-2026).
+- Afkortingen van wetboeken en rechtscolleges, en de betekenis van de letters in
+  cassatierolnummers (C, P, F, S, D): **voorstel, na te kijken** door de gebruiker.

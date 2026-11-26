@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Proef zoekscherm — Juportal enhanced</title>
+  <link rel="stylesheet" href="../src/pages/stijl.css">
+  <link rel="stylesheet" href="../src/pages/zoeken.css">
+</head>
+<body>
+<!--
+  Proefpagina voor ontwikkeling: laadt het echte zoekscherm (src/pages/zoeken.html) met een
+  nagebootste browseromgeving. Er wordt NIETS naar Juportal gestuurd: een zoekopdracht krijgt als
+  antwoord de bewaarde resultatenpagina uit tests/fixtures/resultaten.html.
+  Parameter ?zoek=1 voert automatisch een proefzoekopdracht uit (alleen in deze proefpagina).
+-->
+<script>
+  (function () {
+    const opslag = {
+      lijsten: { tijd: Date.now(), data: {
+        rechtscolleges: [{ waarde: '1', tekst: 'Hof van Cassatie', aantal: 50327 }, { waarde: '39', tekst: 'Grondwettelijk Hof (Arbitragehof)', aantal: 5577 }, { waarde: '3', tekst: 'Hof van beroep', aantal: 30000 }],
+        rechtsgebieden: [{ waarde: '09', tekst: 'Belastingrecht', aantal: null }],
+        types: [{ waarde: 'AR', tekst: 'Arrest', aantal: null }, { waarde: 'CO', tekst: 'Conclusie', aantal: null }],
+        jaren: [{ waarde: '2026', tekst: '2026', aantal: 4249 }],
+        thesCas1: [{ waarde: '001', tekst: 'AANBOD VAN GEREDE BETALING', aantal: 3 }, { waarde: '400', tekst: 'INKOMSTENBELASTINGEN', aantal: 6693 }],
+        thesCas: [], thesUtu1: [{ waarde: '2', tekst: '1-1 GERECHTELIJK RECHT', code: '1-1', niveau: 2, aantal: 111 }], thesUtu: [],
+        basisWet: [{ waarde: 'Q0pVRA==', tekst: 'Gerechtelijk Wetboek', aantal: 100 }, { waarde: 'Q0lS', tekst: 'Wetboek van Inkomstenbelastingen', aantal: 100 }],
+      } },
+    };
+    const luisteraars = [];
+    const opslagApi = {
+      get: async (k) => {
+        if (k == null) return { ...opslag };
+        const sleutels = typeof k === 'string' ? [k] : Array.isArray(k) ? k : Object.keys(k);
+        return Object.fromEntries(sleutels.filter((s) => s in opslag).map((s) => [s, opslag[s]]));
+      },
+      set: async (o) => { Object.assign(opslag, JSON.parse(JSON.stringify(o))); },
+      remove: async (k) => { [].concat(k).forEach((s) => delete opslag[s]); },
+    };
+    window.chrome = {
+      storage: { local: opslagApi, session: opslagApi },
+      permissions: { contains: async () => true, request: async () => true },
+      runtime: {
+        getURL: (p) => '../' + p,
+        onMessage: { addListener: (f) => luisteraars.push(f) },
+        sendMessage: async (b) => {
+          window.__verstuurd = (window.__verstuurd || []).concat([b]);
+          if (b.type === 'je:zoek') {
+            setTimeout(async () => {
+              luisteraars.forEach((f) => f({ type: 'je:voortgang', stap: 'verstuurd', doel: 'zoekscherm', opdrachtId: 'proef' }));
+              const html = await (await fetch('fixtures/resultaten.html')).text();
+              const data = JE.juportal.leesResultaten(new DOMParser().parseFromString(html, 'text/html'));
+              setTimeout(() => luisteraars.forEach((f) => f({ type: 'je:resultaten', data, duur: 18000, doel: 'zoekscherm', opdrachtId: 'proef' })), 300);
+            }, 200);
+            return { opdrachtId: 'proef' };
+          }
+          return { ok: true };
+        },
+      },
+    };
+  })();
+
+  (async function () {
+    const html = await (await fetch('../src/pages/zoeken.html')).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
+    for (const s of doc.querySelectorAll('script[src]')) {
+      await new Promise((ok, nok) => {
+        const el = document.createElement('script');
+        el.src = '../src/pages/' + s.getAttribute('src');
+        el.onload = ok; el.onerror = () => nok(new Error(el.src));
+        document.body.append(el);
+      });
+    }
+    if (/zoek=1/.test(location.search)) {
+      await new Promise((r) => setTimeout(r, 300));
+      document.getElementById('expressie').value = 'derdenbeslag faillissement proces-verbaal';
+      document.getElementById('expressie').dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('knopZoeken').click();
+      await new Promise((r) => setTimeout(r, 1500));
+      document.querySelector('[data-actie="open"]').click();
+      document.title = 'PROEF KLAAR ' + document.querySelectorAll('.resultaat').length + ' resultaten; melding: ' + (document.getElementById('melding').hidden ? '-' : document.getElementById('melding').textContent);
+      window.__klaar = true;
+    }
+  })().catch((e) => { document.title = 'PROEF FOUT ' + e.message; });
+  window.addEventListener('error', (e) => { document.title = 'PROEF JS-FOUT ' + e.message + ' @' + e.filename + ':' + e.lineno; });
+</script>
+</body>
+</html>

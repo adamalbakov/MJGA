@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "Juportal enhanced",
+  "short_name": "Juportal enhanced",
+  "version": "0.1.0",
+  "description": "Eigen zoekscherm en betere weergave voor Juportal, de openbare databank van Belgische rechtspraak. Geen officiële toepassing van de FOD Justitie.",
+  "icons": {
+    "16": "icons/icoon-16.png",
+    "32": "icons/icoon-32.png",
+    "48": "icons/icoon-48.png",
+    "128": "icons/icoon-128.png"
+  },
+  "action": {
+    "default_title": "Juportal enhanced — zoeken",
+    "default_icon": {
+      "16": "icons/icoon-16.png",
+      "32": "icons/icoon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/achtergrond.js",
+    "scripts": [
+      "src/shared/basis.js",
+      "src/shared/patronen.js",
+      "src/shared/juportal-adapter.js",
+      "src/background/achtergrond.js"
+    ]
+  },
+  "permissions": ["storage", "clipboardWrite"],
+  "host_permissions": [
+    "https://juportal.be/*",
+    "https://juportal.just.fgov.be/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://juportal.be/zoekmachine/zoekformulier*",
+        "https://juportal.be/moteur/formulaire*",
+        "https://juportal.be/suchmaschine/suchmaske*",
+        "https://juportal.just.fgov.be/zoekmachine/zoekformulier*",
+        "https://juportal.just.fgov.be/moteur/formulaire*",
+        "https://juportal.just.fgov.be/suchmaschine/suchmaske*"
+      ],
+      "js": [
+        "src/shared/basis.js",
+        "src/shared/patronen.js",
+        "src/shared/juportal-adapter.js",
+        "src/content/zoekformulier.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://juportal.be/zoekmachine/zoekresultaten*",
+        "https://juportal.just.fgov.be/zoekmachine/zoekresultaten*"
+      ],
+      "js": [
+        "src/shared/basis.js",
+        "src/shared/patronen.js",
+        "src/shared/juportal-adapter.js",
+        "src/content/resultaten.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "src/pages/opties.html",
+    "open_in_tab": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "juportal-enhanced@extensie.local",
+      "strict_min_version": "128.0"
+    }
+  }
+}

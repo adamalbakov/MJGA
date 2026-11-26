@@ -1,0 +1,167 @@
+/*
+ * Juportal enhanced — tests
+ * Draaien: open tests/tests.html als extensiepagina
+ * (chrome-extension://<id>/tests/tests.html, link op de instellingenpagina).
+ * De herkenning wordt getest op echte Juportal-pagina's in tests/fixtures.
+ */
+(async function () {
+  const uitslagen = [];
+  const gelijk = (naam, kreeg, verwacht) => {
+    const ok = JSON.stringify(kreeg) === JSON.stringify(verwacht);
+    uitslagen.push({ naam, ok, detail: ok ? '' : `kreeg ${JSON.stringify(kreeg)}, verwacht ${JSON.stringify(verwacht)}` });
+  };
+  const waar = (naam, voorwaarde, detail) => uitslagen.push({ naam, ok: !!voorwaarde, detail: voorwaarde ? '' : (detail || '') });
+
+  async function pagina(bestand) {
+    const r = await fetch('fixtures/' + bestand);
+    const html = await r.text();
+    return new DOMParser().parseFromString(html, 'text/html');
+  }
+
+  try {
+    // ------------------------------------------------------------ resultatenlijst
+    const res = JE.juportal.leesResultaten(await pagina('resultaten.html'));
+    gelijk('resultaten: totaal', res.totaal, 42);
+    gelijk('resultaten: van-tot', [res.van, res.tot], [1, 20]);
+    gelijk('resultaten: aantal gelezen', res.resultaten.length, 5);
+    waar('resultaten: knop volgende pagina', res.heeftVolgende);
+    const r0 = res.resultaten[0];
+    gelijk('resultaat 1: ECLI', r0.ecli, 'ECLI:BE:ORGNT:2025:JUG.20250520.1');
+    gelijk('resultaat 1: rechtscollege', r0.rechtscollege, 'Ondernemingsrechtbank Gent');
+    gelijk('resultaat 1: datum', r0.datum, '2025-05-20');
+    gelijk('resultaat 1: rolnummer', r0.rolnummer, 'O/19/00135');
+    gelijk('resultaat 1: raadplegingen', r0.raadplegingen, 2100);
+    gelijk('resultaat 1: type', r0.type, 'JUG');
+    gelijk('resultaat 1: aantal fiches', r0.fiches.length, 3);
+    gelijk('resultaat 1: trefwoord fiche 1', r0.fiches[0].trefwoorden, ['HANDELS-, ECONOMISCH EN FINANCIEEL RECHT - INSOLVENTIE']);
+    gelijk('resultaat 1: vrije woorden fiche 1', r0.fiches[0].vrijeWoorden, ['Kwijtschelding - kennelijk grove fout']);
+    waar('resultaat 1: fichetekst', /^Dat een bestuurder werd vrijgesproken/.test(r0.fiches[0].tekst), r0.fiches[0].tekst);
+    gelijk('resultaat 1: url', r0.url, 'https://juportal.be/content/ECLI:BE:ORGNT:2025:JUG.20250520.1/NL?HiLi=X');
+    const gh = res.resultaten[1];
+    gelijk('GwH: rechtscollege en rolnummer', [gh.rechtscollege, gh.rolnummer], ['Grondwettelijk Hof (Arbitragehof)', '114/2025']);
+    gelijk('GwH: 2 trefwoorden in fiche 1', gh.fiches[0].trefwoorden.length, 2);
+    const cass = res.resultaten.find((r) => r.ecli === 'ECLI:BE:CASS:2023:ARR.20230109.3N.3');
+    gelijk('Cass. 2023: rolnummer', cass.rolnummer, 'C.22.0231.N');
+    gelijk('Cass. 2023: fiches', cass.fiches.map((f) => f.nr), [1, 2, 3, 4, 5, 7, 8]);
+    gelijk('Cass. 2023: fiche 4 enkel trefwoord', [cass.fiches[3].tekst, cass.fiches[3].trefwoorden], ['', ['ONAANTASTBARE BEOORDELING DOOR DE FEITENRECHTER']]);
+    gelijk('filters: rechtscolleges', res.filters.rechtscolleges.length, 8);
+    gelijk('filters: eerste rechtscollege', res.filters.rechtscolleges[0], { waarde: 'CASS', tekst: 'Hof van Cassatie', aantal: 24 });
+    gelijk('filters: rechtsgebied Belastingrecht', res.filters.rechtsgebieden.find((f) => f.waarde === '09'), { waarde: '09', tekst: 'Belastingrecht', aantal: 6 });
+
+    // ------------------------------------------------------------ beslissingen
+    const nl = JE.juportal.leesBeslissing(await pagina('beslissing-cassatie-nl.html'));
+    gelijk('cassatie NL: ECLI', nl.ecli, 'ECLI:BE:CASS:2023:ARR.20230109.3N.3');
+    gelijk('cassatie NL: rolnummer', nl.rolnummer, 'C.22.0231.N');
+    gelijk('cassatie NL: rechtscollege', nl.rechtscollege, 'Hof van Cassatie');
+    gelijk('cassatie NL: datum', nl.datum, '2023-01-09');
+    gelijk('cassatie NL: advocaat-generaal', nl.advocaatGeneraal, 'Hendrik Modelman');
+    waar('cassatie NL: geciteerd door', nl.gerelateerd.geciteerdDoor.length >= 1, JSON.stringify(nl.gerelateerd));
+    waar('cassatie NL: tekst gevonden', nl.heeftTekst);
+
+    const fr = JE.juportal.leesBeslissing(await pagina('beslissing-cassatie-fr.html'));
+    gelijk('cassatie FR: rolnummer', fr.rolnummer, 'C.19.0550.F');
+    gelijk('cassatie FR: rechtscollege', fr.rechtscollege, 'Cour de cassation');
+    gelijk('cassatie FR: datum', fr.datum, '2020-06-05');
+    gelijk('cassatie FR: avocat général', fr.advocaatGeneraal, 'Philippe Modèle');
+    gelijk('cassatie FR: kamer', fr.kamer, '1F - première chambre');
+    waar('cassatie FR: vertaling NL gelinkt', (fr.versiesLinks || []).some((l) => /\/NL$/.test(l.url)), JSON.stringify(fr.versiesLinks));
+    waar('cassatie FR: pdf-link', /JUPORTAwork\/ECLI:BE:CASS:2020:ARR\.20200605\.1F\.3_FR\.pdf/.test(fr.pdf), fr.pdf);
+    gelijk('cassatie FR: cité par', fr.gerelateerd.geciteerdDoor.length, 7);
+
+    const vert = JE.juportal.leesBeslissing(await pagina('beslissing-cassatie-nl-vertaling.html'));
+    gelijk('NL-vertaling: rechtscollege en datum', [vert.rechtscollege, vert.datum], ['Hof van Cassatie', '2020-06-05']);
+    gelijk('citeerwijze gebruiker (NL-vertaling)', JE.citaat.maak(vert), 'Cass. 5 juni 2020, C.19.0550.F.');
+
+    const feit = JE.juportal.leesBeslissing(await pagina('beslissing-feitenrechter.html'));
+    gelijk('feitenrechter: rechtscollege', feit.rechtscollege, 'Hof van beroep van Gent');
+    gelijk('feitenrechter: citeert', feit.gerelateerd.citeert.length > 0, true);
+    gelijk('feitenrechter: referentie', JE.citaat.maak(feit), 'Gent 22 februari 2011, ' + feit.rolnummer + '.');
+
+    const conc = JE.juportal.leesBeslissing(await pagina('conclusie-om-nl.html'));
+    gelijk('conclusie: type', conc.type, 'CONC');
+    gelijk('conclusie: soort', conc.soortTitel, 'Conclusie van het Openbaar Ministerie van');
+    gelijk('conclusie: datum', conc.datum, '2024-01-11');
+    waar('conclusie: link naar arrest', (conc.arrestLinks || []).length >= 1, JSON.stringify(conc.arrestLinks));
+
+    // ------------------------------------------------------------ zoekvraag
+    const ZV = JE.zoekvraag;
+    gelijk('koppelteken afschermen', ZV.koppeltekensAfschermen('proces-verbaal nietigheid').expressie, '"proces-verbaal" nietigheid');
+    gelijk('koppelteken met operator', ZV.koppeltekensAfschermen('+proces-verbaal -derde-beslagene').expressie, '+"proces-verbaal" -"derde-beslagene"');
+    gelijk('min als operator blijft', ZV.koppeltekensAfschermen('beslag -faillissement').expressie, 'beslag -faillissement');
+    gelijk('aanhalingstekens blijven', ZV.koppeltekensAfschermen('"proces-verbaal van verhoor"').expressie, '"proces-verbaal van verhoor"');
+    gelijk('rolnummer cassatie', ZV.rolnummerPatroon('C.04.0614.N'), 'C%04%0614%N');
+    gelijk('rolnummer cassatie zonder punten', ZV.rolnummerPatroon('c 04 0614 n'), 'C%04%0614%N');
+    gelijk('rolnummer cassatie aaneen', ZV.rolnummerPatroon('F040614N'), 'F%04%0614%N');
+    gelijk('rolnummer hof van beroep', ZV.rolnummerPatroon('2010/AR/443'), '2010%AR%443');
+    gelijk('rolnummer met eigen patroon', ZV.rolnummerPatroon('P%%N'), 'P%%N');
+    gelijk('ECLI volledig', ZV.ecliPatroon('ecli:be:cass:2020:arr.20200605.1f.3'), 'ECLI:BE:CASS:2020:ARR.20200605.1F.3');
+    gelijk('ECLI deel', ZV.ecliPatroon('CASS:2020:ARR.20200605'), '%CASS:2020:ARR.20200605%');
+    gelijk('datum in tekst', ZV.datumUitTekst('Cass. 5 juni 2020 beslag'), { expressie: 'Cass. beslag', datum: '2020-06-05', gevonden: '5 juni 2020' });
+    gelijk('datum in cijfers', ZV.datumUitTekst('beslag 05/06/2020').datum, '2020-06-05');
+    gelijk('datum FR', ZV.datumUitTekst('saisie 1 février 2019').datum, '2019-02-01');
+    gelijk('geen datum', ZV.datumUitTekst('artikel 1539').datum, '');
+    gelijk('ongeldige datum', ZV.datumUitTekst('31/02/2020').datum, '');
+    gelijk('wetsartikel Ger.W.', ZV.wetsartikel('art. 1539 Ger.W.').juportal, 'Gerechtelijk Wetboek');
+    gelijk('wetsartikel WIB 92', [ZV.wetsartikel('artikel 49 WIB 92').artikel, ZV.wetsartikel('artikel 49 WIB 92').juportal], ['49', 'Wetboek van Inkomstenbelastingen']);
+    gelijk('wetsartikel met §', ZV.wetsartikel('art. 344, § 1 WIB 92').artikel, '344');
+    gelijk('wetsartikel WER', ZV.wetsartikel('art. XX.99 WER').artikel, 'XX.99');
+    gelijk('wetsartikel decies', ZV.wetsartikel('art. 1385decies Ger.W.').artikel, '1385decies');
+    gelijk('wetsartikel FR', ZV.wetsartikel('art. 49 CIR 92').juportal, 'Wetboek van Inkomstenbelastingen');
+
+    const leeg = ZV.leeg();
+    const ctl = (extra) => ZV.controleer({ ...leeg, ...extra });
+    waar('controle: korte woorden geweigerd', ctl({ expressie: 'btw' }).fouten.length === 1);
+    waar('controle: 2 woorden van 3 tekens ok', ctl({ expressie: 'btw akte' }).fouten.length === 0, JSON.stringify(ctl({ expressie: 'btw akte' })));
+    waar('controle: enkel stopwoorden', ctl({ expressie: 'de het van' }).fouten.length === 1);
+    waar('controle: aanhalingsteken open', ctl({ expressie: '"bericht van beslag' }).fouten.some((f) => /aanhalingsteken/.test(f)));
+    waar('controle: haakjes', ctl({ expressie: '(derdenbeslag faillissement' }).fouten.some((f) => /haakjes/.test(f)));
+    waar('controle: jokerteken vooraan', ctl({ expressie: '*beslag' }).waarschuwingen.length === 1);
+    waar('controle: niets ingevuld', ctl({}).fouten.some((f) => /minstens één zoekcriterium/.test(f)));
+    waar('controle: rolnummer te kort', ctl({ rolnummer: 'C.1' }).fouten.some((f) => /rolnummer/.test(f)));
+    waar('controle: alleen ECLI is genoeg', ctl({ ecli: 'CASS:2020' }).fouten.length === 0);
+    gelijk('zoektermen voor markering', ZV.zoektermen('+derdenbeslag -faillissement "bericht van beslag" derdenbesla*'), ['derdenbeslag', 'bericht van beslag', 'derdenbesla*']);
+
+    // ------------------------------------------------------------ citeerwijze
+    gelijk('citaat cassatie', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F' }), 'Cass. 5 juni 2020, C.19.0550.F.');
+    gelijk('citaat zonder rolnummer', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: '' }), 'Cass. 5 juni 2020.');
+    gelijk('citaat eigen afkorting', JE.citaat.maak({ rechtscollege: 'Ondernemingsrechtbank Gent', datum: '2025-05-20', rolnummer: 'O/19/00135' }, { afkortingen: { 'Ondernemingsrechtbank Gent': 'Ondern. Gent (afd. Gent)' } }), 'Ondern. Gent (afd. Gent) 20 mei 2025, O/19/00135.');
+    gelijk('citaat met ECLI-sjabloon', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F', ecli: 'ECLI:BE:CASS:2020:ARR.20200605.1F.3' }, { sjabloon: '{rechtscollege} {datum}, {rolnummer}, {ecli}.' }), 'Cass. 5 juni 2020, C.19.0550.F, ECLI:BE:CASS:2020:ARR.20200605.1F.3.');
+
+    // ------------------------------------------------------------ formulier invullen (op een nagebootst formulier)
+    const doc = new DOMParser().parseFromString(`<form name="options">
+      <input name="latitude" value="50.8"><input name="longitude" value="4.3"><input name="accuracy"><input name="altitude"><input name="altitudeAccuracy">
+      <input name="TEXPRESSION"><input type="checkbox" name="TRECHTEXTE"><input type="checkbox" name="TRECHECLITITRE">
+      <input type="checkbox" name="TRECHMOCLELIB"><input type="checkbox" name="TRECHRESUME"><input type="checkbox" name="TRECHNOTE"><input type="checkbox" name="TRECHPUBLIC">
+      <input type="checkbox" name="TRECHLANGNL"><input type="checkbox" name="TRECHLANGFR"><input type="checkbox" name="TRECHLANGDE">
+      <input name="TRECHECLINUMERO"><input type="checkbox" name="TRECHECLIADDLINK"><input name="TRECHNOROLE">
+      <input name="TRECHDECISIONDE"><input name="TRECHDECISIONA"><input name="TRECHPUBLICATDE"><input name="TRECHPUBLICATA">
+      <input name="TRECHBASELEGDATE"><input name="TRECHBASELEGNUM"><input name="TRECHBASELEGART">
+      ${['COMBOTHESCAS1[]', 'COMBOTHESCAS[]', 'COMBOTHESUTU1[]', 'COMBOTHESUTU[]', 'COMBOBASELEGALE[]', 'COMBOJUSTELJURID[]', 'COMBOFIELDLAW[]', 'COMBOECLITYPEDEC[]', 'COMBOECLIANNEE[]']
+        .map((n) => `<select multiple name="${n}"><option value="">--</option><option value="1">een</option><option value="09">Belastingrecht</option></select>`).join('')}
+      ${[['TRECHMODE', 'BOOLEAN NATURAL'], ['TRECHOPER', 'AND OR'], ['TRECHSCORE', '0 1 5'], ['TRECHLIMIT', '1000 25000'], ['TRECHNPPAGE', '20 50 100'],
+        ['TRECHORDER', 'SCORE DATEDEC'], ['TRECHDESCASC', 'DESC ASC'], ['TRECHSHOWFICHES', 'ALL MATCH']]
+        .map(([n, w]) => w.split(' ').map((v) => `<input type="radio" name="${n}" value="${v}">`).join('')).join('')}
+      ${['TRECHBALLOON', 'TRECHHILIGHT', 'TRECHSHOWRESUME', 'TRECHSHOWTHECAS', 'TRECHSHOWTHEUTU', 'TRECHSHOWMOTLIB', 'TRECHSHOWBASLEG'].map((n) => `<input type="checkbox" name="${n}">`).join('')}
+      <button name="action" value="tok">Zoeken</button></form>`, 'text/html');
+    const form = JE.juportal.zoekFormulier(doc);
+    const params = ZV.naarJuportal({ ...leeg, expressie: 'proces-verbaal', rolnummer: 'C.04.0614.N', rechtsgebieden: ['09'] });
+    const vul = JE.juportal.vulFormulier(form, params);
+    waar('formulier: alle velden gevonden', vul.ok, vul.ontbrekend.join(', '));
+    gelijk('formulier: expressie', form.TEXPRESSION.value, '"proces-verbaal"');
+    gelijk('formulier: rolnummer', form.TRECHNOROLE.value, 'C%04%0614%N');
+    gelijk('formulier: rechtsgebied gekozen', [...form['COMBOFIELDLAW[]'].selectedOptions].map((o) => o.value), ['09']);
+    gelijk('formulier: locatie leeg (privacy)', [form.latitude.value, form.longitude.value], ['', '']);
+    gelijk('formulier: 100 per pagina', form.querySelector('input[name=TRECHNPPAGE]:checked').value, '100');
+    const vul2 = JE.juportal.vulFormulier(form, { ...params, perPagina: '777' });
+    waar('formulier: onbekende waarde gemeld', !vul2.ok && vul2.ontbrekend.includes('TRECHNPPAGE=777'));
+  } catch (e) {
+    uitslagen.push({ naam: 'onverwachte fout', ok: false, detail: e.stack || String(e) });
+  }
+
+  const ok = uitslagen.filter((u) => u.ok).length;
+  const samenvatting = `TESTS: ${ok}/${uitslagen.length} geslaagd`;
+  document.title = samenvatting;
+  document.getElementById('samenvatting').textContent = samenvatting;
+  document.getElementById('uitslag').innerHTML = uitslagen.map((u) =>
+    `<li class="${u.ok ? 'ok' : 'nok'}">${u.ok ? '✓' : '✗'} ${JE.html(u.naam)}${u.detail ? `<pre>${JE.html(u.detail)}</pre>` : ''}</li>`).join('');
+})();

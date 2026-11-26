@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zoeken — Juportal enhanced</title>
+  <link rel="icon" href="../../icons/icoon-32.png">
+  <link rel="stylesheet" href="stijl.css">
+  <link rel="stylesheet" href="zoeken.css">
+</head>
+<body>
+  <header class="kop">
+    <h1>Juportal enhanced <span>· zoeken in Belgische rechtspraak</span></h1>
+    <nav>
+      <button type="button" id="knopBewaardOpenen">Bewaard en geschiedenis</button>
+      <a href="opties.html" target="_blank">Instellingen</a>
+    </nav>
+  </header>
+
+  <div id="melding" class="melding" role="status" hidden></div>
+
+  <main class="indeling">
+    <!-- ===================================================== ZOEKPANEEL -->
+    <section class="zoekpaneel paneel" aria-label="Zoekopdracht">
+      <form id="zoekForm" autocomplete="off" novalidate>
+        <div class="zoekbalk">
+          <input id="expressie" type="search" aria-label="Zoekterm"
+                 placeholder="bv. derdenbeslag faillissement">
+          <button type="submit" class="primair" id="knopZoeken">Zoeken</button>
+        </div>
+
+        <div class="operatoren" role="toolbar" aria-label="Zoekoperatoren">
+          <button type="button" data-op="moet" title="Woord moet aanwezig zijn"><code>+</code> moet</button>
+          <button type="button" data-op="niet" title="Woord mag niet aanwezig zijn"><code>−</code> mag niet</button>
+          <button type="button" data-op="zin" title="Exacte woordgroep (selecteer eerst de woorden)"><code>"…"</code> exacte zin</button>
+          <button type="button" data-op="joker" title="Jokerteken achteraan: derdenbesla* vindt ook derdenbeslagen"><code>*</code> jokerteken</button>
+          <button type="button" data-op="groep" title="Groep (selecteer eerst de woorden)"><code>( )</code> groep</button>
+          <button type="button" data-op="meer" title="Meer gewicht in de score"><code>&gt;</code> meer gewicht</button>
+          <button type="button" data-op="minder" title="Minder gewicht in de score"><code>&lt;</code> minder gewicht</button>
+          <button type="button" data-op="negatief" title="Negatieve invloed op de score (wel gevonden, lager gerangschikt)"><code>~</code> negatief</button>
+        </div>
+
+        <details class="uitleg">
+          <summary>Hoe zoeken? (korte uitleg)</summary>
+          <table>
+            <tr><td>woord1 woord2</td><td>Standaard: beide woorden (EN). Kies hieronder "OF" om één van beide te vinden.</td></tr>
+            <tr><td>+woord</td><td>moet aanwezig zijn</td></tr>
+            <tr><td>-woord</td><td>mag niet aanwezig zijn</td></tr>
+            <tr><td>"bericht van beslag"</td><td>exacte woordgroep</td></tr>
+            <tr><td>derdenbesla*</td><td>jokerteken, alleen achteraan; Juportal zoekt geen woordvormen (derdenbeslag ≠ derdenbeslagen)</td></tr>
+            <tr><td>(a b) (c d)</td><td>groepen: EN binnen een groep, OF tussen groepen</td></tr>
+            <tr><td>&gt;woord &lt;woord</td><td>meer / minder gewicht in de score</td></tr>
+            <tr><td>~woord</td><td>negatieve invloed op de score</td></tr>
+          </table>
+          <p>Woorden met een koppelteken (proces-verbaal) zet de extensie automatisch tussen aanhalingstekens; anders leest Juportal het koppelteken als "mag niet".
+             Minstens één woord van 5 tekens of meerdere woorden van 3 tekens. Accenten maken niet uit.
+             Een datum in de zoekbalk wordt naar het datumveld verplaatst.</p>
+        </details>
+
+        <div id="controle" class="controle" aria-live="polite"></div>
+
+        <!-- Zoekwijze -->
+        <details class="sectie" id="secZoekwijze">
+          <summary>Zoekwijze, plaats en taal <span class="samenvatting" data-samenvatting="zoekwijze"></span></summary>
+          <div class="rij" role="radiogroup" aria-label="Zoekmodus">
+            <label><input type="radio" name="modus" value="BOOLEAN"> Exacte woorden</label>
+            <label><input type="radio" name="modus" value="NATURAL"> Natuurlijke taal</label>
+          </div>
+          <div class="rij" role="radiogroup" aria-label="Standaardoperator">
+            <span class="zacht klein-tekst">Meerdere woorden:</span>
+            <label><input type="radio" name="operator" value="AND"> alle (EN)</label>
+            <label><input type="radio" name="operator" value="OR"> één ervan (OF)</label>
+          </div>
+          <div class="hint">Zoeken in:</div>
+          <div class="rij">
+            <label><input type="checkbox" data-zoekin="tekst"> tekst</label>
+            <label><input type="checkbox" data-zoekin="samenvatting"> samenvatting (fiche)</label>
+            <label><input type="checkbox" data-zoekin="trefwoorden"> trefwoorden / vrije woorden</label>
+            <label><input type="checkbox" data-zoekin="nota"> nota</label>
+            <label><input type="checkbox" data-zoekin="naamZaak"> naam van de zaak (partijen)</label>
+            <label><input type="checkbox" data-zoekin="publicatie"> titel juridische publicatie</label>
+          </div>
+          <div class="hint">Taal van de beslissing:</div>
+          <div class="rij">
+            <label><input type="checkbox" data-taal="NL"> Nederlands</label>
+            <label><input type="checkbox" data-taal="FR"> Frans</label>
+            <label><input type="checkbox" data-taal="DE"> Duits</label>
+          </div>
+        </details>
+
+        <!-- ECLI en rolnummer -->
+        <details class="sectie" id="secEcli">
+          <summary>ECLI en rolnummer <span class="samenvatting" data-samenvatting="ecli"></span></summary>
+          <label class="veld"><span>ECLI (volledig of een deel)</span>
+            <input type="text" id="ecli" placeholder="bv. ECLI:BE:CASS:2020:ARR.20200605.1F.3 of CASS:2020">
+          </label>
+          <div class="hint">Wordt verstuurd als <span class="voorbeeld" id="ecliPatroon">—</span></div>
+          <label class="rij"><input type="checkbox" id="ecliAangehaald">
+            <span>Wie citeert dit? Zoek ook in de aangehaalde ECLI-nummers van andere beslissingen</span></label>
+          <label class="veld"><span>Rolnummer (eender welke notatie)</span>
+            <input type="text" id="rolnummer" placeholder="bv. C.04.0614.N of 2010/AR/443">
+          </label>
+          <div class="hint">Wordt verstuurd als <span class="voorbeeld" id="rolPatroon">—</span>.
+            <code>%</code> = willekeurige tekens, <code>_</code> = één teken (bv. <code>P%%N</code>).</div>
+        </details>
+
+        <!-- Datum -->
+        <details class="sectie" id="secDatum">
+          <summary>Datum <span class="samenvatting" data-samenvatting="datum"></span></summary>
+          <div class="hint">Datum van de beslissing (één dag: twee keer dezelfde datum)</div>
+          <div class="twee">
+            <label class="veld"><span>van</span><input type="date" id="datumVan"></label>
+            <label class="veld"><span>tot en met</span><input type="date" id="datumTot"></label>
+          </div>
+          <div class="hint">Invoerdatum in Juportal</div>
+          <div class="twee">
+            <label class="veld"><span>van</span><input type="date" id="invoerVan"></label>
+            <label class="veld"><span>tot en met</span><input type="date" id="invoerTot"></label>
+          </div>
+        </details>
+
+        <!-- Wetsartikel -->
+        <details class="sectie" id="secWet">
+          <summary>Wetsartikel <span class="samenvatting" data-samenvatting="wet"></span></summary>
+          <label class="veld"><span>In gewone taal</span>
+            <input type="text" id="wetsartikel" placeholder="bv. art. 1539 Ger.W. of art. 49 WIB 92">
+          </label>
+          <div id="wetUitleg" class="hint"></div>
+          <details>
+            <summary class="klein-tekst">Velden zelf invullen</summary>
+            <label class="veld"><span>Type (wetboek of soort tekst)</span><select id="basisWetType"><option value="">—</option></select></label>
+            <div class="twee">
+              <label class="veld"><span>Datum</span><input type="date" id="basisWetDatum"></label>
+              <label class="veld"><span>Volgnummer</span><input type="text" id="basisWetNr"></label>
+            </div>
+            <label class="veld"><span>Artikel</span><input type="text" id="basisWetArt"></label>
+          </details>
+          <p class="hint">Let op: deze velden vinden alleen beslissingen waarin het artikel als metagegeven werd ingevoerd. Zoek eventueel ook in de tekst.</p>
+        </details>
+
+        <!-- Thesaurus -->
+        <details class="sectie" id="secThesaurus">
+          <summary>Trefwoorden (thesaurus) <span class="samenvatting" data-samenvatting="thesaurus"></span></summary>
+          <div class="tabs" role="group" aria-label="Thesaurus">
+            <button type="button" data-thes="thesCas1" aria-pressed="true">CAS hoofdtrefwoorden</button>
+            <button type="button" data-thes="thesCas" aria-pressed="false">CAS gedetailleerd</button>
+            <button type="button" data-thes="thesUtu1" aria-pressed="false">UTU niveaus 1–3</button>
+            <button type="button" data-thes="thesUtu" aria-pressed="false">UTU gedetailleerd</button>
+          </div>
+          <div id="thesLijst"></div>
+          <div id="thesGekozen" class="gekozen"></div>
+          <p class="hint" id="thesAdvies">CAS-thesaurus: o.a. Hof van Cassatie (cassatiearresten en conclusies ingevoerd na 1.4.2014: altijd CAS).
+            UTU-thesaurus: pas sinds 15.3.2007, vooral bij de andere rechtscolleges. Getal = aantal publicaties.</p>
+        </details>
+
+        <!-- Beperken -->
+        <details class="sectie" id="secBeperken">
+          <summary>Beperken <span class="samenvatting" data-samenvatting="beperken"></span></summary>
+          <div class="hint">Rechtscollege <span class="zacht">(★ = snelknop)</span></div>
+          <div class="snelknoppen" id="snelRechtscolleges"></div>
+          <div id="lijstRechtscolleges"></div>
+          <div class="hint">Rechtsgebied</div>
+          <div id="lijstRechtsgebieden"></div>
+          <div class="hint">Type publicatie</div>
+          <div id="lijstTypes"></div>
+          <div class="hint">Jaar van de beslissing</div>
+          <div id="lijstJaren"></div>
+        </details>
+
+        <!-- Weergave -->
+        <details class="sectie" id="secWeergave">
+          <summary>Resultaten <span class="samenvatting" data-samenvatting="weergave"></span></summary>
+          <div class="twee">
+            <label class="veld"><span>Per keer ophalen</span>
+              <select id="perPagina"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option><option>1000</option></select></label>
+            <label class="veld"><span>Maximaal aantal</span>
+              <select id="limiet"><option>1000</option><option>10000</option><option>25000</option><option>50000</option></select></label>
+          </div>
+          <div class="twee">
+            <label class="veld"><span>Sortering door Juportal</span>
+              <select id="sortering">
+                <option value="SCORE">Relevantie</option>
+                <option value="CONSULT">Aantal raadplegingen</option>
+                <option value="DATEDEC">Datum beslissing</option>
+                <option value="DATEPUB">Datum publicatie</option>
+                <option value="NOECLI">ECLI-nummer</option>
+              </select></label>
+            <label class="veld"><span>Volgorde</span>
+              <select id="richting"><option value="DESC">aflopend (nieuwste/hoogste eerst)</option><option value="ASC">oplopend</option></select></label>
+          </div>
+          <label class="veld"><span>Minimale score</span>
+            <select id="score"><option>0</option><option>1</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option></select></label>
+          <p class="hint">Meer per keer = langer wachten op Juportal, maar minder vaak "meer laden". Sorteren en filteren kan daarna ook hier, zonder opnieuw te zoeken.</p>
+        </details>
+
+        <div class="knoppenrij">
+          <button type="button" id="knopWissen">Wissen</button>
+          <button type="button" id="knopStandaard" title="Zet zoekwijze, talen, beperkingen en weergave terug naar je standaardinstellingen">Standaardinstellingen herstellen</button>
+          <button type="button" id="knopAlsStandaard" title="Bewaar zoekwijze, talen, rechtscolleges en weergave als je standaard">Keuzes als standaard bewaren</button>
+          <button type="button" id="knopBewaar">Zoekopdracht bewaren</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================== RESULTATEN -->
+    <section class="resultatenpaneel" aria-label="Resultaten">
+      <div id="status" class="status paneel" hidden>
+        <span id="statusTekst">—</span>
+        <div class="balk" aria-hidden="true"><span id="statusBalk"></span></div>
+        <span id="statusTijd" class="zacht klein-tekst"></span>
+        <button type="button" class="klein" id="knopToonTab" hidden>Juportal-tabblad tonen</button>
+        <button type="button" class="klein" id="knopAnnuleer">Annuleren</button>
+      </div>
+
+      <div id="resultatenKop" class="resultatenkop paneel" hidden>
+        <div class="samenvatting">
+          <h2 id="resTitel">—</h2>
+          <label class="klein-tekst">Sorteren:
+            <select id="lokaalSorteren">
+              <option value="juportal">volgorde van Juportal</option>
+              <option value="datum-af">datum beslissing, nieuwste eerst</option>
+              <option value="datum-op">datum beslissing, oudste eerst</option>
+              <option value="raadpl">meest geraadpleegd</option>
+              <option value="ecli">ECLI-nummer</option>
+            </select>
+          </label>
+        </div>
+        <div id="resBron" class="klein-tekst zacht"></div>
+        <div id="filtersRechtscollege" class="filtergroep"></div>
+        <div id="filtersType" class="filtergroep"></div>
+        <div id="filtersSoort" class="filtergroep"></div>
+        <div id="filtersJaar" class="filtergroep"></div>
+        <div id="filtersVerborgen" class="filtergroep"></div>
+        <div id="filtersJuportal" class="klein-tekst zacht"></div>
+      </div>
+
+      <div id="lijst"></div>
+      <button type="button" id="knopMeer" class="meerladen" hidden>Meer resultaten laden</button>
+
+      <div id="leeg" class="leeg paneel">
+        <h2>Zoeken in Juportal, eenvoudiger</h2>
+        <ul>
+          <li>Typ je zoekterm en klik op <strong>Zoeken</strong> (of Enter). De extensie gebruikt op de achtergrond het echte zoekformulier van Juportal.</li>
+          <li>Juportal is traag: een zoekopdracht duurt meestal 15 tot 25 seconden. Dat is normaal.</li>
+          <li>Opgehaalde resultaten worden een tijd bewaard: dezelfde zoekopdracht opnieuw is meteen klaar.</li>
+          <li>Filteren en sorteren gebeurt daarna hier, zonder opnieuw te zoeken.</li>
+        </ul>
+        <p class="zacht klein-tekst">Geen officiële toepassing van de FOD Justitie. Al je gegevens blijven in deze browser.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlgBewaard">
+    <h2>Bewaarde zoekopdrachten</h2>
+    <ul id="lijstBewaard"></ul>
+    <h2>Recente zoekopdrachten</h2>
+    <ul id="lijstGeschiedenis"></ul>
+    <form method="dialog"><button>Sluiten</button></form>
+  </dialog>
+
+  <script src="../shared/basis.js"></script>
+  <script src="../shared/patronen.js"></script>
+  <script src="../data/wetboeken.js"></script>
+  <script src="../shared/juportal-adapter.js"></script>
+  <script src="../shared/zoekvraag.js"></script>
+  <script src="../shared/citaat.js"></script>
+  <script src="../shared/opslag.js"></script>
+  <script src="keuzelijst.js"></script>
+  <script src="zoeken.js"></script>
+</body>
+</html>
