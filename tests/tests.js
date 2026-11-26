@@ -124,6 +124,16 @@
     // ------------------------------------------------------------ citeerwijze
     gelijk('citaat cassatie', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F' }), 'Cass. 5 juni 2020, C.19.0550.F.');
     gelijk('citaat zonder rolnummer', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: '' }), 'Cass. 5 juni 2020.');
+    // ------------------------------------------------------------ lettertypes (K 101)
+    const LT = JE.lettertypes;
+    gelijk('lettertypes: 11 meegeleverd + 5 systeem', [LT.lijst.filter((x) => !x.systeem).length, LT.lijst.filter((x) => x.systeem).length], [11, 5]);
+    gelijk('lettertypes: unieke id\'s', new Set(LT.lijst.map((x) => x.id)).size, LT.lijst.length);
+    gelijk('lettertypes: groepen', LT.groepen.map((g) => LT.lijst.filter((x) => x.groep === g && !x.systeem).map((x) => x.naam)), [
+      ['Source Serif 4', 'Literata', 'Merriweather', 'EB Garamond', 'Libre Baskerville'], ['Inter', 'Source Sans 3', 'IBM Plex Sans'], ['Atkinson Hyperlegible', 'Lexend', 'OpenDyslexic']]);
+    gelijk('lettertypes: oude instelling "serif" → Georgia (systeem)', LT.zoek('serif').id, 'sys-georgia');
+    gelijk('lettertypes: onbekend → standaard in de stapel', LT.stapel('bestaat-niet'), LT.stapel(LT.STANDAARD));
+    waar('lettertypes: meegeleverd lettertype met eigen familienaam en terugval', /^"MJGA Inter", /.test(LT.stapel('inter')), LT.stapel('inter'));
+    waar('lettertypes: alle paden in een eigen map, alleen .ttf/.woff2', LT.lijst.filter((x) => !x.systeem).every((x) => x.bestanden.every((b) => /^[a-z0-9-]+\/[A-Za-z0-9-]+\.(ttf|woff2)$/.test(b.pad))));
     gelijk('citaat: naam "constructor" geeft geen functietekst (BR-14)', JE.citaat.afkorting('constructor', {}), 'constructor');
     gelijk('patroon aantal: 1.234 resultaten (BR-13)', (JE.patronen.resultaten.aantal.exec('1.234 resultaten - 1 - 20') || [])[1], '1.234');
     gelijk('patroon aantal: 42 resultaten', (JE.patronen.resultaten.aantal.exec('42 resultaten - 1-20') || [])[1], '42');

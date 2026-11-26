@@ -41,7 +41,7 @@
   const paginaTaal = (/\/content\/[^/]+\/(NL|FR|DE)(?:$|[?#/])/.exec(location.pathname) || [])[1] || (['NL', 'FR', 'DE'].includes(meta.taal) ? meta.taal : 'NL');
   const versies = JE.juportal.taalversies(meta, paginaTaal); // B 147
 
-  const s = { lezen: { ...inst.lezen }, conclusie: null, termIndex: -1, samenScrollen: inst.samenScrollen !== false, tweede: null };
+  const s = { lezen: { ...inst.lezen, letter: (JE.lettertypes.zoek(inst.lezen.letter) || JE.lettertypes.zoek(JE.lettertypes.STANDAARD)).id }, conclusie: null, termIndex: -1, samenScrollen: inst.samenScrollen !== false, tweede: null };
   let root = null; // #je-lees
   let volgGepland = false; // inhoudstafel: bijwerken gepland bij het scrollen
   let bewaarTimer; // leesinstellingen bewaren (vertraagd)
@@ -491,7 +491,9 @@
   function pasLezenToe() {
     const l = s.lezen;
     root.dataset.leesThema = ['licht', 'sepia', 'donker'].includes(l.thema) ? l.thema : 'licht';
-    root.dataset.leesLetter = ['serif', 'sans', 'leesbaar'].includes(l.letter) ? l.letter : 'serif';
+    // Lettertype (K 101): meegeleverd lettertype pas laden wanneer gekozen; terugval tot het geladen is.
+    root.style.setProperty('--lees-letter', JE.lettertypes.stapel(l.letter));
+    JE.lettertypes.laad(l.letter).then(() => requestAnimationFrame(plaatsZijnoten), () => {});
     root.style.setProperty('--lees-grootte', `${Math.max(14, Math.min(28, Number(l.grootte) || 18))}px`);
     root.style.setProperty('--lees-regel', String(Math.max(1.2, Math.min(2.2, Number(l.regel) || 1.6))));
     root.style.setProperty('--lees-breedte', `${Math.max(40, Math.min(120, Number(l.breedte) || 72))}ch`);
@@ -519,7 +521,7 @@
       d = el('dialog', { klasse: 'lees-instellingen-dlg', 'aria-labelledby': 'je-li-titel' },
         el('h2', { id: 'je-li-titel' }, t('li.titel')),
         el('div', { klasse: 'lees-instellingen' },
-          rij(t('li.letter'), null, keuze('letter', [['serif', t('li.serif')], ['sans', t('li.sans')], ['leesbaar', t('li.leesbaar')]])),
+          letterKeuze(),
           rij(t('li.grootte'), 'grootte', schuif('grootte', 14, 28, 1)),
           rij(t('li.regel'), 'regel', schuif('regel', 1.3, 2.1, 0.1)),
           rij(t('li.breedte'), 'breedte', schuif('breedte', 50, 110, 2)),
@@ -532,6 +534,8 @@
           el('button', { type: 'button', data: { li: 'standaard' } }, t('li.standaard')),
           el('button', { type: 'button', klasse: 'primair', data: { li: 'sluit' } }, t('sluiten'))));
       root.append(d);
+      // Een groep openklappen = de voorbeelden van die groep laden (en pas dan).
+      d.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.lt-groep') && e.target.open) laadGroep(e.target); }, true);
       d.addEventListener('input', (e) => {
         if (!e.isTrusted) return;
         const v = e.target.closest('[data-l]');
@@ -550,11 +554,42 @@
     }
     vulInstellingen(d);
     d.showModal();
+    d.querySelectorAll('details.lt-groep[open]').forEach(laadGroep);
   }
+
+  /** Keuze van het lettertype: drie groepen, elk lettertype met een voorbeeldzin in dat lettertype. */
+  function letterKeuze() {
+    const groepNaam = { schreef: t('li.serif'), zonder: t('li.sans'), leesbaar: t('li.leesbaar') };
+    const huidig = JE.lettertypes.zoek(s.lezen.letter) || JE.lettertypes.zoek(JE.lettertypes.STANDAARD);
+    return el('fieldset', { klasse: 'lt-keuze' },
+      el('legend', null, t('li.letter')),
+      JE.lettertypes.keuzes().map(({ groep, items }) => {
+        const lijst = items.includes(huidig) || huidig.groep !== groep ? items : [...items, huidig];
+        return el('details', { klasse: 'lt-groep', data: { groep }, open: huidig.groep === groep },
+          el('summary', null, groepNaam[groep]),
+          lijst.map((lt) => {
+            const voorbeeld = el('span', { klasse: 'lt-voorbeeld', lang: JE.taal.toLowerCase() }, t('li.voorbeeld'));
+            voorbeeld.style.fontFamily = JE.lettertypes.stapel(lt.id);
+            return el('label', { klasse: 'lt-optie' },
+              el('input', { type: 'radio', name: 'je-letter', value: lt.id, data: { l: 'letter' } }),
+              el('span', { klasse: 'lt-naam' }, lt.naam, lt.systeem ? el('span', { klasse: 'xs zacht' }, ` · ${t('li.systeem')}`) : null),
+              voorbeeld);
+          }));
+      }),
+      el('p', { klasse: 'hint' }, t('li.letterUitleg')));
+  }
+  async function laadGroep(groepEl) {
+    for (const r of groepEl.querySelectorAll('input[name="je-letter"]')) {
+      try { await JE.lettertypes.laad(r.value); } catch (e) { /* voorbeeld in de terugval */ }
+    }
+  }
+
   function vulInstellingen(d) {
     for (const v of d.querySelectorAll('[data-l]')) {
       const w = s.lezen[v.dataset.l];
-      if (v.type === 'checkbox') v.checked = !!w; else v.value = w;
+      if (v.type === 'checkbox') v.checked = !!w;
+      else if (v.type === 'radio') v.checked = v.value === w;
+      else v.value = w;
     }
     d.querySelector('[data-o="grootte"]').textContent = `${s.lezen.grootte} px`;
     d.querySelector('[data-o="regel"]').textContent = String(s.lezen.regel);

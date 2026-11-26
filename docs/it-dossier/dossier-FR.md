@@ -97,7 +97,7 @@ uniquement vers juportal.be / juportal.just.fgov.be :
 
 ## 4. Bibliothèques externes (SBOM)
 
-Voir [sbom.md](sbom.md). État actuel : **aucune bibliothèque externe**. Tout le code est du
+Voir [sbom.md](sbom.md). État actuel : **aucune bibliothèque de code externe** ; en revanche onze **polices** sous SIL Open Font License 1.1, fournies sans modification (licence, source, version et somme de contrôle dans le SBOM), chargées uniquement lorsque l'utilisateur les choisit. Sur Juportal, l'arrière-plan transmet les octets de la police choisie au mode lecture (uniquement des polices de la liste fixe), de sorte qu'aucune `web_accessible_resources` n'est nécessaire. Tout le code est du
 JavaScript propre et lisible, ni minifié ni obfusqué.
 
 ## 5. Mesures et contrôles de sécurité

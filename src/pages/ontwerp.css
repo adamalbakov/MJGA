@@ -368,8 +368,6 @@ table.raster td input { width: 100%; }
 }
 &.lees[data-lees-thema="sepia"] { --lees-bg: #f7f0e1; --lees-tekst: #3b3226; --lees-zacht: #6a5d4b; --lees-lijn: #e2d6bf; --lees-kern: #efe1b8; --lees-kern-rand: #a07a1f; --lees-licht: #eadcc0; }
 &.lees[data-lees-thema="donker"] { --lees-bg: #15181e; --lees-tekst: #e6e8ee; --lees-zacht: #a8b0bf; --lees-lijn: #2d333f; --lees-kern: #3a3420; --lees-kern-rand: #d8b24a; --lees-licht: #243048; }
-&.lees[data-lees-letter="sans"] { --lees-letter: var(--letter); }
-&.lees[data-lees-letter="leesbaar"] { --lees-letter: Verdana, Tahoma, "Segoe UI", sans-serif; }
 
 .lees-balk {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: var(--r2); align-items: center;
@@ -480,6 +478,16 @@ table.raster td input { width: 100%; }
 
 .lees-instellingen { display: grid; gap: var(--r3); }
 .lees-instellingen .rij2 { display: grid; grid-template-columns: 10rem 1fr; gap: var(--r2); align-items: center; }
+/* Keuze van het lettertype (K 101): groepen met een voorbeeldzin per lettertype. */
+.lt-keuze { border: 0; padding: 0; margin: 0; display: grid; gap: var(--r1); }
+.lt-keuze legend { font-weight: 600; padding: 0; margin-bottom: var(--r1); }
+.lt-groep { border: 1px solid var(--lijn); border-radius: var(--radius); padding: var(--r1) var(--r2); }
+.lt-groep > summary { cursor: pointer; font-weight: 600; min-height: 2rem; display: flex; align-items: center; }
+.lt-optie { display: grid; grid-template-columns: auto 1fr; column-gap: var(--r2); align-items: baseline; padding: var(--r1) 0; border-top: 1px solid var(--lijn); cursor: pointer; }
+.lt-optie input { grid-row: span 2; align-self: center; }
+.lt-naam { font-size: var(--t-s); }
+.lt-voorbeeld { font-size: 1.15rem; line-height: 1.4; color: var(--tekst); }
+dialog.lees-instellingen-dlg { max-height: 90vh; overflow: auto; }
 .lees-instellingen input[type="range"] { width: 100%; accent-color: var(--accent); }
 .lees-ai textarea { width: 100%; min-height: 4rem; }
 

@@ -293,6 +293,15 @@ nooit gebruikte meteen aan de slag kan zonder uitleg te zoeken.
 101. Lettertype kiezen: met schreef, zonder schreef, of extra leesbaar. Alleen
      lettertypes met een vrije licentie (bv. SIL Open Font License), meegeleverd
      in de extensie (niet via een externe server, om privacy te bewaren).
+     Drie groepen met een voorbeeldtekst per lettertype:
+     - met schreef: Source Serif 4, Literata, Merriweather, EB Garamond, Libre Baskerville;
+     - zonder schreef: Inter, Source Sans 3, IBM Plex Sans;
+     - extra leesbaar: Atkinson Hyperlegible, Lexend, OpenDyslexic.
+     Alle elf onder SIL OFL 1.1 (nagekeken, ook OpenDyslexic), ongewijzigd meegeleverd met hun
+     licentietekst, pas geladen wanneer gekozen (of wanneer de groep opengeklapt wordt voor de
+     voorbeelden). Daarnaast systeemlettertypes (Calibri, Cambria, Georgia, Times New Roman,
+     Arial), alleen getoond als ze op de computer aanwezig zijn. Licenties in de SBOM van het
+     IT-dossier.
 102. Lettergrootte (schuifregelaar), regelafstand, regelbreedte, uitlijning
      (links of uitgevuld).
 103. Thema voor het lezen: licht, sepia, donker.

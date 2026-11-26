@@ -14,7 +14,7 @@
  */
 if (typeof importScripts === 'function' && typeof window === 'undefined') {
   // Chrome: service worker. Firefox laadt deze bestanden zelf via manifest "scripts".
-  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js', '../shared/opslag.js');
+  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js', '../shared/opslag.js', '../data/lettertypes.js');
 }
 
 const api = globalThis.chrome || globalThis.browser;
@@ -79,7 +79,7 @@ async function startZoekopdracht(params, afzender, nieuweReeks) {
  *    fout, openZoeken.
  */
 const VAN_PAGINA = new Set(['je:zoek', 'je:volgende', 'je:stop', 'je:toonTab']);
-const VAN_JUPORTAL = new Set(['je:formulierKlaar', 'je:resultatenPagina', 'je:resultaten', 'je:captcha', 'je:fout', 'je:openZoeken']);
+const VAN_JUPORTAL = new Set(['je:formulierKlaar', 'je:resultatenPagina', 'je:resultaten', 'je:captcha', 'je:fout', 'je:openZoeken', 'je:lettertype']);
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 function berichtToegelaten(bericht, afzender) {
@@ -101,6 +101,7 @@ function vormOk(bericht) {
     case 'je:volgende': case 'je:stop': case 'je:toonTab': return typeof bericht.opdrachtId === 'string' && bericht.opdrachtId.length < 40;
     case 'je:resultaten': return isObject(bericht.data) && Array.isArray(bericht.data.resultaten) && bericht.data.resultaten.length <= 1000;
     case 'je:fout': return (bericht.melding == null || typeof bericht.melding === 'string') && (bericht.code == null || typeof bericht.code === 'string');
+    case 'je:lettertype': return typeof bericht.id === 'string' && bericht.id.length < 40;
     case 'je:openZoeken': return bericht.z == null || (isObject(bericht.z) && JSON.stringify(bericht.z).length < 8000);
     default: return true;
   }
@@ -114,6 +115,32 @@ api.runtime.onMessage.addListener((bericht, afzender, antwoord) => {
 });
 
 let openZoekenTijden = [];
+
+/**
+ * Lettertype voor de leesweergave op Juportal (K 101): alleen een lettertype uit de vaste lijst
+ * (src/data/lettertypes.js), alleen bestanden uit src/fonts. De bytes gaan als base64 terug naar
+ * het content script; zo zijn er geen web_accessible_resources nodig.
+ */
+const lettertypeCache = new Map();
+async function lettertypeBestanden(id) {
+  const lt = JE.lettertypes.zoek(id);
+  if (!lt || lt.systeem) return { fout: 'onbekend lettertype' };
+  if (lettertypeCache.has(lt.id)) return lettertypeCache.get(lt.id);
+  const bestanden = [];
+  for (const b of lt.bestanden) {
+    if (!/^[a-z0-9-]+\/[A-Za-z0-9-]+\.(ttf|woff2)$/.test(b.pad)) return { fout: 'ongeldig pad' };
+    const r = await fetch(api.runtime.getURL('src/fonts/' + b.pad));
+    if (!r.ok) return { fout: 'bestand ontbreekt' };
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    bestanden.push({ gewicht: b.gewicht, stijl: b.stijl, b64: btoa(s) });
+  }
+  const uit = { bestanden };
+  lettertypeCache.clear(); // hooguit één lettertype in het geheugen
+  lettertypeCache.set(lt.id, uit);
+  return uit;
+}
 
 async function verwerk(bericht, afzender) {
   const tabId = afzender.tab ? afzender.tab.id : null;
@@ -160,6 +187,9 @@ async function verwerk(bericht, afzender) {
       await api.tabs.create({ url: api.runtime.getURL('src/pages/zoeken.html') + hash, index: afzender.tab ? afzender.tab.index + 1 : undefined });
       return { ok: true };
     }
+
+    case 'je:lettertype':
+      return lettertypeBestanden(bericht.id);
 
     case 'je:formulierKlaar': {
       const op = await opdrachtVoorTab(tabId);

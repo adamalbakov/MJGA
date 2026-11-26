@@ -104,8 +104,17 @@ Uitkomst 'Broncode' 'Geen scripts, stijlen of lettertypes van andere websites' (
 # Leesbaarheid: geen geminimaliseerde of verborgen code
 $lang = @(); foreach ($b in $js) { if ((Get-Content $b.FullName -Encoding UTF8 | Where-Object { $_.Length -gt 400 }).Count -gt 0) { $lang += $b.Name } }
 Uitkomst 'Broncode' 'Leesbare code (geen regels > 400 tekens, niet geminimaliseerd)' ($lang.Count -eq 0) ($lang -join ', ')
-$onverwacht = $bestanden | Where-Object { $_.Extension -notin @('.js','.html','.css','.json') }
+$onverwacht = $bestanden | Where-Object { $_.Extension -notin @('.js','.html','.css','.json') -and -not ($_.FullName -match '\\src\\fonts\\[a-z0-9-]+\\' -and ($_.Extension -in @('.ttf','.woff2') -or $_.Name -eq 'OFL.txt')) }
 Uitkomst 'Broncode' 'Alleen verwachte bestandstypes in src' (@($onverwacht).Count -eq 0) ((@($onverwacht) | ForEach-Object { $_.Name }) -join ', ')
+
+# Lettertypes: elke map in src\fonts heeft een licentietekst (SIL OFL 1.1), en elk bestand uit
+# src\data\lettertypes.js bestaat.
+$fontMappen = @(Get-ChildItem -Path src\fonts -Directory -ErrorAction SilentlyContinue)
+$zonderOfl = @($fontMappen | Where-Object { -not (Test-Path (Join-Path $_.FullName 'OFL.txt')) -or -not ((Get-Content (Join-Path $_.FullName 'OFL.txt') -Raw) -match 'SIL OPEN FONT LICENSE Version 1\.1') } | ForEach-Object { $_.Name })
+Uitkomst 'Lettertypes' 'Elk meegeleverd lettertype met licentietekst SIL OFL 1.1' ($zonderOfl.Count -eq 0) ($(if ($zonderOfl.Count) { 'ontbreekt: ' + ($zonderOfl -join ', ') } else { "$($fontMappen.Count) lettertypes" }))
+$paden = [regex]::Matches((Get-Content src\data\lettertypes.js -Raw -Encoding UTF8), "pad: '([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+$weg = @($paden | Where-Object { -not (Test-Path -LiteralPath (Join-Path 'src\fonts' $_)) })
+Uitkomst 'Lettertypes' 'Alle lettertypebestanden uit de lijst aanwezig' ($weg.Count -eq 0 -and $paden.Count -gt 0) ($(if ($weg.Count) { 'ontbreekt: ' + ($weg -join ', ') } else { "$($paden.Count) bestanden" }))
 
 # ------------------------------------------------------------------ 3. bibliotheken
 $pakket = Test-Path package.json

@@ -109,7 +109,7 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
 
 ## 4. Externe bibliotheken (SBOM)
 
-Zie [sbom.md](sbom.md). Huidige stand: **geen externe bibliotheken**. Alle code is eigen,
+Zie [sbom.md](sbom.md). Huidige stand: **geen externe codebibliotheken**; wel elf **lettertypes** onder de SIL Open Font License 1.1, ongewijzigd meegeleverd (met licentietekst, bron, versie en controlesom in de SBOM), alleen geladen wanneer de gebruiker ze kiest. Op Juportal geeft de achtergrond de bytes van een gekozen lettertype door aan de leesweergave (alleen lettertypes uit de vaste lijst), zodat er geen `web_accessible_resources` nodig zijn. Alle code is eigen,
 leesbare JavaScript, niet geminimaliseerd of geobfusceerd.
 
 ## 5. Beveiligingsmaatregelen en controles

@@ -14,6 +14,13 @@ automatische updates buiten die kanalen om).
   de FOD Justitie. Firefox-ID: `mjga@extensie.local`. Pakketten: `dist/mjga-<versie>-….zip`.
 
 ### Nieuw
+- **Lettertypes** (K 101): drie groepen met een voorbeeldzin per lettertype. Meegeleverd (SIL
+  OFL 1.1, ongewijzigd, met licentietekst): Source Serif 4, Literata, Merriweather, EB Garamond,
+  Libre Baskerville, Inter, Source Sans 3, IBM Plex Sans, Atkinson Hyperlegible, Lexend,
+  OpenDyslexic. Pas geladen wanneer gekozen (op Juportal via de achtergrond, zonder
+  `web_accessible_resources`). Systeemlettertypes Calibri, Cambria, Georgia, Times New Roman en
+  Arial alleen als ze aanwezig zijn. Standaard: Georgia (systeem). Bron, versie en controlesommen
+  in `docs/it-dossier/sbom.md`; `tools/controle.ps1` controleert de licentieteksten.
 - **NL en FR naast elkaar** (B 51): alinea per alinea uitgelijnd (anders per kop), de
   overeenkomstige alinea licht op (muisaanwijzer of klik), "Samen scrollen" aan/uit, knop
   "Kopieer NL + FR met referentie" (als tabel met twee kolommen). Automatische markeringen in

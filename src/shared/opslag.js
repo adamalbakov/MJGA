@@ -36,7 +36,7 @@ JE.opslag = (function () {
     meldingGeenVertaling: true, // melding bovenaan als Juportal geen vertaling heeft (B 147)
     samenScrollen: true, // tweetalige weergave: alinea's uitgelijnd en samen scrollen (B 51)
     lezen: {
-      letter: 'serif', // 'serif', 'sans' of 'leesbaar'
+      letter: 'sys-georgia', // id uit src/data/lettertypes.js (K 101)
       grootte: 18, // px
       regel: 1.6,
       breedte: 72, // tekens per regel (ch)

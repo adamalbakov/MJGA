@@ -1,8 +1,8 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:32 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:42 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
-**Resultaat: alle 31 controles geslaagd. / Tous les contrôles réussis.**
+**Resultaat: alle 33 controles geslaagd. / Tous les contrôles réussis.**
 
 | Groep | Controle | Uitslag | Detail |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:32 · Uitgevoerd met 
 | Manifest | Netwerk (connect-src) alleen eigen bestanden en Juportal | OK | 'self' https://juportal.be https://juportal.just.fgov.be |
 | Manifest | Firefox: data_collection_permissions = none | OK | none |
 | Manifest | Manifest V3 | OK |  |
-| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:778, src\content\beslissing.js:893 |
+| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:813, src\content\beslissing.js:928 |
 | Broncode | Geen eval / new Function | OK | geen treffers |
 | Broncode | Geen setTimeout/setInterval met tekst | OK | geen treffers |
 | Broncode | Geen innerHTML / outerHTML / insertAdjacentHTML / document.write | OK | geen treffers |
@@ -35,7 +35,9 @@ Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:32 · Uitgevoerd met 
 | Broncode | Geen scripts, stijlen of lettertypes van andere websites | OK |  |
 | Broncode | Leesbare code (geen regels > 400 tekens, niet geminimaliseerd) | OK |  |
 | Broncode | Alleen verwachte bestandstypes in src | OK |  |
+| Lettertypes | Elk meegeleverd lettertype met licentietekst SIL OFL 1.1 | OK | 11 lettertypes |
+| Lettertypes | Alle lettertypebestanden uit de lijst aanwezig | OK | 25 bestanden |
 | Bibliotheken | Externe bibliotheken | OK | geen (geen package.json, geen meegeleverde bibliotheken) — npm audit niet van toepassing |
-| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 183/183 geslaagd |
+| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 190/190 geslaagd |
 
 Opmerking: een linter met beveiligingsregels (ESLint met eslint-plugin-security / no-unsanitized) vraagt Node.js; dit script voert de belangrijkste regels zelf uit. Remarque : un linter avec règles de sécurité (ESLint) nécessite Node.js ; ce script applique lui-même les règles principales.

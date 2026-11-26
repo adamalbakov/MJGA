@@ -20,7 +20,19 @@
       get: async (k) => (k == null ? { ...opslag } : Object.fromEntries([].concat(k).filter((s) => s in opslag).map((s) => [s, opslag[s]]))),
       set: async (o) => Object.assign(opslag, JSON.parse(JSON.stringify(o))), remove: async () => {},
     };
-    window.chrome = { storage: { local: api, session: api, onChanged: { addListener() {} } }, runtime: { sendMessage: async (b) => { window.__bericht = b; return { ok: true }; }, getURL: (p) => '../' + p } };
+    // Nagebootste achtergrond voor 'je:lettertype': bestand lezen en als base64 teruggeven.
+    async function lettertype(id) {
+      const lt = JE.lettertypes.zoek(id);
+      if (!lt || lt.systeem) return { fout: 'onbekend' };
+      const bestanden = [];
+      for (const b of lt.bestanden) {
+        const u = new Uint8Array(await (await fetch('../src/fonts/' + b.pad)).arrayBuffer());
+        let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        bestanden.push({ gewicht: b.gewicht, stijl: b.stijl, b64: btoa(s) });
+      }
+      return { bestanden };
+    }
+    window.chrome = { storage: { local: api, session: api, onChanged: { addListener() {} } }, runtime: { sendMessage: async (b) => { window.__bericht = b; return b && b.type === 'je:lettertype' ? lettertype(b.id) : { ok: true }; }, getURL: (p) => '../' + p } };
     // &naast=<fixture>: de andere taalversie komt uit die fixture (geen verzoek naar Juportal).
     // De knop "Naast elkaar" reageert alleen op een echte klik (isTrusted): klik zelf, of via een
     // testprogramma met echte muisgebeurtenissen (DevTools-protocol).
@@ -38,7 +50,7 @@
     const css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = '../src/pages/ontwerp.css';
     document.head.append(css);
-    for (const src of ['shared/basis.js', 'shared/teksten.js', 'shared/patronen.js', 'data/wetboeken.js', 'shared/juportal-adapter.js', 'shared/citaat.js', 'shared/opslag.js', 'content/beslissing.js']) {
+    for (const src of ['shared/basis.js', 'shared/teksten.js', 'shared/patronen.js', 'data/wetboeken.js', 'data/lettertypes.js', 'shared/juportal-adapter.js', 'shared/citaat.js', 'shared/opslag.js', 'content/beslissing.js']) {
       await new Promise((ok, nok) => { const el = document.createElement('script'); el.src = '../src/' + src; el.onload = ok; el.onerror = () => nok(new Error(src)); document.body.append(el); });
     }
     await new Promise((r) => setTimeout(r, 1200));
