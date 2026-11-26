@@ -103,7 +103,10 @@ is over Juportal.
 43. Rechts de voetnoten, op dezelfde hoogte als de alinea waarin ze voorkomen;
     nummer en voetnoot lichten samen op; op een smal scherm als venstertje.
 44. Duidelijke koppen, zwevende inhoudstafel, snelknoppen naar "Beoordeling" en
-    "Beslissing"/dictum.
+    "Beslissing"/dictum. De inhoudstafel scrollt mee en het onderdeel dat de gebruiker
+    op dat moment leest, licht automatisch op. Op een smal scherm klapt ze in tot een
+    knop "Inhoud". Hetzelfde voor de kantlijn (wettelijke bepalingen, annotaties,
+    "geciteerd door", leesinstellingen), waar dat leesbaar blijft.
 45. Fiches en metagegevens inklapbaar.
 46. Herkenning en opmaak van de onderdelen (NL en FR): cassatiemiddelen, bestreden
     beslissing, beoordeling, dictum; bij feitenrechters feiten, procedure,
@@ -116,7 +119,24 @@ is over Juportal.
     en Justel).
 50. Leesbare "citeert"/"geciteerd door"-lijsten: rechtscollege en datum afgeleid uit
     het ECLI, gesorteerd en gegroepeerd.
-51. NL en FR naast elkaar bij vertaalde arresten.
+51. NL en FR naast elkaar bij vertaalde arresten:
+    - alinea's per alinea naast elkaar uitgelijnd; lukt dat niet (verschillend aantal
+      alinea's), dan per kop;
+    - muisaanwijzer op (of klik in) een alinea: de overeenkomstige alinea in de andere taal
+      licht op;
+    - markeringen (sectie C) zichtbaar in beide talen;
+    - "Samen scrollen" (aan/uit);
+    - knop "Kopieer NL + FR met referentie".
+147. Geen vertaling beschikbaar (bij 51 en 34):
+    - de beschikbare taalversies afleiden uit het gegeven "Versie(s)" op Juportal;
+    - het origineel tonen; de knop van de ontbrekende taal (en "Naast elkaar") grijs, met
+      uitleg bij de muisaanwijzer;
+    - een korte melding bovenaan ("Juportal heeft geen Nederlandse vertaling van dit
+      arrest. Je ziet de originele tekst in het Frans."), weg te klikken;
+    - in de resultaten het label "Alleen FR" of "Alleen NL" en een taalfilter (bij de
+      filters van punt 30);
+    - standaard zoeken in beide talen (punten 8 en 24);
+    - **geen machinevertaling**.
 52. Knop naar de bijbehorende conclusie/het arrest, met de naam van de
     advocaat-generaal.
 53. Pasicrisie-referentie tonen als die op de pagina staat.
@@ -239,6 +259,14 @@ nooit gebruikte meteen aan de slag kan zonder uitleg te zoeken.
     iconen) voor de extensie én voor de herstijlde Juportal-pagina's: neutrale
     kleuren, één accentkleur, veel witruimte, duidelijke hiërarchie. Licht en
     donker thema.
+    **Referentie voor de vormgeving:** het stijlvoorstel
+    https://claude.ai/artifact/VAAZ2PTtdqnv56A4qCWpwm (zoeken en resultaten, leesweergave
+    van een arrest, tweetalige weergave, geen vertaling beschikbaar). Daarbij gelden de
+    harde regels: lettertypes (in het voorstel Inter, Source Serif 4, Atkinson
+    Hyperlegible, alle drie met SIL Open Font License) worden meegeleverd in de extensie,
+    nooit via Google Fonts of een andere externe server; de naam blijft
+    **Juportal enhanced** (de werknaam in het voorstel geldt niet); kleurcontrast
+    nakijken (WCAG AA) in elk thema.
 90. Juportal-pagina's (zoekformulier, resultaten, beslissing) volledig herstijld in
     dezelfde stijl, met een knop "originele weergave" om terug te schakelen.
 91. Eenvoud eerst: standaard alleen de zoekbalk en de belangrijkste filters;
@@ -472,7 +500,7 @@ onafhankelijke beveiligingsreview.
   testpagina's, ontwerpsysteem (K 89). Open vragen stellen.
 - **Fase 1 — Eigen zoekmachine (basis):** A1 1–9, 14–17, 20–25; A2 27–28, 30, 32,
   36–37, 40; zoeken op artikel N 117–124.
-- **Fase 2 — Weergave van een beslissing:** B 42–53, D 61–64, leesinstellingen
+- **Fase 2 — Weergave van een beslissing:** B 42–53 en 147, D 61–64, leesinstellingen
   K 101–106, "Kopieer voor AI" M 114. Als het eenvoudig kan, hier (of al in
   fase 1) ook selecteren en downloaden van een selectie als afzonderlijke pdf's
   (L 107, eerste keuze van 108, met de regels van 111).
