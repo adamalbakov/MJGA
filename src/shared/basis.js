@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — basis
  * Gemeenschappelijke naamruimte en kleine hulpfuncties. Wordt als eerste geladen

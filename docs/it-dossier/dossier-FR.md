@@ -95,7 +95,10 @@ uniquement vers juportal.be / juportal.just.fgov.be :
 - **IA :** « Copier pour l'IA » est désactivé par défaut, copie uniquement vers le presse-papiers
   (l'extension n'envoie elle-même rien à un service d'IA) et peut être désactivé par politique.
 
-## 4. Bibliothèques externes (SBOM)
+## 4. Licence et composants tiers (SBOM)
+
+**Licence de MJGA :** GNU General Public License version 3 ou ultérieure (`GPL-3.0-or-later`), copyright (C) 2026 Adam Albakov. Texte intégral dans `LICENSE` ; chaque fichier de code propre commence par `SPDX-License-Identifier: GPL-3.0-or-later`. Le code source est public, de sorte que chacun peut vérifier ce que fait l'extension. Composants tiers avec licence et compatibilité avec la GPL : `THIRD_PARTY_NOTICES.md`.
+
 
 Voir [sbom.md](sbom.md). État actuel : **aucune bibliothèque de code externe** ; en revanche onze **polices** sous SIL Open Font License 1.1, fournies sans modification (licence, source, version et somme de contrôle dans le SBOM), chargées uniquement lorsque l'utilisateur les choisit. Sur Juportal, l'arrière-plan transmet les octets de la police choisie au mode lecture (uniquement des polices de la liste fixe), de sorte qu'aucune `web_accessible_resources` n'est nécessaire. Tout le code est du
 JavaScript propre et lisible, ni minifié ni obfusqué.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — centrale tekstpatronen, per taal (NL, FR, waar gekend DE).
  *

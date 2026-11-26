@@ -6,6 +6,12 @@ automatische updates buiten die kanalen om).
 
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
+### Publicatie voorbereid
+- Licentie **GPL-3.0-or-later** (`LICENSE`, copyright 2026 Adam Albakov), SPDX-regel in elk eigen
+  codebestand, `THIRD_PARTY_NOTICES.md` met de lettertypes en hun licentie (SIL OFL 1.1).
+- Testpagina's van Juportal geanonimiseerd (fictieve namen en adressen); interne werknotities niet
+  meer in git; `.gitignore` uitgebreid; neutrale verwijzing naar `de IT-dienst van de organisatie`.
+
 ### Naam
 - De extensie heet nu **MJGA** ("Make Juportal Great Again* — *voor het eerst"): manifest,
   nieuw eigen icoon (`tools/icoon.ps1`), interface, welkomstscherm, hulpvenster ("Over MJGA",

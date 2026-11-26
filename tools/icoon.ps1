@@ -1,4 +1,6 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Adam Albakov
+<#
   MJGA — iconen maken (icons\icoon-16/32/48/128.png)
 
   Gebruik (vanuit de projectmap):   powershell -ExecutionPolicy Bypass -File tools\icoon.ps1

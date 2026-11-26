@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — referenties in de citeerwijze van de gebruiker.
  *
@@ -72,7 +74,7 @@ JE.citaat = (function () {
   }
 
   /**
-   * "Hendrik Modelman" + "Advocaat-generaal" → "adv.-gen. H. Modelman".
+   * "Hendrik Modelman" + "Advocaat-generaal" → "adv.-gen. H. Modelman" (fictieve naam).
    * VOORSTEL, na te kijken (afkortingen in patronen.beslissing.agAfkorting).
    */
   function conclusieNaam(naam, titel) {

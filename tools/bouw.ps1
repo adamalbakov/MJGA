@@ -1,4 +1,6 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Adam Albakov
+<#
   MJGA — pakketten bouwen voor verspreiding (FUNCTIES.md O 134)
 
   Gebruik (vanuit de projectmap):   powershell -ExecutionPolicy Bypass -File tools\bouw.ps1

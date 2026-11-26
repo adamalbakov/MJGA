@@ -1,8 +1,8 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:42 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.4.0** · Datum / date: 2026-11-26 23:14 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
-**Resultaat: alle 33 controles geslaagd. / Tous les contrôles réussis.**
+**Resultaat: alle 35 controles geslaagd. / Tous les contrôles réussis.**
 
 | Groep | Controle | Uitslag | Detail |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:42 · Uitgevoerd met 
 | Manifest | Netwerk (connect-src) alleen eigen bestanden en Juportal | OK | 'self' https://juportal.be https://juportal.just.fgov.be |
 | Manifest | Firefox: data_collection_permissions = none | OK | none |
 | Manifest | Manifest V3 | OK |  |
-| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:813, src\content\beslissing.js:928 |
+| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:815, src\content\beslissing.js:930 |
 | Broncode | Geen eval / new Function | OK | geen treffers |
 | Broncode | Geen setTimeout/setInterval met tekst | OK | geen treffers |
 | Broncode | Geen innerHTML / outerHTML / insertAdjacentHTML / document.write | OK | geen treffers |
@@ -37,6 +37,8 @@ Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:42 · Uitgevoerd met 
 | Broncode | Alleen verwachte bestandstypes in src | OK |  |
 | Lettertypes | Elk meegeleverd lettertype met licentietekst SIL OFL 1.1 | OK | 11 lettertypes |
 | Lettertypes | Alle lettertypebestanden uit de lijst aanwezig | OK | 25 bestanden |
+| Licentie | LICENSE bevat de GNU GPL versie 3 | OK |  |
+| Licentie | Elk eigen codebestand met SPDX-License-Identifier: GPL-3.0-or-later | OK | 31 bestanden |
 | Bibliotheken | Externe bibliotheken | OK | geen (geen package.json, geen meegeleverde bibliotheken) — npm audit niet van toepassing |
 | Tests | Automatische tests (tests\tests.html) | OK | TESTS: 190/190 geslaagd |
 

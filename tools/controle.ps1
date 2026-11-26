@@ -1,4 +1,6 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Adam Albakov
+<#
   MJGA — automatische beveiligingscontrole (FUNCTIES.md O 130, P 138)
 
   Gebruik (vanuit de projectmap):   powershell -ExecutionPolicy Bypass -File tools\controle.ps1
@@ -115,6 +117,13 @@ Uitkomst 'Lettertypes' 'Elk meegeleverd lettertype met licentietekst SIL OFL 1.1
 $paden = [regex]::Matches((Get-Content src\data\lettertypes.js -Raw -Encoding UTF8), "pad: '([^']+)'") | ForEach-Object { $_.Groups[1].Value }
 $weg = @($paden | Where-Object { -not (Test-Path -LiteralPath (Join-Path 'src\fonts' $_)) })
 Uitkomst 'Lettertypes' 'Alle lettertypebestanden uit de lijst aanwezig' ($weg.Count -eq 0 -and $paden.Count -gt 0) ($(if ($weg.Count) { 'ontbreekt: ' + ($weg -join ', ') } else { "$($paden.Count) bestanden" }))
+
+# Licentie: LICENSE is de GPL-3.0, en elk eigen codebestand heeft de SPDX-regel.
+$licOk = (Test-Path LICENSE) -and ((Get-Content LICENSE -Raw) -match 'GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007')
+Uitkomst 'Licentie' 'LICENSE bevat de GNU GPL versie 3' $licOk ''
+$eigen = Get-ChildItem -Recurse -File -Path src, tests, tools -Include *.js, *.css, *.html, *.ps1 | Where-Object { $_.FullName -notmatch '\\(fixtures|fonts)\\' }
+$zonderSpdx = @($eigen | Where-Object { -not ((Get-Content $_.FullName -TotalCount 3 -Encoding UTF8) -match 'SPDX-License-Identifier: GPL-3\.0-or-later') } | ForEach-Object { $_.Name })
+Uitkomst 'Licentie' 'Elk eigen codebestand met SPDX-License-Identifier: GPL-3.0-or-later' ($zonderSpdx.Count -eq 0) ($(if ($zonderSpdx.Count) { 'ontbreekt: ' + ($zonderSpdx -join ', ') } else { "$($eigen.Count) bestanden" }))
 
 # ------------------------------------------------------------------ 3. bibliotheken
 $pakket = Test-Path package.json

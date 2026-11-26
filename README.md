@@ -119,3 +119,26 @@ werkt tijdelijk niet" in plaats van foute resultaten.
   **voorstel, na te kijken**.
 - Afkortingen van wetboeken en rechtscolleges, en de betekenis van de letters in
   cassatierolnummers (C, P, F, S, D): **voorstel, na te kijken** door de gebruiker.
+
+## Licentie
+
+Copyright (C) 2026 Adam Albakov
+
+MJGA is vrije software: je mag het verspreiden en/of wijzigen onder de voorwaarden van de
+GNU General Public License zoals gepubliceerd door de Free Software Foundation, versie 3 van de
+licentie of (naar keuze) een latere versie (`GPL-3.0-or-later`). MJGA wordt verspreid in de hoop
+dat het nuttig is, maar ZONDER ENIGE GARANTIE, zelfs zonder de impliciete garantie van
+VERKOOPBAARHEID of GESCHIKTHEID VOOR EEN BEPAALD DOEL. Zie de volledige licentietekst in
+[`LICENSE`](LICENSE).
+
+Elk eigen codebestand begint met `SPDX-License-Identifier: GPL-3.0-or-later`.
+
+Wat niet van MJGA zelf is (de meegeleverde lettertypes onder de SIL Open Font License 1.1, en de
+geanonimiseerde Juportal-testpagina's), staat met versie, bron en licentie in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. This program is distributed in the hope that it
+will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.

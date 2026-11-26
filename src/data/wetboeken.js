@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — wetboeken en wetten voor "Zoeken op artikel" (FUNCTIES.md, sectie N).
  *

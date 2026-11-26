@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — keuzelijst "Wetboek of wet" (FUNCTIES.md, sectie N, punt 117 en 124)
  *

@@ -1,1 +1,32 @@
+# MJGA — bestanden die niet in git en niet op GitHub horen
+
+# Gebouwde pakketten (tools/bouw.ps1) en reservekopieën
 dist/
+*.zip
+*.sha256
+*.bundle
+
+# Interne werknotities (blijven alleen lokaal)
+CLAUDE.md
+AANVULLING-*.md
+.claude/
+
+# Lokale instellingen, geheimen en logboeken
+.env
+.env.*
+*.local.json
+*.log
+*.pem
+*.key
+
+# Afhankelijkheden (mochten er ooit bibliotheken via npm bijkomen)
+node_modules/
+
+# Systeem- en editorbestanden
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

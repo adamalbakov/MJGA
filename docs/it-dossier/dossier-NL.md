@@ -107,7 +107,10 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
 - **AI:** "Kopieer voor AI" staat standaard uit, kopieert alleen naar het klembord (de extensie
   stuurt zelf niets naar een AI-dienst) en kan door beleid uitgeschakeld worden.
 
-## 4. Externe bibliotheken (SBOM)
+## 4. Licentie en externe onderdelen (SBOM)
+
+**Licentie van MJGA:** GNU General Public License versie 3 of later (`GPL-3.0-or-later`), copyright (C) 2026 Adam Albakov. Volledige tekst in `LICENSE`; elk eigen codebestand begint met `SPDX-License-Identifier: GPL-3.0-or-later`. De broncode is openbaar, zodat iedereen kan nagaan wat de extensie doet. Externe onderdelen met licentie en verenigbaarheid met de GPL: `THIRD_PARTY_NOTICES.md`.
+
 
 Zie [sbom.md](sbom.md). Huidige stand: **geen externe codebibliotheken**; wel elf **lettertypes** onder de SIL Open Font License 1.1, ongewijzigd meegeleverd (met licentietekst, bron, versie en controlesom in de SBOM), alleen geladen wanneer de gebruiker ze kiest. Op Juportal geeft de achtergrond de bytes van een gekozen lettertype door aan de leesweergave (alleen lettertypes uit de vaste lijst), zodat er geen `web_accessible_resources` nodig zijn. Alle code is eigen,
 leesbare JavaScript, niet geminimaliseerd of geobfusceerd.

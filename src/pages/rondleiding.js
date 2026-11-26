@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
 /*
  * MJGA — korte rondleiding (3–5 stappen), overslaan kan altijd.
  * Toetsenbord: Enter/→ volgende, ← vorige, Esc sluiten.
