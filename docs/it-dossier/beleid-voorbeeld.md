@@ -28,14 +28,14 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\<EXTENSIE
 
 ## Mozilla Firefox (`policies.json`)
 
-Firefox-ID: `juportal-enhanced@extensie.local` (zie `manifest.json`).
+Firefox-ID: `mjga@extensie.local` (zie `manifest.json`).
 
 ```json
 {
   "policies": {
     "3rdparty": {
       "Extensions": {
-        "juportal-enhanced@extensie.local": {
+        "mjga@extensie.local": {
           "aiToegestaan": false,
           "notitiesToegestaan": false,
           "extraBronnenToegestaan": false,

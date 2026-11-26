@@ -1,4 +1,4 @@
-# IT-dossier — Juportal enhanced
+# IT-dossier — MJGA
 
 Dossier voor de IT-dienst van de organisatie die de extensie moet goedkeuren.
 *Dossier destiné au service informatique de l'organisation chargé d'approuver l'extension.*

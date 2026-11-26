@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — korte rondleiding (3–5 stappen), overslaan kan altijd.
+ * MJGA — korte rondleiding (3–5 stappen), overslaan kan altijd.
  * Toetsenbord: Enter/→ volgende, ← vorige, Esc sluiten.
  */
 var JE = (globalThis.JE = globalThis.JE || {});
@@ -23,7 +23,7 @@ JE.rondleiding = function (stappen, opties) {
 
   function plaats() {
     const stap = stappen[i];
-    const doel = document.querySelector(stap.doel);
+    const doel = stap.doel ? document.querySelector(stap.doel) : null;
     if (stap.voor) stap.voor();
     if (doel) {
       doel.scrollIntoView({ block: 'nearest' });
@@ -47,7 +47,9 @@ JE.rondleiding = function (stappen, opties) {
     const el = JE.el;
     JE.vervang(kader,
       el('h2', { id: 'rondleidingTitel' }, stap.titel),
+      stap.ondertitel ? el('p', { klasse: 'ondertitel' }, stap.ondertitel) : null,
       el('p', null, stap.tekst),
+      stap.extra ? el('p', { klasse: 'xs zacht' }, stap.extra) : null,
       el('div', { klasse: 'knoppen' },
         el('span', { klasse: 'xs zacht' }, t('tour.stap', { n: i + 1, van: stappen.length })),
         el('span', null,

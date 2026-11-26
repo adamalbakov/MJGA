@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Juportal enhanced",
-  "short_name": "Juportal enhanced",
+  "name": "MJGA",
+  "short_name": "MJGA",
   "version": "0.4.0",
   "minimum_chrome_version": "121",
-  "description": "Eigen zoekscherm en betere weergave voor Juportal, de openbare databank van Belgische rechtspraak. Geen officiële toepassing van de FOD Justitie.",
+  "description": "Zoeken en lezen in Juportal, beter. Onafhankelijke extensie die werkt met Juportal; geen officiële dienst van de FOD Justitie.",
   "icons": {
     "16": "icons/icoon-16.png",
     "32": "icons/icoon-32.png",
@@ -12,7 +12,7 @@
     "128": "icons/icoon-128.png"
   },
   "action": {
-    "default_title": "Juportal enhanced — zoeken",
+    "default_title": "MJGA — zoeken in Juportal",
     "default_icon": {
       "16": "icons/icoon-16.png",
       "32": "icons/icoon-32.png"
@@ -95,7 +95,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "juportal-enhanced@extensie.local",
+      "id": "mjga@extensie.local",
       "data_collection_permissions": { "required": ["none"] },
       "strict_min_version": "128.0"
     }

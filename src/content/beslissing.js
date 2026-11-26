@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — leesweergave van een beslissing (content script op /content/ECLI…)
+ * MJGA — leesweergave van een beslissing (content script op /content/ECLI…)
  *
  * FUNCTIES.md: B 42–53, D 61–64, K 90 en 101–106, M 113–114.
  * - De originele Juportal-pagina blijft in de pagina staan (verborgen); één klik op
@@ -115,7 +115,7 @@
   function bouw() {
     root = el('div', { id: 'je-lees', klasse: 'je-ui lees', lang: paginaTaal.toLowerCase() },
       el('div', { klasse: 'lees-balk', role: 'toolbar', 'aria-label': t('b.balk') },
-        el('span', { klasse: 'merk' }, 'Juportal enhanced ', el('span', null, `· ${t('b.leesweergave')}`)),
+        el('span', { klasse: 'merk' }, 'MJGA ', el('span', null, `· ${t('b.leesweergave')}`)),
         knop('kleiner', 'A−', { titel: t('b.kleiner'), 'aria-label': t('b.kleiner') }),
         knop('groter', 'A+', { titel: t('b.groter'), 'aria-label': t('b.groter') }),
         knop('instellingen', t('b.instellingen')),

@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — centrale tekstpatronen, per taal (NL, FR, waar gekend DE).
+ * MJGA — centrale tekstpatronen, per taal (NL, FR, waar gekend DE).
  *
  * ALLE herkenning van tekst op Juportal-pagina's gebruikt deze patronen.
  * Wijzigt Juportal een label of formulering, dan pas je het hier aan, op één plek.

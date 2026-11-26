@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — content script op de Juportal-resultatenpagina.
+ * MJGA — content script op de Juportal-resultatenpagina.
  *
  * Leest de resultaten alleen in het tabblad dat de extensie zelf opende voor een
  * zoekopdracht van de gebruiker, en stuurt ze naar het eigen zoekscherm.

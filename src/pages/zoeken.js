@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — eigen zoekscherm
+ * MJGA — eigen zoekscherm
  *
  * Verstuurt NOOIT zelf een zoekopdracht zonder klik van de gebruiker op "Zoeken"
  * (of Enter). Het eigenlijke versturen gebeurt door het echte Juportal-formulier in een
@@ -965,11 +965,17 @@
 
   // ================================================================ hulp en rondleiding (K 92)
 
-  function openHulp() { $('#dlgHulp').showModal(); }
+  function openHulp() {
+    const v = $('#versie');
+    try { if (v && JE.api.runtime.getManifest) v.textContent = JE.api.runtime.getManifest().version; } catch (e) { /* geen versie bekend */ }
+    $('#dlgHulp').showModal();
+  }
 
   function startRondleiding() {
     const sluitDetails = () => $$('details[open]').forEach((d) => { if (!d.closest('#dlgHulp')) d.open = false; });
     JE.rondleiding([
+      // Welkomstscherm: naam, ondertitel en vermelding dat MJGA onafhankelijk is.
+      { doel: null, titel: t('tour.0.titel'), ondertitel: t('naam.ondertitel'), tekst: t('tour.0.tekst'), extra: t('naam.onafhankelijk') },
       { doel: '.zoekbalk', titel: t('tour.1.titel'), tekst: t('tour.1.tekst'), voor: sluitDetails },
       { doel: '#snel', titel: t('tour.2.titel'), tekst: t('tour.2.tekst') },
       { doel: '#secZoekwijze', titel: t('tour.3.titel'), tekst: t('tour.3.tekst') },

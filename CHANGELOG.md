@@ -6,6 +6,13 @@ automatische updates buiten die kanalen om).
 
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
+### Naam
+- De extensie heet nu **MJGA** ("Make Juportal Great Again* — *voor het eerst"): manifest,
+  nieuw eigen icoon (`tools/icoon.ps1`), interface, welkomstscherm, hulpvenster ("Over MJGA",
+  met versie), README, IT-dossier en beschrijvingen voor de webwinkels (`docs/webwinkel.md`).
+  Overal de vermelding: onafhankelijke extensie die werkt met Juportal, geen officiële dienst van
+  de FOD Justitie. Firefox-ID: `mjga@extensie.local`. Pakketten: `dist/mjga-<versie>-….zip`.
+
 ### Nieuw
 - **NL en FR naast elkaar** (B 51): alinea per alinea uitgelijnd (anders per kop), de
   overeenkomstige alinea licht op (muisaanwijzer of klik), "Samen scrollen" aan/uit, knop

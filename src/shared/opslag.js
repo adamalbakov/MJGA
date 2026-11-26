@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — lokale opslag
+ * MJGA — lokale opslag
  * Alles blijft in de browser (chrome.storage.local). Geen externe servers.
  *
  * Sleutels:

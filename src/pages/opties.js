@@ -1,4 +1,4 @@
-/* Juportal enhanced — instellingenpagina */
+/* MJGA — instellingenpagina */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);

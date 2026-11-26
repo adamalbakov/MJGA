@@ -1,6 +1,8 @@
-# IT-dossier Juportal enhanced — versie 0.4.0
+# IT-dossier MJGA — versie 0.4.0
 
 ## 1. Beschrijving (in het kort)
+
+**Naam:** MJGA ("Make Juportal Great Again* — *voor het eerst").
 
 **Wat:** een browserextensie (Chrome, Edge, Firefox; Manifest V3) die Juportal
 (https://juportal.be, de openbare databank van Belgische rechtspraak van de FOD Justitie)
@@ -9,7 +11,7 @@ rustige leesweergave van beslissingen met referenties in de citeerwijze van de g
 
 **Voor wie:** juristen (o.a. fiscalisten) die rechtspraak opzoeken op Juportal.
 
-**Wat ze niet is:** geen officiële toepassing van de FOD Justitie. Geen dienst op afstand: alles
+**Wat ze niet is:** MJGA is een onafhankelijke extensie die werkt met Juportal; geen officiële dienst van de FOD Justitie. Ze gebruikt geen logo of huisstijl van Juportal of de FOD Justitie. Geen dienst op afstand: alles
 draait in de browser van de gebruiker.
 
 **Kernprincipe:** de extensie heeft geen enkel gegeven van gebruikers nodig en verzamelt niets.
@@ -132,7 +134,7 @@ leesbare JavaScript, niet geminimaliseerd of geobfusceerd.
 - **Automatische tests:** `tests/tests.html` (herkenning op voorbeeldpagina's, zuivering van
   kwaadaardige inhoud, vertalingen, kleurcontrast).
 - **Onafhankelijke review** vóór elke publicatie: [beveiligingsreview.md](beveiligingsreview.md).
-- **Reproduceerbaar pakket:** `tools/bouw.ps1` maakt `dist/juportal-enhanced-<versie>-chrome.zip`
+- **Reproduceerbaar pakket:** `tools/bouw.ps1` maakt `dist/mjga-<versie>-chrome.zip`
   (Chrome en Edge; manifest zonder Firefox-onderdelen) en `…-firefox.zip`, elk met
   SHA-256-controlesom; dezelfde broncode geeft dezelfde pakketten. De pakketten bevatten geen tests
   of documentatie. Geen build-stap haalt iets van internet.

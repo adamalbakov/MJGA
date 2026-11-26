@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — Juportal-adapter
+ * MJGA — Juportal-adapter
  *
  * ALLE kennis over de opbouw van Juportal (URL's, veldnamen, selectors) staat in dit
  * bestand. Wijzigt Juportal iets, dan los je het hier op.

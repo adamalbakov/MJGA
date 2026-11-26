@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — referenties in de citeerwijze van de gebruiker.
+ * MJGA — referenties in de citeerwijze van de gebruiker.
  *
  * Citeerwijze van de gebruiker (vastgelegd 26-11-2026):
  *   "Cass. 5 juni 2020, C.19.0550.F."

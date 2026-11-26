@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — keuzelijst "Wetboek of wet" (FUNCTIES.md, sectie N, punt 117 en 124)
+ * MJGA — keuzelijst "Wetboek of wet" (FUNCTIES.md, sectie N, punt 117 en 124)
  *
  * - doorzoekbaar terwijl je typt, ook op afkortingen (WIB, CIR, Ger.W., C.jud., …);
  * - gegroepeerd; favorieten bovenaan (★ om aan te passen);

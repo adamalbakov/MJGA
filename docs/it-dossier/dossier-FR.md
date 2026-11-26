@@ -1,6 +1,8 @@
-# Dossier informatique Juportal enhanced — version 0.4.0
+# Dossier informatique MJGA — version 0.4.0
 
 ## 1. Description (en bref)
+
+**Nom :** MJGA (« Make Juportal Great Again* — *pour la première fois »).
 
 **Quoi :** une extension de navigateur (Chrome, Edge, Firefox ; Manifest V3) qui rend Juportal
 (https://juportal.be, la base de données publique de jurisprudence belge du SPF Justice) plus
@@ -9,7 +11,7 @@ mode lecture épuré des décisions avec des références dans le style de citat
 
 **Pour qui :** les juristes (notamment fiscalistes) qui recherchent de la jurisprudence sur Juportal.
 
-**Ce qu'elle n'est pas :** une application officielle du SPF Justice. Pas de service à distance :
+**Ce qu'elle n'est pas :** MJGA est une extension indépendante qui fonctionne avec Juportal ; ce n'est pas un service officiel du SPF Justice. Elle n'utilise ni logo ni charte graphique de Juportal ou du SPF Justice. Pas de service à distance :
 tout fonctionne dans le navigateur de l'utilisateur.
 
 **Principe de base :** l'extension n'a besoin d'aucune donnée d'utilisateur et ne collecte rien.

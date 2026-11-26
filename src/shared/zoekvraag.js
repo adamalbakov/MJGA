@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — zoekvraag
+ * MJGA — zoekvraag
  * Omzetten van wat de gebruiker typt naar correcte Juportal-zoekvelden, en controle
  * vóór het versturen (zodat de gebruiker niet nodeloos 20 seconden wacht).
  *

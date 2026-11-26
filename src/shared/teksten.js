@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — teksten van de interface (NL standaard, FR als optie) en thema.
+ * MJGA — teksten van de interface (NL standaard, FR als optie) en thema.
  *
  * Twee soorten sleutels:
  *  - teksten die JavaScript toont (JE.t('sleutel')): staan in NL én FR hieronder;
@@ -130,6 +130,10 @@ JE.teksten = {
     'bewaard.naamVraag': 'Naam voor deze zoekopdracht:',
     // rondleiding
     'tour.stap': 'Stap {n} van {van}', 'tour.overslaan': 'Overslaan', 'tour.vorige': 'Vorige', 'tour.volgende': 'Volgende', 'tour.klaar': 'Aan de slag',
+    'naam.ondertitel': 'Make Juportal Great Again* — *voor het eerst',
+    'naam.onafhankelijk': 'MJGA is een onafhankelijke extensie die werkt met Juportal. Het is geen officiële dienst van de FOD Justitie.',
+    'tour.0.titel': 'Welkom bij MJGA', 'tour.0.tekst': 'Een eigen zoekscherm en een rustige leesweergave voor Juportal. Alles blijft in je browser.',
+    'hulp.over': 'Over MJGA', 'hulp.versie': 'Versie',
     'tour.1.titel': 'Typ wat je zoekt', 'tour.1.tekst': 'Een zoekterm, een wetsartikel (art. 49 WIB 92) of een rolnummer. Klik op Zoeken of druk op Enter.',
     'tour.2.titel': 'Snel beperken', 'tour.2.tekst': 'Kies een periode of klik op een rechtscollege of "Belastingrecht". Met ★ in de lijst "Rechtscollege" maak je zelf snelfilters.',
     'tour.3.titel': 'Meer mogelijkheden', 'tour.3.tekst': 'ECLI, datum, trefwoorden en de rest staan in deze inklapbare onderdelen. Je hebt ze niet nodig om te beginnen.',
@@ -236,6 +240,10 @@ JE.teksten = {
     'bewaard.geenGesch': 'Pas encore de recherches.', 'bewaard.aantal': '{n} résultats', 'bewaard.gekopieerd': 'Copié',
     'bewaard.naamVraag': 'Nom pour cette recherche :',
     'tour.stap': 'Étape {n} sur {van}', 'tour.overslaan': 'Passer', 'tour.vorige': 'Précédent', 'tour.volgende': 'Suivant', 'tour.klaar': 'Commencer',
+    'naam.ondertitel': 'Make Juportal Great Again* — *pour la première fois',
+    'naam.onafhankelijk': 'MJGA est une extension indépendante qui fonctionne avec Juportal. Ce n\'est pas un service officiel du SPF Justice.',
+    'tour.0.titel': 'Bienvenue dans MJGA', 'tour.0.tekst': 'Un écran de recherche propre et un mode lecture calme pour Juportal. Tout reste dans votre navigateur.',
+    'hulp.over': 'À propos de MJGA', 'hulp.versie': 'Version',
     'tour.1.titel': 'Tapez ce que vous cherchez', 'tour.1.tekst': 'Un terme, un article (art. 49 CIR 92) ou un numéro de rôle. Cliquez sur Rechercher ou appuyez sur Entrée.',
     'tour.2.titel': 'Limiter rapidement', 'tour.2.tekst': 'Choisissez une période ou cliquez sur une juridiction ou « Droit fiscal ». Avec ★ dans la liste « Juridiction », créez vos propres filtres rapides.',
     'tour.3.titel': 'Plus d\'options', 'tour.3.tekst': 'ECLI, date, mots-clés et le reste se trouvent dans ces parties repliables. Inutile pour commencer.',
@@ -385,7 +393,7 @@ Object.assign(JE.teksten.FR, {
 // Leesweergave van een beslissing (fase 2).
 Object.assign(JE.teksten.NL, {
   sluiten: 'Sluiten',
-  'b.nietHerkend': 'Juportal enhanced: deze pagina werd niet herkend (Juportal is gewijzigd). Je ziet de originele weergave.',
+  'b.nietHerkend': 'MJGA: deze pagina werd niet herkend (Juportal is gewijzigd). Je ziet de originele weergave.',
   'b.conclusie': 'Conclusie van het openbaar ministerie', 'b.titel': '{soort} van {datum}',
   'b.balk': 'Leesweergave', 'b.leesweergave': 'leesweergave', 'b.kleiner': 'Kleinere letters (toets -)', 'b.groter': 'Grotere letters (toets +)',
   'b.instellingen': 'Leesinstellingen', 'b.ai': 'Kopieer voor AI', 'b.ai.uitleg': 'Tekst, referentie en een opdracht kopiëren om in een AI-assistent te plakken',
@@ -431,7 +439,7 @@ Object.assign(JE.teksten.NL, {
 });
 Object.assign(JE.teksten.FR, {
   sluiten: 'Fermer',
-  'b.nietHerkend': 'Juportal enhanced : cette page n\'a pas été reconnue (Juportal a changé). Vous voyez l\'affichage original.',
+  'b.nietHerkend': 'MJGA : cette page n\'a pas été reconnue (Juportal a changé). Vous voyez l\'affichage original.',
   'b.conclusie': 'Conclusions du ministère public', 'b.titel': '{soort} du {datum}',
   'b.balk': 'Mode lecture', 'b.leesweergave': 'mode lecture', 'b.kleiner': 'Texte plus petit (touche -)', 'b.groter': 'Texte plus grand (touche +)',
   'b.instellingen': 'Réglages de lecture', 'b.ai': 'Copier pour l\'IA', 'b.ai.uitleg': 'Copier le texte, la référence et une consigne à coller dans un assistant IA',

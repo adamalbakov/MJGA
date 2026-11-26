@@ -1,11 +1,11 @@
 /*
- * Juportal enhanced — basis
+ * MJGA — basis
  * Gemeenschappelijke naamruimte en kleine hulpfuncties. Wordt als eerste geladen
  * in elke context (achtergrond, content scripts, extensiepagina's, tests).
  */
 var JE = (globalThis.JE = globalThis.JE || {});
 
-JE.NAAM = 'Juportal enhanced';
+JE.NAAM = 'MJGA';
 
 /** Browser-API: Chrome en Firefox (MV3) kennen allebei `chrome.*` met promises. */
 JE.api = globalThis.chrome || globalThis.browser || null;

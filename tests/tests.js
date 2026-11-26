@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — tests
+ * MJGA — tests
  * Draaien: open tests/tests.html als extensiepagina
  * (chrome-extension://<id>/tests/tests.html, link op de instellingenpagina).
  * De herkenning wordt getest op echte Juportal-pagina's in tests/fixtures.

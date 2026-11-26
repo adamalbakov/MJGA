@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — ontwerpsysteem (het enige stylesheet van de extensie)
+ * MJGA — ontwerpsysteem (het enige stylesheet van de extensie)
  *
  * 1. Bouwstenen (kleuren, afstanden, letters) als variabelen
  * 2. Licht en donker thema (systeem volgen, of vast via data-thema="licht|donker" op <html>)
@@ -238,6 +238,9 @@ table.toetsen td { padding: var(--r1) var(--r3) var(--r1) 0; vertical-align: top
   border: 1px solid var(--lijn); border-radius: var(--radius); box-shadow: var(--schaduw); padding: var(--r4);
 }
 .rondleiding-kader h2 { font-size: var(--t-m); margin-bottom: var(--r2); }
+.ondertitel { font-style: italic; color: var(--accent); margin: 0 0 var(--r2); }
+.over { border-bottom: 1px solid var(--lijn); padding-bottom: var(--r3); margin-bottom: var(--r3); }
+.over h3 { margin-top: 0; }
 .rondleiding-kader .knoppen { display: flex; justify-content: space-between; align-items: center; gap: var(--r2); margin-top: var(--r3); }
 
 /* ============================================================ 5a. zoekscherm */

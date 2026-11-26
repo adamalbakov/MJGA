@@ -265,7 +265,7 @@ nooit gebruikte meteen aan de slag kan zonder uitleg te zoeken.
     harde regels: lettertypes (in het voorstel Inter, Source Serif 4, Atkinson
     Hyperlegible, alle drie met SIL Open Font License) worden meegeleverd in de extensie,
     nooit via Google Fonts of een andere externe server; de naam blijft
-    **Juportal enhanced** (de werknaam in het voorstel geldt niet); kleurcontrast
+    **MJGA** (de werknaam in het voorstel geldt niet); kleurcontrast
     nakijken (WCAG AA) in elk thema.
 90. Juportal-pagina's (zoekformulier, resultaten, beslissing) volledig herstijld in
     dezelfde stijl, met een knop "originele weergave" om terug te schakelen.

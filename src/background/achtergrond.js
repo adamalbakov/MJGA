@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — achtergrond (service worker in Chrome, achtergrondscript in Firefox)
+ * MJGA — achtergrond (service worker in Chrome, achtergrondscript in Firefox)
  *
  * Werking van een zoekopdracht (altijd pas na een klik van de gebruiker op "Zoeken"):
  *  1. Het zoekscherm vraagt een zoekopdracht aan ("je:zoek").

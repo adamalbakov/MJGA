@@ -1,4 +1,4 @@
-/* Juportal enhanced — privacypagina: alleen taal en thema toepassen (de tekst staat in de HTML). */
+/* MJGA — privacypagina: alleen taal en thema toepassen (de tekst staat in de HTML). */
 (async function () {
   'use strict';
   try {

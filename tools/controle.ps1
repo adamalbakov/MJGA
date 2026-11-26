@@ -1,5 +1,5 @@
 ﻿<#
-  Juportal enhanced — automatische beveiligingscontrole (FUNCTIES.md O 130, P 138)
+  MJGA — automatische beveiligingscontrole (FUNCTIES.md O 130, P 138)
 
   Gebruik (vanuit de projectmap):   powershell -ExecutionPolicy Bypass -File tools\controle.ps1
   Resultaat: docs\it-dossier\beveiligingscontrole.md  (en exitcode 1 bij een fout)

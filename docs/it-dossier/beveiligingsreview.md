@@ -1,4 +1,4 @@
-# Onafhankelijke beveiligingsreview — Juportal enhanced 0.3.0
+# Onafhankelijke beveiligingsreview — MJGA (toen nog "Juportal enhanced") 0.3.0
 
 **Datum:** 2026-11-26
 **Reviewer:** onafhankelijke reviewer (subagent die de code niet schreef)

@@ -1,8 +1,10 @@
-# Juportal enhanced
+# MJGA
+
+*Make Juportal Great Again\* — \*voor het eerst*
 
 Browserextensie (Chrome, Edge en Firefox, Manifest V3) die Juportal, de openbare databank van
 Belgische rechtspraak, gebruiksvriendelijker maakt, met een eigen zoekscherm.
-Geen officiële toepassing van de FOD Justitie.
+MJGA is een onafhankelijke extensie die werkt met Juportal. Het is geen officiële dienst van de FOD Justitie.
 
 ## Installeren (ontwikkelversie)
 
@@ -56,7 +58,7 @@ jouw citeerwijze. Met **Originele weergave** schakel je terug naar Juportal zelf
   (rechten, CSP, verboden constructies, netwerkadressen, bibliotheken en de tests; verslag in
   `docs/it-dossier/beveiligingscontrole.md`).
 - **Pakket voor verspreiding:** `powershell -ExecutionPolicy Bypass -File tools\bouw.ps1` →
-  `dist/juportal-enhanced-<versie>-chrome.zip` (Chrome/Edge) en `…-firefox.zip`, elk met SHA-256 (reproduceerbaar; zonder tests en documentatie).
+  `dist/mjga-<versie>-chrome.zip` (Chrome/Edge) en `…-firefox.zip`, elk met SHA-256 (reproduceerbaar; zonder tests en documentatie).
 - **IT-dossier** (NL en FR) in `docs/it-dossier/`; wijzigingen per versie in `CHANGELOG.md`;
   beveiligingsproblemen melden: `SECURITY.md`.
 - **Beheerinstellingen** voor een IT-dienst: `beleid-schema.json` (AI, notities, extra bronnen,

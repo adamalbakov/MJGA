@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — wetboeken en wetten voor "Zoeken op artikel" (FUNCTIES.md, sectie N).
+ * MJGA — wetboeken en wetten voor "Zoeken op artikel" (FUNCTIES.md, sectie N).
  *
  * De LIJST zelf (waarden, aantallen) komt altijd live uit het Juportal-formulier
  * (COMBOBASELEGALE[]). Dit bestand voegt er alleen aan toe, telkens verwijzend naar het

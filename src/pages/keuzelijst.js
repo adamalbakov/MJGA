@@ -1,5 +1,5 @@
 /*
- * Juportal enhanced — keuzelijst met zoekveld en vinkjes
+ * MJGA — keuzelijst met zoekveld en vinkjes
  * Vervangt de Ctrl/Shift-klik-keuzelijsten van Juportal: doorzoekbaar terwijl je typt,
  * aanvinken met één klik, aantal publicaties apart getoond, UTU met inspringing per niveau.
  */

@@ -1,10 +1,10 @@
 ﻿<#
-  Juportal enhanced — pakketten bouwen voor verspreiding (FUNCTIES.md O 134)
+  MJGA — pakketten bouwen voor verspreiding (FUNCTIES.md O 134)
 
   Gebruik (vanuit de projectmap):   powershell -ExecutionPolicy Bypass -File tools\bouw.ps1
   Resultaat:
-    dist\juportal-enhanced-<versie>-chrome.zip   (Chrome en Edge)   + .sha256
-    dist\juportal-enhanced-<versie>-firefox.zip  (Firefox)          + .sha256
+    dist\mjga-<versie>-chrome.zip   (Chrome en Edge)   + .sha256
+    dist\mjga-<versie>-firefox.zip  (Firefox)          + .sha256
 
   - Voert eerst tools\controle.ps1 uit; stopt als een controle faalt.
   - Neemt alleen op wat de extensie nodig heeft: manifest.json, beleid-schema.json, icons\, src\.
@@ -44,7 +44,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $vasteDatum = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 
 function New-Pakket([string]$soort, [byte[]]$manifest) {
-  $zip = Join-Path $wortel "dist\juportal-enhanced-$versie-$soort.zip"
+  $zip = Join-Path $wortel "dist\mjga-$versie-$soort.zip"
   if (Test-Path $zip) { Remove-Item $zip -Force }
   $stroom = [IO.File]::Open($zip, [IO.FileMode]::CreateNew)
   $archief = New-Object IO.Compression.ZipArchive($stroom, [IO.Compression.ZipArchiveMode]::Create)
@@ -58,7 +58,7 @@ function New-Pakket([string]$soort, [byte[]]$manifest) {
   }
   $archief.Dispose(); $stroom.Dispose()
   $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-  [IO.File]::WriteAllText("$zip.sha256", "$hash  juportal-enhanced-$versie-$soort.zip`n", (New-Object Text.UTF8Encoding $false))
+  [IO.File]::WriteAllText("$zip.sha256", "$hash  mjga-$versie-$soort.zip`n", (New-Object Text.UTF8Encoding $false))
   Write-Host "Pakket ($soort): $zip"
   Write-Host "  SHA-256: $hash"
 }
