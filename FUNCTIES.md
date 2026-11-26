@@ -422,6 +422,41 @@ standaard uit (punt 79); sectie I en "Kopieer voor AI" (punt 114, en 115) standa
 door beleid uit te schakelen; notities (sectie C, F) met waarschuwing over het beroepsgeheim en
 volledig uit te schakelen.
 
+## Q. Hyperlinks naar fiscale artikelen (Fisconetplus)
+
+Fiscale bepalingen (WIB 92 enz.) staan vaak niet (volledig of historisch) in Justel, wel in
+Fisconetplus, de kennisbank van de FOD Financiën. Fisconetplus is een **optionele bron**
+(regel 9): host-toegang tot `https://www.minfin.fgov.be/*` en `https://eservices.minfin.fgov.be/*`
+alleen via `optional_host_permissions`, pas gevraagd wanneer de gebruiker de bron "Fisconetplus"
+aanzet; standaard uit; door beleid uit te schakelen (`extraBronnenToegestaan`). In het IT-dossier
+vermelden dat dit de eigen website van de FOD Financiën is. Vastgestelde URL's en valkuilen: zie
+CLAUDE.md ("Fisconetplus").
+
+140. Fiscale artikelverwijzingen in de tekst van beslissingen herkennen (NL en FR), in de
+     gangbare notaties: "art. 49 WIB 92", "artikel 344, § 1, WIB 1992", "art. 49 CIR 92",
+     "art. 1385undecies Ger.W.", "art. 49/1", exponenten, enz. (sluit aan bij de bestaande
+     herkenning van wetsartikelen in de leesweergave, B en N).
+141. Het relevante tijdstip uit de beslissing gebruiken (aanslagjaar → inkomstenjaar) om de
+     juiste versie te kiezen; zonder tijdstip: de huidige versie, met de keuze om een andere
+     versie te openen.
+142. Bij een klik: één zoekopdracht in Fisconetplus met de exacte woordgroep tussen
+     aanhalingstekens, **zonder komma's** (aanhalingstekens samen met een komma geven een
+     foutpagina van Fisconetplus), het document kiezen waarvan de titel overeenkomt met artikel +
+     wetboek + versie, en dat openen. De gevonden link lokaal bewaren (cache), zodat dezelfde
+     versie later zonder zoeken opent.
+143. Niet gevonden of twijfel: de zoekpagina van Fisconetplus openen met het artikel ingevuld,
+     en dat zo melden.
+144. In de kantlijn per artikel: "Versie aj. <jaar> (Fisconetplus)", "Huidige versie",
+     "Commentaar (Fisconetplus)" en, waar beschikbaar, "Justel".
+145. Geen massaal vooraf opzoeken: alleen bij een klik van de gebruiker (of hoogstens voor de
+     artikels van de beslissing die open staat, één voor één), met cache.
+146. Taal volgen van de instellingen: NL-titels ("Artikel …, WIB 92") of FR-titels
+     ("Article …, CIR 92").
+
+Na te gaan bij het bouwen: dezelfde titelopbouw voor WIB 92 zelf (niet alleen KB/WIB), W.BTW,
+W.Reg., W.Succ., WDRT, zegelrechten; hoe ver de versies teruggaan; of "inkomsten X" altijd
+overeenstemt met aanslagjaar X+1; de Franse titels.
+
 ---
 
 ## Fasen (voorstel)
@@ -443,7 +478,8 @@ onafhankelijke beveiligingsreview.
   (L 107, eerste keuze van 108, met de regels van 111).
 - **Fase 3 — Markeringen en notities:** C 55–60.
 - **Fase 4 — Slimmer zoeken en fiscaliteit:** A1 10–13, 18–19, 26; A2 29, 31,
-  33–35, 38–39, 41; E 65–72; meerdere beslissingen downloaden en exporteren
+  33–35, 38–39, 41; E 65–72; hyperlinks naar fiscale artikelen in Fisconetplus Q 140–146
+  (optionele bron, standaard uit); meerdere beslissingen downloaden en exporteren
   L 107–112 (voor zover niet al eerder gedaan).
 - **Fase 5 — Persoonlijke laag en citatienetwerk:** F 73–76, G 77–78, B 54.
 - **Fase 6 — Meerdere bronnen en AI:** H 79, I 80, samenwerking met

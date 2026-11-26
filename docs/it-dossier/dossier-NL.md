@@ -30,6 +30,12 @@ draait in de browser van de gebruiker.
 `optional_host_permissions` toegevoegd, pas na een keuze van de gebruiker, en kunnen door beleid
 verboden worden).
 
+**Gepland (fase 4, nog niet in deze versie):** optionele bron **Fisconetplus**, de eigen
+kennisbank van de FOD Financiën: `optional_host_permissions` voor `https://www.minfin.fgov.be/*`
+en `https://eservices.minfin.fgov.be/*`, pas gevraagd wanneer de gebruiker de bron aanzet,
+standaard uit en door beleid (`extraBronnenToegestaan`) te verbieden. Alleen opzoekingen na een
+klik van de gebruiker (één artikel per keer), met cache.
+
 **Tabbladen zonder het recht `tabs`.** De extensie gebruikt `chrome.tabs.create/update/remove` en
 `tabs.sendMessage` alleen voor haar eigen achtergrondtabblad (zie hieronder). Daarvoor is het
 recht `tabs` niet nodig; de extensie kan de adressen en titels van andere tabbladen niet lezen.

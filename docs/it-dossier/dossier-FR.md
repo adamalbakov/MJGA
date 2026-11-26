@@ -30,6 +30,13 @@ tout fonctionne dans le navigateur de l'utilisateur.
 ajoutées plus tard que via `optional_host_permissions`, après un choix de l'utilisateur, et peuvent
 être interdites par politique).
 
+**Prévu (phase 4, pas encore dans cette version) :** source optionnelle **Fisconetplus**, la base
+de connaissances propre au SPF Finances : `optional_host_permissions` pour
+`https://www.minfin.fgov.be/*` et `https://eservices.minfin.fgov.be/*`, demandées uniquement
+lorsque l'utilisateur active la source, désactivées par défaut et interdites par politique
+(`extraBronnenToegestaan`). Recherches uniquement après un clic de l'utilisateur (un article à la
+fois), avec cache.
+
 **Onglets sans l'autorisation `tabs`.** L'extension utilise `chrome.tabs.create/update/remove` et
 `tabs.sendMessage` uniquement pour son propre onglet en arrière-plan (voir ci-dessous). L'autorisation
 `tabs` n'est pas nécessaire ; l'extension ne peut pas lire les adresses ni les titres des autres onglets.
