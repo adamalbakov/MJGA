@@ -39,9 +39,12 @@
   const annotaties = JE.juportal.leesAnnotaties(document) || [];
   const termen = leesTermen();
   const paginaTaal = (/\/content\/[^/]+\/(NL|FR|DE)(?:$|[?#/])/.exec(location.pathname) || [])[1] || (['NL', 'FR', 'DE'].includes(meta.taal) ? meta.taal : 'NL');
+  const versies = JE.juportal.taalversies(meta, paginaTaal); // B 147
 
-  const s = { lezen: { ...inst.lezen }, conclusie: null, termIndex: -1 };
+  const s = { lezen: { ...inst.lezen }, conclusie: null, termIndex: -1, samenScrollen: inst.samenScrollen !== false, tweede: null };
   let root = null; // #je-lees
+  let volgGepland = false; // inhoudstafel: bijwerken gepland bij het scrollen
+  let bewaarTimer; // leesinstellingen bewaren (vertraagd)
 
   if (!inst.herstijlen) { toonTerugknop(); return; }
   bouw();
@@ -110,7 +113,6 @@
 
   // ------------------------------------------------------------------ opbouw
   function bouw() {
-    const ander = andereTaal();
     root = el('div', { id: 'je-lees', klasse: 'je-ui lees', lang: paginaTaal.toLowerCase() },
       el('div', { klasse: 'lees-balk', role: 'toolbar', 'aria-label': t('b.balk') },
         el('span', { klasse: 'merk' }, 'Juportal enhanced ', el('span', null, `· ${t('b.leesweergave')}`)),
@@ -120,7 +122,7 @@
         inst.aiKopieren && inst.beleid.aiToegestaan ? knop('ai', t('b.ai'), { titel: t('b.ai.uitleg') }) : null,
         meta.pdf && inst.beleid.exportToegestaan ? knop('pdf', t('b.pdf'), { titel: t('b.pdf.uitleg') }) : null,
         knop('print', t('b.print')),
-        ander ? knop('naast', t('b.naast', { taal: ander.taal }), { 'aria-pressed': 'false' }) : null,
+        taalGroep(),
         knop('zoeken', t('b.zoekscherm')),
         knop('origineel', t('b.origineel'))),
       el('div', { klasse: 'lees-raster' },
@@ -133,12 +135,62 @@
     tekenInhoud();
     koppel();
     zoekConclusie();
+    onthoudTalen();
   }
 
+  /** Eerste andere taalversie (NL ↔ FR voorrang), of null. */
   function andereTaal() {
-    const links = (meta.versiesLinks || []).filter((l) => /^https:\/\/juportal(\.just\.fgov)?\.be\/content\/[^/]+\/(NL|FR|DE)$/.test(l.url) && !l.url.endsWith('/' + paginaTaal));
-    if (!links.length) return null;
-    return { url: links[0].url, taal: /\/(NL|FR|DE)$/.exec(links[0].url)[1] };
+    const a = versies.andere.find((x) => x.taal === 'NL' || x.taal === 'FR') || versies.andere[0];
+    return a ? { url: a.url, taal: a.taal } : null;
+  }
+
+  /**
+   * Taalknoppen (B 147): huidige taal, andere beschikbare taal (link), ontbrekende taal grijs met
+   * uitleg, en "Naast elkaar". Geen machinevertaling.
+   */
+  function taalGroep() {
+    const talen = ['NL', 'FR', ...(versies.talen.includes('DE') ? ['DE'] : [])];
+    const naam = (x) => (x === versies.origineel && versies.talen.length > 1 ? `${x} · ${t('b.origineelKort')}` : x);
+    const knoppen = talen.map((x) => {
+      if (x === paginaTaal) return el('span', { klasse: 'taal-knop huidig', 'aria-current': 'page' }, naam(x));
+      const a = versies.andere.find((v) => v.taal === x);
+      if (a) return el('a', { klasse: 'taal-knop', href: a.url, lang: x.toLowerCase(), titel: t('b.taal.open', { taal: t('f.taal.' + x) }) }, naam(x));
+      return el('button', { type: 'button', klasse: 'taal-knop uit', 'aria-disabled': 'true', titel: t('b.taal.geen', { taal: t('b.taalAdj.' + x) }) }, x);
+    });
+    knoppen.push(andereTaal()
+      ? el('button', { type: 'button', klasse: 'taal-knop', data: { b: 'naast' }, 'aria-pressed': 'false' }, t('b.naastElkaar'))
+      : el('button', { type: 'button', klasse: 'taal-knop uit naast-uit', 'aria-disabled': 'true', titel: t('b.naast.geen') }, t('b.naastElkaar')));
+    return el('div', { klasse: 'taal-groep', role: 'group', 'aria-label': t('b.taal') }, knoppen);
+  }
+
+  /** Korte melding bovenaan als de taal van de interface ontbreekt (B 147). */
+  function meldingTaal() {
+    const ontbreekt = versies.ontbreekt.find((x) => x === JE.taal);
+    if (!ontbreekt || inst.meldingGeenVertaling === false) return null;
+    return el('div', { klasse: 'lees-melding', role: 'status' },
+      el('p', null, el('b', null, t('b.geenVertaling', { taal: t('b.taalAdj.' + ontbreekt) })), ' ',
+        t('b.geenVertaling.origineel', { taal: t('b.taalIn.' + paginaTaal) })),
+      knop('meldingWeg', t('b.meldingWeg')));
+  }
+
+  /**
+   * Welke talen deze beslissing heeft, lokaal onthouden (tijdelijke opslag), zodat de resultatenlijst
+   * "Alleen FR" / "NL + FR" kan tonen voor beslissingen die de gebruiker al opende (B 147).
+   * Geen extra verzoeken naar Juportal.
+   */
+  async function onthoudTalen() {
+    if (!['NL', 'FR'].includes(paginaTaal) || !/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(meta.ecli)) return;
+    try {
+      const c = await JE.opslag.cacheLees('talen');
+      const oud = c && c.data && typeof c.data === 'object' && !Array.isArray(c.data) ? c.data : {};
+      const max = Math.max(1, Math.min(365, Number(inst.cacheDagen) || 30)) * 864e5;
+      const kaart = {};
+      for (const [k, v] of Object.entries(oud)) if (k !== meta.ecli && v && Date.now() - Number(v.tijd) < max) kaart[k] = v;
+      kaart[meta.ecli] = { talen: versies.talen.slice().sort(), tijd: Date.now() };
+      const sleutels = Object.keys(kaart);
+      for (const k of sleutels.slice(0, Math.max(0, sleutels.length - 2000))) delete kaart[k];
+      await JE.opslag.cacheSchrijf('talen', kaart);
+    } catch (e) { /* niet bewaard: geen probleem */ }
   }
 
   function tekenBlad() {
@@ -159,6 +211,7 @@
         knop('kopieer', t('b.kopieer'), { titel: t('b.kopieer.uitleg') }),
         pas.length ? el('span', { klasse: 'xs zacht' }, `${t('b.pasicrisie')}: ${pas.join('; ')}`) : null),
       el('div', { klasse: 'lees-verwant' }),
+      meldingTaal(),
       blok(t('b.meta'), el('dl', { klasse: 'meta' }, metaRijen.map(([l, w]) => [el('dt', null, l), el('dd', null, w)]))),
       fiches.length ? blok(t('b.fiches', { n: fiches.length }), fiches.map(tekenFiche)) : null,
       annotaties.length ? blok(t('b.annotaties'), annotaties.map((a) => el('p', { klasse: 'klein' }, el('b', null, `${a.label}: `), JE.bouwInhoud(a.inhoud)))) : null,
@@ -202,15 +255,19 @@
       JE.vervang(doel, el('p', { klasse: 'zacht' }, t('b.geenTekst')));
       return;
     }
-    const cass = meta.hofCode === 'CASS' && meta.type === 'ARR';
-    let n = 0;
-    JE.vervang(doel, inhoud.blokken.map((b) => {
-      if (b.soort === 'kop1') return el('h2', { id: `je-k${n++}` }, JE.bouwInhoud(b.inhoud));
-      if (b.soort === 'kop2') return el('h3', { id: `je-k${n++}` }, JE.bouwInhoud(b.inhoud));
-      const kern = cass && P.beslissing.kern.some((re) => re.test(b.tekst));
-      return el('p', kern ? { klasse: 'kern', titel: t('b.kern.uitleg') } : null, JE.bouwInhoud(b.inhoud));
-    }));
+    const teller = { n: 0 };
+    JE.vervang(doel, inhoud.blokken.map((b) => blokEl(b, teller)));
     verrijk(doel, inhoud.noten || {});
+  }
+
+  function isKop(b) { return !!b && (b.soort === 'kop1' || b.soort === 'kop2'); }
+
+  /** Eén blok (kop of alinea) als DOM. Met teller: koppen krijgen een id voor de inhoudstafel. */
+  function blokEl(b, teller) {
+    if (isKop(b)) return el(b.soort === 'kop1' ? 'h2' : 'h3', teller ? { id: `je-k${teller.n++}` } : null, JE.bouwInhoud(b.inhoud));
+    const cass = meta.hofCode === 'CASS' && meta.type === 'ARR';
+    const kern = cass && P.beslissing.kern.some((re) => re.test(String(b.tekst || '')));
+    return el('p', kern ? { klasse: 'kern', titel: t('b.kern.uitleg') } : null, JE.bouwInhoud(b.inhoud));
   }
 
   /**
@@ -352,13 +409,24 @@
   }
 
   // ------------------------------------------------------------------ inhoudstafel en sprongen (B 44, B 48)
+  /**
+   * Inhoudstafel (B 44): zweeft mee, het onderdeel dat je leest licht op, en op een smal scherm
+   * klapt ze in tot een knop "Inhoud" (met de naam van het huidige onderdeel).
+   */
+  function huidigeKoppen() {
+    return [...root.querySelectorAll('.lees-blad h2[id^="je-k"], .lees-blad h3[id^="je-k"]')];
+  }
   function tekenInhoud() {
     const nav = root.querySelector('.lees-toc');
-    const koppen = [...root.querySelectorAll('.lees-blad .lees-tekst h2, .lees-blad .lees-tekst h3')];
+    const koppen = huidigeKoppen();
     const beoordeling = koppen.find((k) => P.beslissing.sprongBeoordeling.test(k.textContent.trim()));
     const dictum = koppen.find((k) => P.beslissing.sprongDictum.test(k.textContent.trim()));
-    const marks = root.querySelectorAll('.lees-blad .lees-tekst mark.term');
+    const marks = [...root.querySelectorAll('.lees-blad mark.term')].filter((m) => !m.closest('[hidden]'));
+    const open = nav.classList.contains('open');
     JE.vervang(nav,
+      el('button', { type: 'button', klasse: 'toc-knop', data: { b: 'toc' }, 'aria-expanded': String(open), 'aria-controls': 'je-toc-inhoud' },
+        el('span', { klasse: 'toc-label' }, t('b.inhoud')), el('span', { klasse: 'toc-huidig' })),
+      el('div', { klasse: 'toc-inhoud', id: 'je-toc-inhoud' },
       el('div', { klasse: 'snel' },
         beoordeling ? el('button', { type: 'button', klasse: 'klein', data: { spring: beoordeling.id } }, t('b.naarBeoordeling')) : null,
         dictum ? el('button', { type: 'button', klasse: 'klein', data: { spring: dictum.id } }, t('b.naarDictum')) : null),
@@ -368,22 +436,47 @@
         el('button', { type: 'button', klasse: 'klein', data: { term: '1' }, 'aria-label': t('b.volgendeTerm') }, '›'))] : null,
       koppen.length ? [el('h2', null, t('b.inhoud')), el('ol', null, koppen.map((k) => el('li', { klasse: k.tagName === 'H3' ? 'n2' : '' }, el('a', { href: `#${k.id}` }, k.textContent.trim()))))] : null,
       el('h2', null, t('b.legende')),
-      el('p', { klasse: 'xs zacht' }, meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks')));
-    if ('IntersectionObserver' in window && koppen.length) {
-      const io = new IntersectionObserver((items) => {
-        for (const it of items) {
-          if (!it.isIntersecting) continue;
-          nav.querySelectorAll('a.actief').forEach((a) => a.classList.remove('actief'));
-          const a = nav.querySelector(`a[href="#${CSS.escape(it.target.id)}"]`);
-          if (a) a.classList.add('actief');
-        }
-      }, { rootMargin: '0px 0px -70% 0px' });
-      koppen.forEach((k) => io.observe(k));
-    }
+      el('p', { klasse: 'xs zacht' }, meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks'))));
+    volgLezen();
+  }
+
+  /** Het onderdeel dat je leest: de laatste kop boven ±35 % van het venster (bij scrollen, geen polling). */
+  function volgLezen() {
+    volgGepland = false;
+    const nav = root && root.querySelector('.lees-toc');
+    if (!nav) return;
+    const grens = window.innerHeight * 0.35;
+    let huidig = null;
+    for (const k of huidigeKoppen()) { if (k.getBoundingClientRect().top <= grens) huidig = k; else break; }
+    const vorige = nav.querySelector('a.actief');
+    const a = huidig ? nav.querySelector(`a[href="#${CSS.escape(huidig.id)}"]`) : null;
+    if (a === vorige) return;
+    if (vorige) { vorige.classList.remove('actief'); vorige.removeAttribute('aria-current'); }
+    const label = nav.querySelector('.toc-huidig');
+    if (label) label.textContent = a ? a.textContent : '';
+    if (!a) return;
+    a.classList.add('actief');
+    a.setAttribute('aria-current', 'location');
+    // De inhoudstafel zelf meescrollen zodat het actieve onderdeel zichtbaar blijft.
+    const doos = nav.querySelector('.toc-inhoud');
+    const houder = doos && doos.scrollHeight > doos.clientHeight ? doos : nav;
+    const boven = a.getBoundingClientRect().top - houder.getBoundingClientRect().top + houder.scrollTop;
+    if (boven < houder.scrollTop || boven > houder.scrollTop + houder.clientHeight - 40) houder.scrollTop = Math.max(0, boven - houder.clientHeight / 3);
+  }
+  function planVolgLezen() {
+    if (volgGepland) return;
+    volgGepland = true;
+    requestAnimationFrame(volgLezen);
+  }
+
+  /** Hoogte van de werkbalk (wordt soms twee regels): voor de zwevende inhoudstafel en sprongen. */
+  function zetBalkHoogte() {
+    const balk = root && root.querySelector('.lees-balk');
+    if (balk) root.style.setProperty('--balk-h', `${balk.offsetHeight}px`);
   }
 
   function springTerm(richting) {
-    const marks = [...root.querySelectorAll('.lees-blad .lees-tekst mark.term')];
+    const marks = [...root.querySelectorAll('.lees-blad mark.term')].filter((m) => !m.closest('[hidden]'));
     if (!marks.length) return;
     marks.forEach((m) => m.classList.remove('huidig'));
     s.termIndex = (s.termIndex + richting + marks.length) % marks.length;
@@ -403,10 +496,8 @@
     root.style.setProperty('--lees-regel', String(Math.max(1.2, Math.min(2.2, Number(l.regel) || 1.6))));
     root.style.setProperty('--lees-breedte', `${Math.max(40, Math.min(120, Number(l.breedte) || 72))}ch`);
     root.style.setProperty('--lees-uitlijning', l.uitlijning === 'justify' ? 'justify' : 'left');
-    const tekstEl = root.querySelector('.lees-tekst');
-    if (tekstEl) tekstEl.classList.toggle('geen-auto', !l.autoMarkeringen);
+    root.querySelectorAll('.lees-tekst').forEach((x) => x.classList.toggle('geen-auto', !l.autoMarkeringen));
   }
-  let bewaarTimer;
   function bewaarLezen() {
     clearTimeout(bewaarTimer);
     bewaarTimer = setTimeout(() => JE.opslag.bewaarInstellingen({ lezen: s.lezen }), 400);
@@ -553,39 +644,123 @@
   }
 
   // ------------------------------------------------------------------ NL en FR naast elkaar (B 51)
+  /** Andere taalversie: uit de tijdelijke opslag, anders één verzoek naar Juportal (na een klik). */
+  async function laadAndereVersie(ander) {
+    // Bewaard wordt enkel de gelezen structuur, niet de volledige HTML (review BR-08).
+    const sleutel = 'versie:' + ander.url;
+    let v = (await JE.opslag.cacheLees(sleutel).catch(() => null) || {}).data;
+    if (v && typeof v === 'object' && Array.isArray(v.blokken)) return v;
+    const r = await fetch(ander.url, { credentials: 'include' });
+    if (!r.ok) throw new Error(String(r.status));
+    // DOMParser maakt een inert document: scripts worden niet uitgevoerd.
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const t2 = JE.juportal.leesTekst(doc);
+    v = { blokken: t2 ? t2.blokken : [] };
+    await JE.opslag.cacheSchrijf(sleutel, v, 7 * 24 * 3600 * 1000).catch(() => {});
+    return v;
+  }
+
+  /**
+   * Tweetalige weergave (B 51): alinea per alinea naast elkaar (anders per kop), de overeenkomstige
+   * alinea licht op, "Samen scrollen" aan/uit, NL + FR samen kopiëren met de referentie.
+   * Automatische markeringen (kernoverwegingen, zoektermen) verschijnen in beide talen; eigen
+   * markeringen (sectie C, fase 3) zullen dat ook doen.
+   */
   async function wisselNaast(knopEl) {
     const raster = root.querySelector('.lees-raster');
-    const bestaand = raster.querySelector('.lees-blad.tweede');
-    if (bestaand) { bestaand.remove(); raster.classList.remove('naast'); knopEl.setAttribute('aria-pressed', 'false'); requestAnimationFrame(plaatsZijnoten); return; }
+    const normaal = root.querySelector('.lees-tekst-sectie');
+    const bestaand = root.querySelector('.lees-tweetalig');
+    if (bestaand) {
+      bestaand.remove();
+      normaal.hidden = false;
+      raster.classList.remove('naast');
+      knopEl.setAttribute('aria-pressed', 'false');
+      normaal.querySelectorAll('[data-kid]').forEach((h) => { h.id = h.dataset.kid; delete h.dataset.kid; });
+      tekenInhoud();
+      requestAnimationFrame(plaatsZijnoten);
+      return;
+    }
     const ander = andereTaal();
     if (!ander) return;
     knopEl.disabled = true;
-    const blad = el('article', { klasse: 'lees-blad tweede', lang: ander.taal.toLowerCase() }, el('p', { klasse: 'hof' }, ander.taal), el('p', { klasse: 'zacht' }, t('b.laden')));
-    raster.append(blad);
-    raster.classList.add('naast');
-    knopEl.setAttribute('aria-pressed', 'true');
+    const sectie = el('section', { klasse: 'lees-tweetalig', 'aria-label': t('b.tweetalig') }, el('p', { klasse: 'zacht' }, t('b.laden')));
+    normaal.after(sectie);
     try {
-      // Bewaard wordt enkel de gelezen structuur, niet de volledige HTML (review BR-08).
-      const sleutel = 'versie:' + ander.url;
-      let v = (await JE.opslag.cacheLees(sleutel).catch(() => null) || {}).data;
-      if (!v || typeof v !== 'object' || !Array.isArray(v.blokken)) {
-        const r = await fetch(ander.url, { credentials: 'include' });
-        if (!r.ok) throw new Error(String(r.status));
-        // DOMParser maakt een inert document: scripts worden niet uitgevoerd.
-        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-        const m2 = JE.juportal.leesBeslissing(doc);
-        const t2 = JE.juportal.leesTekst(doc);
-        v = { rechtscollege: m2.rechtscollege || '', titel: `${m2.soortTitel || ''} ${m2.datumTekst || ''}`.trim(), blokken: t2 ? t2.blokken : [] };
-        await JE.opslag.cacheSchrijf(sleutel, v, 7 * 24 * 3600 * 1000).catch(() => {});
-      }
-      const tekstEl = el('div', { klasse: 'lees-tekst' });
-      JE.vervang(blad, el('p', { klasse: 'hof' }, String(v.rechtscollege || '')), el('h2', { klasse: 'titel-tweede' }, String(v.titel || '')), tekstEl);
-      tekenTekst(tekstEl, v.blokken.length ? { blokken: v.blokken, noten: {} } : null);
+      const v = await laadAndereVersie(ander);
+      if (!v.blokken.length || !tekst || !tekst.blokken.length) throw new Error('geen tekst');
+      s.tweede = { taal: ander.taal, blokken: v.blokken };
+      // De koppen van de gewone tekst geven hun id door aan de tweetalige weergave (inhoudstafel).
+      normaal.querySelectorAll('h2[id^="je-k"], h3[id^="je-k"]').forEach((h) => { h.dataset.kid = h.id; h.removeAttribute('id'); });
+      normaal.hidden = true;
+      raster.classList.add('naast');
+      knopEl.setAttribute('aria-pressed', 'true');
+      tekenTweetalig(sectie);
+      tekenInhoud();
     } catch (e) {
-      JE.vervang(blad, el('p', { klasse: 'zacht' }, t('b.naastFout')));
+      JE.vervang(sectie, el('p', { klasse: 'zacht' }, t('b.naastFout')));
+      setTimeout(() => sectie.remove(), 6000);
     }
     knopEl.disabled = false;
-    requestAnimationFrame(plaatsZijnoten);
+  }
+
+  function tekenTweetalig(sectie) {
+    const eigen = { taal: paginaTaal, blokken: tekst.blokken, noten: tekst.noten || {}, eigen: true };
+    const ander = { taal: s.tweede.taal, blokken: s.tweede.blokken, noten: {}, eigen: false };
+    // Nederlands links, Frans rechts (zoals in het stijlvoorstel).
+    const [L, R] = eigen.taal === 'NL' || ander.taal !== 'NL' ? [eigen, ander] : [ander, eigen];
+    const uitlijning = JE.juportal.lijnTalenUit(L.blokken, R.blokken);
+    const teller = { n: 0 };
+    const soort = (z) => (z.taal === versies.origineel ? t('b.origineelKort') : t('b.vertalingKort'));
+    const kopCel = (z) => el('div', { klasse: 'tt-cel tt-taal', lang: z.taal.toLowerCase() },
+      el('strong', null, t('f.taal.' + z.taal)), ' ', el('span', { klasse: z.taal === versies.origineel ? 'tt-soort origineel' : 'tt-soort' }, soort(z)));
+    const cel = (z, blokken) => el('div', { klasse: 'tt-cel', lang: z.taal.toLowerCase(), data: { kant: z.eigen ? 'eigen' : 'ander' } },
+      blokken.map((b) => blokEl(b, z.eigen ? teller : null)));
+    const inhoud = s.samenScrollen
+      ? el('div', { klasse: 'tt-rijen' }, uitlijning.rijen.map((r) => el('div', { klasse: r.kop ? 'tt-rij tt-koprij' : 'tt-rij' }, cel(L, r.a), cel(R, r.b))))
+      : el('div', { klasse: 'tt-los' }, el('div', { klasse: 'tt-kolom' }, cel(L, L.blokken)), el('div', { klasse: 'tt-kolom' }, cel(R, R.blokken)));
+    JE.vervang(sectie,
+      el('div', { klasse: 'tt-balk' },
+        el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', data: { tt: 'samen' }, checked: s.samenScrollen }), ' ', el('span', null, t('b.samenScrollen'))),
+        el('button', { type: 'button', klasse: 'klein', data: { b: 'kopieerTweetalig' }, titel: t('b.kopieerTweetalig.uitleg') }, t('b.kopieerTweetalig')),
+        el('span', { klasse: 'xs zacht' }, s.samenScrollen ? t('b.uitlijning.' + uitlijning.wijze) : t('b.uitlijning.los'))),
+      el('div', { klasse: 'tt-kop', 'aria-hidden': 'true' }, kopCel(L), kopCel(R)),
+      inhoud);
+    for (const c of sectie.querySelectorAll('.tt-cel[data-kant]')) {
+      c.classList.add('lees-tekst');
+      verrijk(c, c.dataset.kant === 'eigen' ? eigen.noten : {});
+    }
+    pasLezenToe();
+  }
+
+  /** NL + FR samen kopiëren met de referentie (B 51): de geselecteerde rijen, anders alles. */
+  async function kopieerTweetalig(knopEl) {
+    const sectie = root.querySelector('.lees-tweetalig');
+    if (!sectie) return;
+    let rijen = [...sectie.querySelectorAll('.tt-rij')];
+    const sel = window.getSelection();
+    if (rijen.length && sel && !sel.isCollapsed && sel.rangeCount) {
+      const bereik = sel.getRangeAt(0);
+      const gekozen = rijen.filter((r) => bereik.intersectsNode(r));
+      if (gekozen.length) rijen = gekozen;
+    }
+    const tekstVan = (c) => (c ? c.innerText.trim() : '');
+    const paren = rijen.length ? rijen.map((r) => [tekstVan(r.children[0]), tekstVan(r.children[1])])
+      : [[...sectie.querySelectorAll('.tt-kolom')].map(tekstVan)];
+    const koppen = [...sectie.querySelectorAll('.tt-kop .tt-cel strong')].map((x) => x.textContent);
+    const ref = referentie();
+    const url = referentieUrl();
+    const plat = [paren.map((p) => p[0]).filter(Boolean).join('\n\n'), paren.map((p) => p[1]).filter(Boolean).join('\n\n'), ref].join('\n\n');
+    // HTML voor het klembord: alle tekst ontsnapt met JE.html (geen pagina-HTML).
+    const h = JE.html;
+    const alinea = (x) => String(x || '').split(/\n+/).filter(Boolean).map((r) => `<p>${h(r)}</p>`).join('');
+    const html = `<table><thead><tr>${koppen.map((k) => `<th>${h(k)}</th>`).join('')}</tr></thead><tbody>${paren.map((p) => `<tr><td valign="top">${alinea(p[0])}</td><td valign="top">${alinea(p[1])}</td></tr>`).join('')}</tbody></table><p>${url ? `<a href="${h(url)}">${h(ref)}</a>` : h(ref)}</p>`;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plat], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]);
+    } catch (e) {
+      try { await navigator.clipboard.writeText(plat); } catch (e2) { knopEl.textContent = t('m.kopieerFout'); return; }
+    }
+    knopEl.textContent = t('bewaard.gekopieerd');
+    setTimeout(() => { knopEl.textContent = t('b.kopieerTweetalig'); }, 2500);
   }
 
   // ------------------------------------------------------------------ pdf (D 63)
@@ -633,7 +808,22 @@
       // Alleen echte klikken van de gebruiker: een script van de pagina kan geen acties uitlokken (review BR-02).
       if (!e.isTrusted) return;
       const doelEl = e.target.closest('button, a');
+      // Klik in een tweetalige rij (niet op een link): die rij blijft opgelicht (ook op aanraakschermen).
+      const rij = !doelEl && e.target.closest && e.target.closest('.tt-rij');
+      if (rij && root.contains(rij)) {
+        const was = rij.classList.contains('vast');
+        root.querySelectorAll('.tt-rij.vast').forEach((x) => x.classList.remove('vast'));
+        if (!was) rij.classList.add('vast');
+      }
       if (!doelEl || !root.contains(doelEl)) return;
+      if (doelEl.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+      // Op een smal scherm: na een keuze in de inhoudstafel klapt ze weer dicht.
+      const toc = doelEl.closest('.lees-toc');
+      if (toc && toc.classList.contains('open') && doelEl.tagName === 'A') {
+        toc.classList.remove('open');
+        const k = toc.querySelector('.toc-knop');
+        if (k) k.setAttribute('aria-expanded', 'false');
+      }
       const d = doelEl.dataset;
       if (d.b === 'kleiner' || d.b === 'groter') wijzigLezen({ grootte: Math.max(14, Math.min(28, s.lezen.grootte + (d.b === 'groter' ? 1 : -1))) });
       else if (d.b === 'instellingen') openInstellingen();
@@ -642,6 +832,17 @@
       else if (d.b === 'pdfConclusie' && inst.beleid.exportToegestaan && s.conclusie) downloadPdf(s.conclusie.pdf, bestandsnaam('concl'), doelEl);
       else if (d.b === 'print') window.print();
       else if (d.b === 'naast') wisselNaast(doelEl);
+      else if (d.b === 'kopieerTweetalig') kopieerTweetalig(doelEl);
+      else if (d.b === 'toc') {
+        const nav = root.querySelector('.lees-toc');
+        const open = nav.classList.toggle('open');
+        doelEl.setAttribute('aria-expanded', String(open));
+      } else if (d.b === 'meldingWeg') {
+        const m = doelEl.closest('.lees-melding');
+        if (m) m.remove();
+        inst.meldingGeenVertaling = false;
+        JE.opslag.bewaarInstellingen({ meldingGeenVertaling: false });
+      }
       else if (d.b === 'zoeken') openZoeken({});
       else if (d.b === 'wieCiteert') openZoeken({ ecli: meta.ecli, ecliAangehaald: true });
       else if (d.b === 'origineel') { document.body.classList.remove('je-herstijld'); toonTerugknop(); window.scrollTo(0, 0); }
@@ -663,7 +864,16 @@
     root.addEventListener('mouseout', (e) => licht(e, false));
     root.addEventListener('focusin', (e) => licht(e, true));
     root.addEventListener('focusout', (e) => licht(e, false));
-    window.addEventListener('resize', () => requestAnimationFrame(plaatsZijnoten));
+    window.addEventListener('resize', () => requestAnimationFrame(() => { zetBalkHoogte(); plaatsZijnoten(); planVolgLezen(); }));
+    window.addEventListener('scroll', planVolgLezen, { passive: true });
+    zetBalkHoogte();
+    root.addEventListener('change', (e) => {
+      if (!e.isTrusted || !e.target.dataset || e.target.dataset.tt !== 'samen') return;
+      s.samenScrollen = !!e.target.checked;
+      JE.opslag.bewaarInstellingen({ samenScrollen: s.samenScrollen });
+      const sectie = root.querySelector('.lees-tweetalig');
+      if (sectie && s.tweede) { tekenTweetalig(sectie); tekenInhoud(); }
+    });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => plaatsZijnoten());
 
     // Bij kopiëren van tekst de referentie toevoegen (D 62). De HTML-versie voor het klembord
@@ -674,7 +884,7 @@
       // De HELE selectie moet binnen de leestekst of de voetnoten liggen (review BR-01).
       const bereik = sel.getRangeAt(0);
       const gemeen = bereik.commonAncestorContainer.nodeType === 1 ? bereik.commonAncestorContainer : bereik.commonAncestorContainer.parentElement;
-      if (!gemeen || !gemeen.closest('.lees-tekst, .lees-noten') || !root.contains(gemeen)) return;
+      if (!gemeen || !gemeen.closest('.lees-tekst, .lees-noten, .lees-tweetalig') || !root.contains(gemeen)) return;
       const ref = referentie();
       const url = referentieUrl();
       // Klembord-HTML opnieuw opbouwen uit een witte lijst (geen gekloonde knopen rechtstreeks).

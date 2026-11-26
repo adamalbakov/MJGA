@@ -1,4 +1,4 @@
-# IT-dossier Juportal enhanced — versie 0.3.0
+# IT-dossier Juportal enhanced — versie 0.4.0
 
 ## 1. Beschrijving (in het kort)
 
@@ -90,7 +90,7 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
 - **Wat lokaal bewaard wordt:** instellingen; bewaarde zoekopdrachten; zoekgeschiedenis (standaard
   **uit**, met een waarschuwing dat zoekopdrachten gegevens van belastingplichtigen kunnen
   bevatten); tijdelijke opslag van resultaten, keuzelijsten, conclusies en (de gelezen tekst van)
-  taalversies. Tijdelijke opslag en geschiedenis worden automatisch gewist na een instelbare termijn
+  taalversies, en in welke talen een geopende beslissing op Juportal staat (voor het label "Alleen FR" in de resultaten). Tijdelijke opslag en geschiedenis worden automatisch gewist na een instelbare termijn
   (standaard 30 dagen); items groter dan ±1,5 MB worden niet bewaard. In een incognitovenster wordt
   niets in de geschiedenis of de tijdelijke opslag bewaard. Lopende zoekopdrachten staan enkel in
   `storage.session` (gewist bij het sluiten van de browser). Knop **"Alle gegevens van de extensie

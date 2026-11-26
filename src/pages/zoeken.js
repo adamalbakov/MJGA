@@ -29,7 +29,8 @@
     thesTab: 'thesCas1',
     opdracht: null,
     res: null,
-    filter: { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set() },
+    filter: { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() },
+    talenBekend: {}, // ECLI → beschikbare talen, gekend van eerder geopende beslissingen (B 147)
     sorteren: 'juportal',
     open: new Set(),
     actief: -1, // index van het resultaat met de toetsenbordfocus
@@ -43,6 +44,7 @@
     s.inst = await JE.opslag.instellingen();
     JE.zetTaal(s.inst.taal);
     JE.pasThemaToe(s.inst.thema);
+    await laadTalenBekend();
     JE.vertaalPagina(document);
     if (JE.taal === 'FR') {
       // Voorbeelden om aan te klikken, in het Frans.
@@ -691,7 +693,7 @@
   // ================================================================ resultaten
 
   function resetFilters() {
-    s.filter = { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set() };
+    s.filter = { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() };
     s.open = new Set();
     s.actief = -1;
   }
@@ -711,6 +713,37 @@
   }
   function jaarVan(r) { return (r.datum || '').slice(0, 4) || r.jaar || '?'; }
 
+  /**
+   * Talen van een resultaat (B 147). Juportal toont per resultaat alleen de taal van de gevonden
+   * tekst; of er een vertaling bestaat, staat pas op de pagina van de beslissing ("Versie(s)").
+   * Wat de gebruiker eerder opende, onthoudt de extensie lokaal (tijdelijke opslag).
+   * → { talen: ['NL','FR'], zeker: true|false }
+   */
+  function talenVan(r) {
+    const bekend = s.talenBekend[r.ecli];
+    if (bekend && Array.isArray(bekend.talen) && bekend.talen.length) return { talen: bekend.talen, zeker: true };
+    return { talen: [r.taal || 'NL'], zeker: false };
+  }
+  function taalLabel(r) {
+    const { talen, zeker } = talenVan(r);
+    if (zeker && talen.length === 1) return el('span', { klasse: 'r-taal alleen', titel: t('r.taal.alleenUitleg') }, t('r.taal.alleen', { taal: talen[0] }));
+    if (zeker) return el('span', { klasse: 'r-taal', titel: t('r.taal.beideUitleg') }, talen.join(' + '));
+    return el('span', { klasse: 'r-taal', titel: t('r.taal.gevondenUitleg') }, talen[0]);
+  }
+  async function laadTalenBekend() {
+    try {
+      const c = await JE.opslag.cacheLees('talen');
+      const d = c && c.data;
+      if (d && typeof d === 'object' && !Array.isArray(d)) {
+        const schoon = {};
+        for (const [ecli, v] of Object.entries(d)) {
+          if (/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(ecli) && v && Array.isArray(v.talen)) schoon[ecli] = { talen: v.talen.filter((x) => x === 'NL' || x === 'FR' || x === 'DE') };
+        }
+        s.talenBekend = schoon;
+      }
+    } catch (e) { /* niets bekend */ }
+  }
+
   function zichtbareItems() {
     const verborgen = new Set(s.inst.verborgenRechtscolleges || []);
     const f = s.filter;
@@ -719,6 +752,7 @@
       (!f.type.size || f.type.has(typeNaam(r))) &&
       (!f.soort.size || f.soort.has(soortVan(r))) &&
       (!f.jaar.size || f.jaar.has(jaarVan(r))) &&
+      (!f.taal.size || talenVan(r).talen.some((x) => f.taal.has(x))) &&
       (!f.via.size || (r.via || []).some((v) => f.via.has(v))));
     const so = s.sorteren;
     if (so !== 'juportal') {
@@ -788,6 +822,8 @@
     filterKnoppen('#filtersType', t('f.type'), 'type', tel(basis, typeNaam).sort((a, b) => b[1] - a[1]));
     filterKnoppen('#filtersSoort', t('f.soort'), 'soort', tel(basis.filter(soortVan), soortVan).sort(), (k) => `${k} – ${soortNaam(k)}`);
     filterKnoppen('#filtersJaar', t('f.jaar'), 'jaar', tel(basis, jaarVan).sort((a, b) => b[0].localeCompare(a[0])));
+    const taalTelling = ['NL', 'FR', 'DE'].map((x) => [x, basis.filter((r) => talenVan(r).talen.includes(x)).length]).filter(([, n]) => n);
+    filterKnoppen('#filtersTaal', t('f.taal'), 'taal', taalTelling.length > 1 || s.filter.taal.size ? taalTelling : [], (k) => t('f.taal.' + k));
     if (meerdere) {
       const via = r.delen.map((d) => [d.id, basis.filter((x) => x.via.includes(d.id)).length]);
       filterKnoppen('#filtersVia', t('f.via'), 'via', via, (k) => t('via.' + k));
@@ -847,6 +883,7 @@
         el('span', null, datum),
         r.rolnummer ? el('span', { klasse: 'r-rol' }, r.rolnummer) : null,
         el('span', { klasse: 'r-type' }, typeNaam(r), soort ? [' · ', el('span', { titel: soortNaam(soort) }, soort)] : null),
+        taalLabel(r),
         metVia ? (r.via || []).map((v) => el('span', { klasse: 'r-via' }, t('via.' + v))) : null,
         r.beschikbaar ? null : el('span', { klasse: 'niet-beschikbaar' }, t('r.nietBeschikbaar')),
         r.raadplegingen != null ? el('span', { klasse: 'r-raadpl' }, t('r.raadpl', { n: getal(r.raadplegingen) })) : null),

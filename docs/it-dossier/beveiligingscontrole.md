@@ -1,6 +1,6 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.3.0** · Datum / date: 2026-11-26 22:00 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.4.0** · Datum / date: 2026-11-26 22:29 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
 **Resultaat: alle 31 controles geslaagd. / Tous les contrôles réussis.**
 
@@ -17,7 +17,7 @@ Versie / version: **0.3.0** · Datum / date: 2026-11-26 22:00 · Uitgevoerd met 
 | Manifest | Netwerk (connect-src) alleen eigen bestanden en Juportal | OK | 'self' https://juportal.be https://juportal.just.fgov.be |
 | Manifest | Firefox: data_collection_permissions = none | OK | none |
 | Manifest | Manifest V3 | OK |  |
-| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:603, src\content\beslissing.js:683 |
+| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:778, src\content\beslissing.js:893 |
 | Broncode | Geen eval / new Function | OK | geen treffers |
 | Broncode | Geen setTimeout/setInterval met tekst | OK | geen treffers |
 | Broncode | Geen innerHTML / outerHTML / insertAdjacentHTML / document.write | OK | geen treffers |
@@ -36,6 +36,6 @@ Versie / version: **0.3.0** · Datum / date: 2026-11-26 22:00 · Uitgevoerd met 
 | Broncode | Leesbare code (geen regels > 400 tekens, niet geminimaliseerd) | OK |  |
 | Broncode | Alleen verwachte bestandstypes in src | OK |  |
 | Bibliotheken | Externe bibliotheken | OK | geen (geen package.json, geen meegeleverde bibliotheken) — npm audit niet van toepassing |
-| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 172/172 geslaagd |
+| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 183/183 geslaagd |
 
 Opmerking: een linter met beveiligingsregels (ESLint met eslint-plugin-security / no-unsanitized) vraagt Node.js; dit script voert de belangrijkste regels zelf uit. Remarque : un linter avec règles de sécurité (ESLint) nécessite Node.js ; ce script applique lui-même les règles principales.

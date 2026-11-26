@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Juportal enhanced",
   "short_name": "Juportal enhanced",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "minimum_chrome_version": "121",
   "description": "Eigen zoekscherm en betere weergave voor Juportal, de openbare databank van Belgische rechtspraak. Geen officiële toepassing van de FOD Justitie.",
   "icons": {

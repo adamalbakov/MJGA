@@ -33,6 +33,8 @@ JE.opslag = (function () {
     citeerConclusie: true, // "concl. adv.-gen. …" toevoegen als er een gepubliceerde conclusie is
     linkTaal: 'origineel', // taal van links naar Juportal: 'origineel', 'NL' of 'FR'
     herstijlen: true, // beslissingen standaard in de leesweergave tonen
+    meldingGeenVertaling: true, // melding bovenaan als Juportal geen vertaling heeft (B 147)
+    samenScrollen: true, // tweetalige weergave: alinea's uitgelijnd en samen scrollen (B 51)
     lezen: {
       letter: 'serif', // 'serif', 'sans' of 'leesbaar'
       grootte: 18, // px

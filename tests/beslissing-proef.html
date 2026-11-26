@@ -21,6 +21,14 @@
       set: async (o) => Object.assign(opslag, JSON.parse(JSON.stringify(o))), remove: async () => {},
     };
     window.chrome = { storage: { local: api, session: api, onChanged: { addListener() {} } }, runtime: { sendMessage: async (b) => { window.__bericht = b; return { ok: true }; }, getURL: (p) => '../' + p } };
+    // &naast=<fixture>: de andere taalversie komt uit die fixture (geen verzoek naar Juportal).
+    // De knop "Naast elkaar" reageert alleen op een echte klik (isTrusted): klik zelf, of via een
+    // testprogramma met echte muisgebeurtenissen (DevTools-protocol).
+    if (q.get('naast')) {
+      const echt = window.fetch.bind(window);
+      window.fetch = (url, o) => (/^https:\/\/juportal/.test(String(url)) && /\/content\//.test(String(url)) && !/CONC/.test(String(url))
+        ? echt('fixtures/' + q.get('naast') + '.html') : echt(url, o));
+    }
     if (q.get('termen')) history.replaceState(null, '', location.pathname + location.search + '#je=' + encodeURIComponent(JSON.stringify(q.get('termen').split(','))));
 
     const html = await (await fetch('fixtures/' + (q.get('f') || 'conclusie-om-nl') + '.html')).text();

@@ -612,7 +612,105 @@ JE.juportal = (function () {
     return rijen;
   }
 
+  /**
+   * Beschikbare taalversies van een beslissing, afgeleid uit de rij "Versie(s)" (B 147).
+   * paginaTaal = taal van de geopende pagina. Geen rij of geen link = enkel deze taal.
+   * → { talen, origineel, isVertaling, andere: [{ taal, url, origineel }], ontbreekt: ['NL'|'FR'] }
+   */
+  function taalversies(meta, paginaTaal) {
+    const pb = P().beslissing;
+    const andere = [];
+    for (const l of (meta && meta.versiesLinks) || []) {
+      const url = veiligeUrl(l.url);
+      const m = /^https:\/\/juportal(?:\.just\.fgov)?\.be\/content\/ECLI:[A-Z0-9:.]+\/(NL|FR|DE)$/.exec(url);
+      if (!m || m[1] === paginaTaal || andere.some((a) => a.taal === m[1])) continue;
+      andere.push({ taal: m[1], url, origineel: pb.versieOrigineel.test(JE.schoon(l.tekst)) });
+    }
+    const talen = [paginaTaal, ...andere.map((a) => a.taal)];
+    const orig = andere.find((a) => a.origineel);
+    const origineel = orig ? orig.taal : paginaTaal;
+    const ontbreekt = paginaTaal === 'DE' ? [] : ['NL', 'FR'].filter((x) => !talen.includes(x));
+    return { talen, origineel, isVertaling: origineel !== paginaTaal, andere, ontbreekt };
+  }
+
+  /**
+   * Twee taalversies uitlijnen voor de tweetalige weergave (B 51).
+   * 1. De onderdelen (stukken tussen twee koppen) worden paarsgewijs gekoppeld, met de kleinste
+   *    "kost" (dynamisch programmeren): een onderdeel dat maar aan één kant bestaat (bv. NL
+   *    "Beoordeling" + "Middel" tegenover FR "Sur le moyen"), schuift mee in het vorige paar.
+   * 2. Binnen een gekoppeld paar met evenveel alinea's: alinea per alinea; anders het hele
+   *    onderdeel samen ("per kop").
+   * 3. Lukt niets (bv. geen enkele kop aan één kant): de volledige teksten naast elkaar.
+   * → { rijen: [{ a: [blok], b: [blok], kop: bool }], wijze: 'alinea' | 'gemengd' | 'geheel' }
+   */
+  function lijnTalenUit(A, B) {
+    A = A || []; B = B || [];
+    const isKop = (x) => x && (x.soort === 'kop1' || x.soort === 'kop2');
+    const delen = (lijst) => {
+      const uit = [{ kop: null, p: [] }];
+      for (const x of lijst) { if (isKop(x)) uit.push({ kop: x, p: [] }); else uit[uit.length - 1].p.push(x); }
+      return uit;
+    };
+    const da = delen(A);
+    const db = delen(B);
+    if (da.length === 1 || db.length === 1) {
+      if (A.length === B.length) return { rijen: A.map((x, i) => ({ a: [x], b: [B[i]], kop: isKop(x) && isKop(B[i]) })), wijze: 'alinea' };
+      return { rijen: [{ a: A, b: B, kop: false }], wijze: 'geheel' };
+    }
+    // Dynamisch programmeren over de onderdelen.
+    const m = da.length; const n = db.length;
+    // Nummering van een kop ("I.", "II.", "A.", "1.") is in beide talen dezelfde: sterk signaal.
+    const nummer = (d) => (d.kop ? ((/^\s*([IVXLC]+|[A-Z]|\d+)\s*[.)]/.exec(String(d.kop.tekst || '')) || [])[1] || '') : '');
+    const kost = (d, e) => {
+      const na = nummer(d); const nb = nummer(e);
+      return (d.p.length === e.p.length ? 0 : 1) + ((d.kop && d.kop.soort) === (e.kop && e.kop.soort) ? 0 : 1) + (na && nb && na !== nb ? 3 : (!na !== !nb ? 1 : 0));
+    };
+    const OVERSLAAN = 2;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(Infinity));
+    const stap = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(''));
+    dp[0][0] = 0;
+    for (let i = 0; i <= m; i++) {
+      for (let j = 0; j <= n; j++) {
+        if (i && j && dp[i - 1][j - 1] + kost(da[i - 1], db[j - 1]) < dp[i][j]) { dp[i][j] = dp[i - 1][j - 1] + kost(da[i - 1], db[j - 1]); stap[i][j] = 'paar'; }
+        if (i > 1 && dp[i - 1][j] + OVERSLAAN < dp[i][j]) { dp[i][j] = dp[i - 1][j] + OVERSLAAN; stap[i][j] = 'a'; }
+        if (j > 1 && dp[i][j - 1] + OVERSLAAN < dp[i][j]) { dp[i][j] = dp[i][j - 1] + OVERSLAAN; stap[i][j] = 'b'; }
+      }
+    }
+    // Terugspoelen: groepen van onderdelen [{ a: [deel], b: [deel] }].
+    const groepen = [];
+    let i = m; let j = n; let huidig = { a: [], b: [] };
+    while (i > 0 || j > 0) {
+      const s = stap[i][j];
+      if (s === 'paar') { huidig.a.unshift(da[--i]); huidig.b.unshift(db[--j]); groepen.unshift(huidig); huidig = { a: [], b: [] }; }
+      else if (s === 'a') huidig.a.unshift(da[--i]);
+      else if (s === 'b') huidig.b.unshift(db[--j]);
+      else break;
+    }
+    // Wat overschoot (komt niet voor, maar voor de zekerheid) bij het eerste paar voegen.
+    if ((huidig.a.length || huidig.b.length) && groepen.length) { groepen[0].a.unshift(...huidig.a); groepen[0].b.unshift(...huidig.b); }
+    const rijen = [];
+    let gemengd = false;
+    const blokken = (delenLijst) => delenLijst.flatMap((d) => (d.kop ? [d.kop, ...d.p] : d.p));
+    for (const g of groepen) {
+      if (g.a.length === 1 && g.b.length === 1) {
+        const d = g.a[0]; const e = g.b[0];
+        if (d.kop || e.kop) rijen.push({ a: d.kop ? [d.kop] : [], b: e.kop ? [e.kop] : [], kop: true });
+        if (d.p.length === e.p.length) d.p.forEach((x, k) => rijen.push({ a: [x], b: [e.p[k]], kop: false }));
+        else if (d.p.length || e.p.length) { rijen.push({ a: d.p, b: e.p, kop: false }); gemengd = true; }
+      } else {
+        // Eerste kop van elke kant op één rij, de rest van het onderdeel samen.
+        const ka = g.a[0].kop; const kb = g.b[0].kop;
+        if (ka || kb) rijen.push({ a: ka ? [ka] : [], b: kb ? [kb] : [], kop: true });
+        const ra = blokken(g.a).slice(ka ? 1 : 0); const rb = blokken(g.b).slice(kb ? 1 : 0);
+        if (ra.length || rb.length) rijen.push({ a: ra, b: rb, kop: false });
+        gemengd = true;
+      }
+    }
+    return { rijen, wijze: gemengd ? 'gemengd' : 'alinea' };
+  }
+
   return {
+    taalversies, lijnTalenUit,
     domeinen, basisUrl, paden, velden, sel,
     isJuportal, formulierUrl, beslissingUrl, pdfUrl, absoluut, veiligeUrl,
     zoekFormulier, leesKeuzelijsten, vulFormulier, wisGeolocatie, zoekKnop, heeftCaptcha, leesFormulierMelding,

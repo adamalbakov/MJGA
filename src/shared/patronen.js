@@ -120,6 +120,11 @@ JE.patronen = (function () {
       },
       /** Legende met soort en datum: "Vonnis/arrest van 09 januari 2023". */
       titel: /^(Vonnis\/arrest van|Conclusie van het Openbaar Ministerie van|Jugement\/arrêt du|Conclusions? du Ministère public du)\s+(.+)$/i,
+      /**
+       * Rij "Versie(s)": een link "Origineel FR" (deze pagina is een vertaling) of "Traduction NL"
+       * (er bestaat een vertaling). Vastgesteld op de fixtures (26-11-2026).
+       */
+      versieOrigineel: /^(Origineel|Original|Originale?)\b/i,
       tekstLegende: /^(Tekst van de beslissing|Tekst van de conclusie|Texte de la décision|Texte des conclusions)/i,
       citeert: /^(citeert|cite)\s*:?$/i,
       geciteerdDoor: /^(geciteerd door|cité par)\s*:?$/i,

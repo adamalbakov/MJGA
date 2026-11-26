@@ -1,4 +1,4 @@
-# Dossier informatique Juportal enhanced — version 0.3.0
+# Dossier informatique Juportal enhanced — version 0.4.0
 
 ## 1. Description (en bref)
 
@@ -77,7 +77,7 @@ uniquement vers juportal.be / juportal.just.fgov.be :
 - **Ce qui est conservé localement :** paramètres ; recherches enregistrées ; historique (désactivé
   par défaut, avec un avertissement que les recherches peuvent contenir des données de
   contribuables) ; mémoire temporaire des résultats, listes, conclusions et (du texte lu des)
-  versions linguistiques. La mémoire temporaire et l'historique sont effacés automatiquement après
+  versions linguistiques, et dans quelles langues une décision ouverte existe sur Juportal (pour l'étiquette « Uniquement FR » dans les résultats). La mémoire temporaire et l'historique sont effacés automatiquement après
   un délai réglable (30 jours par défaut) ; les éléments de plus de ±1,5 Mo ne sont pas conservés.
   Dans une fenêtre de navigation privée, rien n'est conservé dans l'historique ni dans la mémoire
   temporaire. Les recherches en cours sont uniquement dans `storage.session` (effacé à la fermeture

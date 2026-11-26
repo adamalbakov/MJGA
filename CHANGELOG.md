@@ -4,6 +4,20 @@ Alle wijzigingen per versie. Versienummers volgen `MAJOR.MINOR.PATCH`; het numme
 `manifest.json`. Updates worden alleen verspreid via de webwinkel of de IT-dienst (geen
 automatische updates buiten die kanalen om).
 
+## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
+
+### Nieuw
+- **NL en FR naast elkaar** (B 51): alinea per alinea uitgelijnd (anders per kop), de
+  overeenkomstige alinea licht op (muisaanwijzer of klik), "Samen scrollen" aan/uit, knop
+  "Kopieer NL + FR met referentie" (als tabel met twee kolommen). Automatische markeringen in
+  beide talen.
+- **Geen vertaling beschikbaar** (B 147): taalknoppen NL / FR / Naast elkaar op basis van
+  "Versie(s)" op Juportal; ontbrekende taal grijs met uitleg; korte melding bovenaan (uit te
+  zetten); geen machinevertaling. In de resultaten: taallabel ("Alleen FR" / "NL + FR" voor
+  beslissingen die je al opende, anders de taal van de gevonden tekst) en een taalfilter.
+- **Inhoudstafel** (B 44): scrollt mee, het onderdeel dat je leest licht op, op een smal scherm
+  een knop "Inhoud" met het huidige onderdeel.
+
 ## 0.3.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Nieuw

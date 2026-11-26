@@ -66,6 +66,7 @@
     voorbeeld();
 
     $('#herstijlen').checked = inst.herstijlen !== false;
+    $('#meldingGeenVertaling').checked = inst.meldingGeenVertaling !== false;
     $('#citeerConclusie').checked = inst.citeerConclusie !== false;
     $('#linkTaal').value = inst.linkTaal || 'origineel';
     $('#aiOpdrachten').value = (inst.aiOpdrachten || []).join('\n');
@@ -89,6 +90,7 @@
     $('#knopLezenBewaar').addEventListener('click', async () => {
       await JE.opslag.bewaarInstellingen({
         herstijlen: $('#herstijlen').checked,
+        meldingGeenVertaling: $('#meldingGeenVertaling').checked,
         citeerConclusie: $('#citeerConclusie').checked,
         linkTaal: $('#linkTaal').value,
         aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),

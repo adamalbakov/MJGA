@@ -313,6 +313,8 @@ ol.resultaten { list-style: none; margin: 0; padding: 0; }
 .r-kop h3 { font-size: var(--t-m); }
 .r-rol { font-family: var(--letter-mono); font-size: var(--t-s); }
 .r-type { font-size: var(--t-xs); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
+.r-taal { font-size: var(--t-xs); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
+.r-taal.alleen { color: var(--let-op); border-color: currentColor; font-weight: 600; }
 .r-raadpl { font-size: var(--t-xs); color: var(--zacht); margin-left: auto; }
 .r-fiche { margin: var(--r1) 0 var(--r2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .r-geenfiche { margin: var(--r1) 0 var(--r2); color: var(--zacht); font-style: italic; font-size: var(--t-s); }
@@ -356,13 +358,13 @@ table.raster td input { width: 100%; }
 /* ============================================================ 5d. leesweergave van een beslissing (op Juportal) */
 /* Leesthema's en -instellingen als variabelen op #je-lees (data-lees-thema, style-variabelen). */
 &.lees {
-  --lees-bg: #ffffff; --lees-tekst: #1d2330; --lees-zacht: #545d6e; --lees-lijn: #e3e6ec; --lees-kern: #fff6d6; --lees-kern-rand: #c99a00;
+  --lees-bg: #ffffff; --lees-tekst: #1d2330; --lees-zacht: #545d6e; --lees-lijn: #e3e6ec; --lees-kern: #fff6d6; --lees-kern-rand: #c99a00; --lees-licht: #e8eef8;
   --lees-letter: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --lees-grootte: 18px; --lees-regel: 1.6; --lees-breedte: 72ch; --lees-uitlijning: left;
   position: relative; min-height: 100vh; background: var(--vlak);
 }
-&.lees[data-lees-thema="sepia"] { --lees-bg: #f7f0e1; --lees-tekst: #3b3226; --lees-zacht: #6a5d4b; --lees-lijn: #e2d6bf; --lees-kern: #efe1b8; --lees-kern-rand: #a07a1f; }
-&.lees[data-lees-thema="donker"] { --lees-bg: #15181e; --lees-tekst: #e6e8ee; --lees-zacht: #a8b0bf; --lees-lijn: #2d333f; --lees-kern: #3a3420; --lees-kern-rand: #d8b24a; }
+&.lees[data-lees-thema="sepia"] { --lees-bg: #f7f0e1; --lees-tekst: #3b3226; --lees-zacht: #6a5d4b; --lees-lijn: #e2d6bf; --lees-kern: #efe1b8; --lees-kern-rand: #a07a1f; --lees-licht: #eadcc0; }
+&.lees[data-lees-thema="donker"] { --lees-bg: #15181e; --lees-tekst: #e6e8ee; --lees-zacht: #a8b0bf; --lees-lijn: #2d333f; --lees-kern: #3a3420; --lees-kern-rand: #d8b24a; --lees-licht: #243048; }
 &.lees[data-lees-letter="sans"] { --lees-letter: var(--letter); }
 &.lees[data-lees-letter="leesbaar"] { --lees-letter: Verdana, Tahoma, "Segoe UI", sans-serif; }
 
@@ -373,9 +375,50 @@ table.raster td input { width: 100%; }
 .lees-balk .merk { font-weight: 700; margin-right: auto; }
 .lees-balk .merk span { color: var(--zacht); font-weight: 400; }
 .lees-raster { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--r5); padding: var(--r4) var(--r5) var(--r6); max-width: 1500px; margin: 0 auto; }
-.lees-raster.naast { grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1fr); }
-@media (max-width: 1000px) { .lees-raster, .lees-raster.naast { grid-template-columns: minmax(0, 1fr); padding: var(--r3); } .lees-toc { position: static !important; max-height: none !important; } }
-.lees-toc { position: sticky; top: 4rem; align-self: start; max-height: calc(100vh - 5rem); overflow: auto; font-size: var(--t-s); }
+.lees-raster.naast { grid-template-columns: 13rem minmax(0, 1fr); gap: var(--r4); max-width: 1800px; }
+.lees-toc { position: sticky; top: calc(var(--balk-h, 3.2rem) + var(--r3)); align-self: start; max-height: calc(100vh - var(--balk-h, 3.2rem) - 2rem); overflow: auto; font-size: var(--t-s); }
+.lees-toc .toc-knop { display: none; }
+.lees-toc li a.actief { font-weight: 600; background: var(--accent-licht); border-radius: 0 var(--radius) var(--radius) 0; }
+.lees-blad :is(h2, h3)[id] { scroll-margin-top: calc(var(--balk-h, 3.2rem) + 1rem); }
+/* Smal scherm: de inhoudstafel wordt een knop "Inhoud" die zwevend bovenaan blijft (B 44). */
+@media (max-width: 1000px) {
+  .lees-raster, .lees-raster.naast { grid-template-columns: minmax(0, 1fr); padding: var(--r3); }
+  .lees-toc { top: var(--balk-h, 3.2rem); z-index: 15; max-height: none; overflow: visible; background: var(--vlak); padding: var(--r1) 0; }
+  .lees-toc .toc-knop { display: flex; gap: var(--r2); align-items: baseline; width: 100%; text-align: left; min-height: 2.75rem; }
+  .lees-toc .toc-label { font-weight: 600; }
+  .lees-toc .toc-huidig { color: var(--zacht); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .lees-toc .toc-inhoud { display: none; }
+  .lees-toc.open .toc-inhoud { display: block; position: absolute; left: 0; right: 0; top: 100%; max-height: 70vh; overflow: auto; background: var(--wit); border: 1px solid var(--lijn); border-radius: var(--radius); box-shadow: var(--schaduw); padding: var(--r2) var(--r3); }
+}
+
+/* Taalknoppen en melding "geen vertaling" (B 147). */
+.taal-groep { display: inline-flex; border: 1px solid var(--lijn); border-radius: var(--radius); overflow: hidden; }
+.taal-groep .taal-knop, .taal-groep a.taal-knop:is(:link, :visited) { border: 0; border-radius: 0; padding: 0.3em 0.7em; font-size: var(--t-s); background: var(--wit); color: var(--tekst); text-decoration: none; min-height: 2.2rem; display: inline-flex; align-items: center; }
+.taal-groep > * + * { border-left: 1px solid var(--lijn) !important; }
+.taal-groep .taal-knop.huidig, .taal-groep .taal-knop[aria-pressed="true"] { background: var(--accent); color: var(--knop-tekst); font-weight: 600; }
+.taal-groep .taal-knop.uit { background: var(--vlak); color: var(--zacht); text-decoration: line-through; cursor: not-allowed; }
+.taal-groep .taal-knop.naast-uit { text-decoration: none; }
+.lees-melding { display: flex; flex-wrap: wrap; gap: var(--r2) var(--r3); align-items: center; justify-content: space-between; padding: var(--r2) var(--r3); margin: 0 0 var(--r3); border: 1px solid var(--let-op); border-radius: var(--radius); background: var(--let-op-licht); color: var(--tekst); font-size: var(--t-s); }
+.lees-melding p { margin: 0; }
+
+/* Tweetalige weergave (B 51). */
+.lees-tweetalig { margin-top: var(--r3); border-top: 1px solid var(--lees-lijn); }
+.tt-balk { display: flex; flex-wrap: wrap; gap: var(--r2) var(--r3); align-items: center; padding: var(--r2) 0; }
+.tt-kop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); position: sticky; top: var(--balk-h, 3.2rem); z-index: 5; background: var(--lees-bg); border-bottom: 1px solid var(--lees-lijn); }
+.tt-kop .tt-cel { padding: var(--r2) var(--r3); font-size: var(--t-s); }
+.tt-soort { font-size: var(--t-xs); color: var(--lees-zacht); border: 1px solid var(--lees-lijn); border-radius: 3px; padding: 0 0.4em; margin-left: 0.3em; }
+.tt-soort.origineel { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.tt-rij { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tt-cel { min-width: 0; padding: 0.35em var(--r3); }
+.tt-cel + .tt-cel, .tt-kolom + .tt-kolom { border-left: 1px solid var(--lees-lijn); }
+.tt-cel.lees-tekst { max-width: none; }
+.tt-cel.lees-tekst p:last-child { margin-bottom: 0; }
+.tt-rij.tt-koprij .tt-cel :is(h2, h3) { margin-top: 1em; }
+.tt-rij:is(:hover, :focus-within, .vast) .tt-cel { background: var(--lees-licht); }
+.tt-rij.vast .tt-cel:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.tt-los { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tt-kolom { max-height: calc(100vh - var(--balk-h, 3.2rem) - 6rem); overflow: auto; }
+@media (max-width: 700px) { .tt-rij, .tt-kop, .tt-los { grid-template-columns: minmax(0, 1fr); } .tt-cel + .tt-cel, .tt-kolom + .tt-kolom { border-left: 0; border-top: 1px dashed var(--lees-lijn); } }
 .lees-toc h2 { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--zacht); margin: var(--r3) 0 var(--r1); }
 .lees-toc ol { list-style: none; margin: 0; padding: 0; }
 .lees-toc li a, .lees-toc li a:is(:link, :visited) { display: block; padding: 0.15rem var(--r2); border-left: 2px solid transparent; text-decoration: none; color: var(--tekst); }

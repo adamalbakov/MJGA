@@ -197,6 +197,30 @@
     const tFr = JE.juportal.leesTekst(await pagina('beslissing-cassatie-fr.html'));
     gelijk('cassatie FR: koppen', koppen(tFr), [
       'kop1:I. La procédure devant la Cour', 'kop1:II. Le moyen de cassation', 'kop1:III. La décision de la Cour', 'kop2:Sur le moyen :', 'kop1:Par ces motifs,']);
+    // ------------------------------------------------------------ B 51 / B 147: taalversies en uitlijning
+    const tVert = JE.juportal.leesTekst(await pagina('beslissing-cassatie-nl-vertaling.html'));
+    const tv = (bestand, taal) => pagina(bestand).then((d) => JE.juportal.taalversies(JE.juportal.leesBeslissing(d), taal));
+    const vFr = await tv('beslissing-cassatie-fr.html', 'FR');
+    gelijk('taalversies: FR-origineel met NL-vertaling', [vFr.talen, vFr.origineel, vFr.isVertaling, vFr.ontbreekt], [['FR', 'NL'], 'FR', false, []]);
+    const vVert = await tv('beslissing-cassatie-nl-vertaling.html', 'NL');
+    gelijk('taalversies: NL-vertaling van FR-origineel', [vVert.talen, vVert.origineel, vVert.isVertaling, vVert.andere[0] && vVert.andere[0].url], [['NL', 'FR'], 'FR', true, 'https://juportal.be/content/ECLI:BE:CASS:2020:ARR.20200605.1F.3/FR']);
+    const vNl = await tv('beslissing-cassatie-nl.html', 'NL');
+    gelijk('taalversies: "Vertaling … nog niet beschikbaar" = alleen NL', [vNl.talen, vNl.ontbreekt], [['NL'], ['FR']]);
+    const vFeit = await tv('beslissing-feitenrechter.html', 'NL');
+    gelijk('taalversies: geen rij Versie(s) = alleen NL', [vFeit.talen, vFeit.ontbreekt], [['NL'], ['FR']]);
+    gelijk('taalversies: javascript:-link genegeerd', JE.juportal.taalversies({ versiesLinks: [{ tekst: 'Origineel FR', url: 'javascript:alert(1)' }] }, 'NL').talen, ['NL']);
+    const uit = JE.juportal.lijnTalenUit(tVert.blokken, tFr.blokken);
+    waar('uitlijning NL-vertaling ↔ FR: per alinea of per kop', uit.wijze === 'alinea' || uit.wijze === 'gemengd', uit.wijze + ' NL=' + JSON.stringify(koppen(tVert)) + ' FR=' + JSON.stringify(koppen(tFr)) + ` n=${tVert.blokken.length}/${tFr.blokken.length}`);
+    waar('uitlijning: koppen staan op dezelfde rij', uit.rijen.filter((r) => r.kop).every((r) => r.a.length === 1 && r.b.length === 1), JSON.stringify(uit.rijen.filter((r) => r.kop).map((r) => [r.a.map((x) => x.tekst), r.b.map((x) => x.tekst)])));
+    const telBlokken = (z) => uit.rijen.reduce((n, r) => n + r[z].length, 0);
+    gelijk('uitlijning: geen blok verloren', [telBlokken('a'), telBlokken('b')], [tVert.blokken.length, tFr.blokken.length]);
+    const k = (x) => ({ soort: 'kop1', tekst: x, inhoud: [] });
+    const p = (x) => ({ soort: 'p', tekst: x, inhoud: [] });
+    gelijk('uitlijning: ongelijk aantal alinea\'s → per kop', JE.juportal.lijnTalenUit([k('I'), p('a'), p('b')], [k('I'), p('x')]).rijen.map((r) => [r.a.length, r.b.length]), [[1, 1], [2, 1]]);
+    gelijk('uitlijning: andere opbouw → geheel', JE.juportal.lijnTalenUit([k('I'), p('a')], [p('x'), p('y'), p('z')]).wijze, 'geheel');
+    const extra = JE.juportal.lijnTalenUit([k('I. Rechtspleging'), p('a'), k('II. Middel'), p('b'), k('Beoordeling'), p('c'), k('III. Beslissing'), p('d')], [k('I. La procédure'), p('x'), k('II. Le moyen'), p('y'), p('y2'), k('III. La décision'), p('z')]);
+    gelijk('uitlijning: extra kop aan één kant schuift mee, volgende kop weer op één rij', extra.rijen.filter((r) => r.kop).map((r) => [r.a[0] && r.a[0].tekst, r.b[0] && r.b[0].tekst]), [['I. Rechtspleging', 'I. La procédure'], ['II. Middel', 'II. Le moyen'], ['III. Beslissing', 'III. La décision']]);
+
     const tFeit = JE.juportal.leesTekst(await pagina('beslissing-feitenrechter.html'));
     const kFeit = koppen(tFeit);
     waar('feitenrechter: "I. Voorgaanden" en "II.Beoordeling" als hoofdstuk', kFeit.includes('kop1:I. Voorgaanden') && kFeit.includes('kop1:II.Beoordeling'), JSON.stringify(kFeit));
