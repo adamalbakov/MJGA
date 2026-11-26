@@ -55,6 +55,7 @@
       storage: { local: opslagApi, session: opslagApi, onChanged: { addListener: () => {} } },
       permissions: { contains: async () => true, request: async () => true },
       runtime: {
+        id: 'proef-extensie',
         getURL: (p) => '../' + p,
         onMessage: { addListener: (f) => luisteraars.push(f) },
         sendMessage: async (b) => {
@@ -63,12 +64,12 @@
             const n = (window.__zoekNr = (window.__zoekNr || 0) + 1);
             const id = 'proef' + n;
             setTimeout(async () => {
-              luisteraars.forEach((f) => f({ type: 'je:voortgang', stap: 'verstuurd', doel: 'zoekscherm', opdrachtId: id }));
+              luisteraars.forEach((f) => f({ type: 'je:voortgang', stap: 'verstuurd', doel: 'zoekscherm', opdrachtId: id }, { id: 'proef-extensie' }));
               const html = await (await fetch('fixtures/resultaten.html')).text();
               const data = JE.juportal.leesResultaten(new DOMParser().parseFromString(html, 'text/html'));
               if (n === 2) { data.resultaten = data.resultaten.slice(2); data.totaal = 30; data.heeftVolgende = true; } // tweede deel: deels overlappend
               else if (q.get('artikel')) { data.resultaten = data.resultaten.slice(0, 3); data.totaal = 3; data.heeftVolgende = false; }
-              setTimeout(() => luisteraars.forEach((f) => f({ type: 'je:resultaten', data, duur: 18000, doel: 'zoekscherm', opdrachtId: id })), 300);
+              setTimeout(() => luisteraars.forEach((f) => f({ type: 'je:resultaten', data, duur: 18000, doel: 'zoekscherm', opdrachtId: id }, { id: 'proef-extensie' })), 300);
             }, 200);
             return { opdrachtId: id };
           }

@@ -3,7 +3,7 @@
  *
  * Twee soorten sleutels:
  *  - teksten die JavaScript toont (JE.t('sleutel')): staan in NL én FR hieronder;
- *  - teksten in de HTML (attribuut data-t, data-t-html, data-t-title, data-t-placeholder,
+ *  - teksten in de HTML (attribuut data-t, data-t-title, data-t-placeholder,
  *    data-t-aria): de Nederlandse tekst staat in de HTML zelf, de Franse hier in FR.
  * Ontbreekt een vertaling, dan wordt de Nederlandse tekst getoond.
  * Juridische inhoud (citeerwijze, afkortingen) staat NIET hier.
@@ -86,10 +86,10 @@ JE.teksten = {
     'lab.ongedaan': 'Ongedaan maken', 'lab.terug': 'Toch aanpassen',
     // wetsartikel
     'wet.nietHerkend': 'Niet herkend. Schrijf bv. "art. 1539 Ger.W." of vul de velden zelf in.',
-    'wet.herkend': 'Artikel <strong>{art}</strong> van <strong>{wet}</strong>.',
-    'wet.nietInLijst': 'Artikel <strong>{art}</strong>. Wetboek herkend ({wet}), maar de lijst van Juportal is nog niet geladen of bevat het niet.',
-    'wet.afkOnbekend': 'Artikel <strong>{art}</strong>. Afkorting "{afk}" niet herkend: kies het wetboek bij "Velden zelf invullen".',
-    'wet.geenWetboek': 'Artikel <strong>{art}</strong>. Geef ook het wetboek op (bv. Ger.W., WIB 92, W.BTW).',
+    'wet.herkend': 'Artikel {art} van {wet}.',
+    'wet.nietInLijst': 'Artikel {art}. Wetboek herkend ({wet}), maar de lijst van Juportal is nog niet geladen of bevat het niet.',
+    'wet.afkOnbekend': 'Artikel {art}. Afkorting "{afk}" niet herkend: kies het wetboek bij "Velden zelf invullen".',
+    'wet.geenWetboek': 'Artikel {art}. Geef ook het wetboek op (bv. Ger.W., WIB 92, W.BTW).',
     'wet.ookTekst': 'ook in de tekst zoeken',
     // samenvattingen naast de onderdelen
     'sv.exact': 'precies', 'sv.zin': 'gewone zin', 'sv.en': 'alle woorden', 'sv.of': 'één woord',
@@ -195,10 +195,10 @@ JE.teksten = {
     'lab.rol': 'numéro de rôle → {r}', 'lab.rol.uitleg': 'Ainsi Juportal trouve le numéro de rôle avec et sans points.',
     'lab.ongedaan': 'Annuler', 'lab.terug': 'Adapter quand même',
     'wet.nietHerkend': 'Non reconnu. Écrivez p. ex. « art. 1539 C.jud. » ou remplissez les champs vous-même.',
-    'wet.herkend': 'Article <strong>{art}</strong> de <strong>{wet}</strong>.',
-    'wet.nietInLijst': 'Article <strong>{art}</strong>. Code reconnu ({wet}), mais la liste de Juportal n\'est pas encore chargée ou ne le contient pas.',
-    'wet.afkOnbekend': 'Article <strong>{art}</strong>. Abréviation « {afk} » non reconnue : choisissez le code sous « Remplir les champs ».',
-    'wet.geenWetboek': 'Article <strong>{art}</strong>. Indiquez aussi le code (p. ex. C.jud., CIR 92, C.TVA).',
+    'wet.herkend': 'Article {art} de {wet}.',
+    'wet.nietInLijst': 'Article {art}. Code reconnu ({wet}), mais la liste de Juportal n\'est pas encore chargée ou ne le contient pas.',
+    'wet.afkOnbekend': 'Article {art}. Abréviation « {afk} » non reconnue : choisissez le code sous « Remplir les champs ».',
+    'wet.geenWetboek': 'Article {art}. Indiquez aussi le code (p. ex. C.jud., CIR 92, C.TVA).',
     'wet.ookTekst': 'chercher aussi dans le texte',
     'sv.exact': 'exact', 'sv.zin': 'phrase', 'sv.en': 'tous les mots', 'sv.of': 'un mot',
     'sv.rol': 'numéro de rôle', 'sv.wie': 'qui cite', 'sv.invoer': 'publication',
@@ -264,7 +264,7 @@ JE.teksten = {
     'ecli.uitleg': 'Identifiant européen d\'une décision, p. ex. ECLI:BE:CASS:2020:ARR.20200605.1F.3', 'ecli.plaatshouder': 'p. ex. CASS:2020:ARR.20200605',
     'verstuurd.als': 'Envoyé comme', 'ecli.wie': 'Qui cite cette décision ? (chercher aussi dans les références d\'autres décisions)',
     'rol.label': 'Numéro de rôle (écrivez-le comme vous voulez)', 'rol.plaatshouder': 'p. ex. C.19.0550.F ou 2010/AR/443',
-    'rol.uitleg': '<code>%</code> = n\'importe quels caractères, <code>_</code> = un caractère.',
+    'rol.uitleg': '% = n\'importe quels caractères, _ = un caractère.',
     'sec.datum': 'Date', 'datum.beslissing': 'Date de la décision (pour un jour : deux fois la même date)', 'datum.van': 'du', 'datum.tot': 'au',
     'datum.invoer': 'Date de publication sur Juportal',
     'sec.wet': 'Article de loi', 'wet.label': 'Écrivez l\'article comme vous le citeriez', 'wet.plaatshouder': 'p. ex. art. 49 CIR 92',
@@ -333,7 +333,7 @@ Object.assign(JE.teksten.NL, {
   'lab.vangnetGeen.uitleg': 'Voor dit wetboek zijn nog geen woorden gekend om het artikel in de tekst te zoeken.',
   'wet.oudNieuw': 'Je koos {heeft}. Ook {mist} meenemen? Het overeenstemmende artikelnummer kan verschillen; een officiële omzettingstabel is nog niet opgenomen.',
   'wet.oudNieuwKnop': 'Ook {mist}',
-  'wet.afkOnbekend': 'Artikel <strong>{art}</strong>. Afkorting "{afk}" niet herkend: kies het wetboek in de lijst hieronder.',
+  'wet.afkOnbekend': 'Artikel {art}. Afkorting "{afk}" niet herkend: kies het wetboek in de lijst hieronder.',
   'm.artikelVerplaatst': '"{g}" werd herkend als wetsartikel en naar de artikelvelden verplaatst.',
   'st.openenTekst': 'Tweede zoekopdracht: het artikel in de tekst zoeken…',
   'st.wachtenTekst': 'Tweede zoekopdracht verstuurd (artikel in de tekst). Wachten op Juportal…',
@@ -356,7 +356,7 @@ Object.assign(JE.teksten.FR, {
   'lab.vangnetGeen.uitleg': 'Pour ce code, aucun mot n\'est encore connu pour chercher l\'article dans le texte.',
   'wet.oudNieuw': 'Vous avez choisi {heeft}. Inclure aussi {mist} ? Le numéro d\'article correspondant peut différer ; aucune table de concordance officielle n\'est encore reprise.',
   'wet.oudNieuwKnop': 'Aussi {mist}',
-  'wet.afkOnbekend': 'Article <strong>{art}</strong>. Abréviation « {afk} » non reconnue : choisissez le code dans la liste ci-dessous.',
+  'wet.afkOnbekend': 'Article {art}. Abréviation « {afk} » non reconnue : choisissez le code dans la liste ci-dessous.',
   'm.artikelVerplaatst': '« {g} » a été reconnu comme article et déplacé vers les champs d\'article.',
   'st.openenTekst': 'Deuxième recherche : l\'article dans le texte…',
   'st.wachtenTekst': 'Deuxième recherche envoyée (article dans le texte). En attente de Juportal…',
@@ -457,6 +457,75 @@ Object.assign(JE.teksten.FR, {
   'opt.leesHint': 'La police, la taille, l\'interligne, la couleur et les notes se règlent sur la page d\'une décision, via « Réglages de lecture » (avec aperçu immédiat).',
 });
 
+// Beveiliging en beheer door de IT-dienst (sectie O).
+Object.assign(JE.teksten.NL, {
+  'opt.vastgelegdUit': 'uitgeschakeld door je IT-dienst',
+  'beleid.aiToegestaan': 'AI-functies ("Kopieer voor AI")', 'beleid.notitiesToegestaan': 'Notities en eigen markeringen',
+  'beleid.extraBronnenToegestaan': 'Andere bronnen dan Juportal', 'beleid.exportToegestaan': 'Exporteren (pdf-download, bestanden)',
+  'beleid.ja': 'toegestaan', 'beleid.nee': 'niet toegestaan', 'beleid.vast': 'vastgelegd door je IT-dienst',
+});
+Object.assign(JE.teksten.FR, {
+  'opt.vastgelegdUit': 'désactivé par votre service informatique',
+  'beleid.aiToegestaan': 'Fonctions IA (« Copier pour l\'IA »)', 'beleid.notitiesToegestaan': 'Notes et marquages personnels',
+  'beleid.extraBronnenToegestaan': 'Sources autres que Juportal', 'beleid.exportToegestaan': 'Export (téléchargement pdf, fichiers)',
+  'beleid.ja': 'autorisé', 'beleid.nee': 'non autorisé', 'beleid.vast': 'fixé par votre service informatique',
+  'opt.aiKopieren': 'Afficher le bouton « Copier pour l\'IA » sur une décision (désactivé par défaut)',
+  'opt.aiLetop': 'Ce que vous collez dans un service d\'IA quitte votre ordinateur. N\'y collez jamais de données de contribuables (secret professionnel).',
+  'opt.beheer': 'Gestion par le service informatique',
+  'opt.beheerUitleg': 'Un service informatique peut autoriser ou désactiver certaines fonctions de manière centralisée. Ce qu\'il fixe ne peut pas être modifié ici.',
+});
+
+// Privacy en gegevens (sectie P).
+Object.assign(JE.teksten.NL, {
+  'opt.allesWissenVraag': 'Alle gegevens van de extensie wissen? Instellingen, bewaarde zoekopdrachten, geschiedenis en tijdelijke opslag worden verwijderd. Dit kan niet ongedaan gemaakt worden.',
+  'opt.allesGewist': 'Alle gegevens van de extensie zijn gewist.',
+});
+Object.assign(JE.teksten.FR, {
+  'opt.allesWissenVraag': 'Effacer toutes les données de l\'extension ? Paramètres, recherches enregistrées, historique et mémoire temporaire seront supprimés. Cette action est irréversible.',
+  'opt.allesGewist': 'Toutes les données de l\'extension ont été effacées.',
+  'leeg.privacy': 'Vie privée',
+  'opt.opslag': 'Vie privée et données',
+  'opt.privacy': 'Toutes les données (paramètres, historique, recherches enregistrées) restent dans ce navigateur. L\'extension ne collecte rien et n\'envoie rien ; elle ne communique qu\'avec Juportal, et uniquement lorsque vous cherchez ou ouvrez une décision.',
+  'opt.privacyLink': 'Lire la déclaration de confidentialité complète',
+  'opt.cacheDagen': 'Effacer automatiquement la mémoire temporaire et l\'historique après (jours)',
+  'opt.geschiedenis': 'Garder l\'historique des recherches (uniquement dans ce navigateur)',
+  'opt.geschiedenisLet': 'Désactivé par défaut. Les recherches peuvent contenir des noms ou des données de contribuables (secret professionnel). Dans une fenêtre de navigation privée, rien n\'est jamais conservé.',
+  'opt.allesWissen': 'Effacer toutes les données de l\'extension',
+  'opt.allesWissenUitleg': 'Efface les paramètres, les recherches enregistrées, l\'historique et la mémoire temporaire. Cette action est irréversible.',
+  'pr.sub': '· vie privée et sécurité', 'pr.kort': 'En bref',
+  'pr.kort1': 'Cette extension ne collecte aucune donnée et n\'envoie rien.',
+  'pr.kort2': 'Elle ne nécessite pas de compte, ne tient aucune statistique et ne communique avec aucun serveur sauf Juportal, la base de données publique de jurisprudence belge du SPF Justice. Tout ce qu\'elle conserve reste dans ce navigateur.',
+  'pr.wat': 'Ce que fait l\'extension',
+  'pr.wat1': 'Elle offre à Juportal un écran de recherche propre et plus simple, et affiche les décisions dans un mode lecture épuré, avec votre propre style de citation.',
+  'pr.niet': 'Ce que l\'extension ne fait pas',
+  'pr.niet1': 'Pas de compte ni d\'inscription.', 'pr.niet2': 'Pas d\'analytics, de télémétrie ni de statistiques sur votre utilisation.',
+  'pr.niet3': 'Pas de rapports d\'erreur vers un serveur.',
+  'pr.niet4': 'Pas de paramètres ni de code chargés depuis un serveur ; pas non plus de vérification de nouvelles versions. Les mises à jour viennent uniquement de la boutique en ligne ou de votre service informatique.',
+  'pr.niet5': 'Pas de synchronisation via votre compte de navigateur.', 'pr.niet6': 'Pas de polices ni de bibliothèques d\'autres sites web.',
+  'pr.verkeer': 'Avec qui l\'extension communique, et quand',
+  'pr.verkeer0': 'Uniquement avec juportal.be et juportal.just.fgov.be (SPF Justice) :',
+  'pr.verkeer1': 'Lorsque vous cliquez sur Rechercher : votre recherche est remplie dans le vrai formulaire de Juportal, comme si vous le remplissiez vous-même.',
+  'pr.verkeer2': 'Au plus une fois par semaine : les listes du formulaire de recherche (juridictions, mots-clés, codes).',
+  'pr.verkeer3': 'Lorsque vous ouvrez une décision : pour un arrêt de cassation, une demande supplémentaire pour voir s\'il existe des conclusions du ministère public.',
+  'pr.verkeer4': 'Uniquement après un clic : l\'autre version linguistique (NL et FR côte à côte) et le pdf.',
+  'pr.verkeer5': 'Juportal reçoit les mêmes données que lors d\'une utilisation normale du site (notamment vos termes de recherche et les cookies de Juportal). L\'extension laisse toujours vides les champs de localisation cachés du formulaire de Juportal.',
+  'pr.bewaart': 'Ce que l\'extension conserve (uniquement dans ce navigateur)',
+  'pr.bewaart1': 'Vos paramètres.', 'pr.bewaart2': 'Les recherches que vous enregistrez vous-même.',
+  'pr.bewaart3': 'Votre historique de recherche, uniquement si vous l\'activez dans les paramètres (désactivé par défaut).',
+  'pr.bewaart4': 'Une mémoire temporaire des résultats chargés, pour ne pas solliciter Juportal à nouveau. Elle est effacée automatiquement après le délai choisi (30 jours par défaut).',
+  'pr.bewaart5': 'Le bouton « Effacer toutes les données de l\'extension » dans les paramètres vide tout en une fois.',
+  'pr.rechten': 'Quelles autorisations l\'extension a, et pourquoi', 'pr.recht': 'Autorisation', 'pr.waarom': 'Pourquoi',
+  'pr.recht.storage': 'Conserver les paramètres et la mémoire temporaire dans ce navigateur.',
+  'pr.recht.juportal': 'Remplir le formulaire de recherche de Juportal, lire les résultats et les décisions et afficher le mode lecture. Sur aucun autre site web.',
+  'pr.rechten2': 'Pour envoyer une recherche, l\'extension ouvre brièvement le formulaire de Juportal dans un onglet en arrière-plan puis le ferme. Aucune autorisation supplémentaire n\'est nécessaire ; l\'extension ne peut pas lire vos autres onglets.',
+  'pr.ai': 'Assistants IA',
+  'pr.ai1': 'Le bouton « Copier pour l\'IA » est désactivé par défaut. Si vous l\'activez, il copie uniquement vers votre presse-papiers ; l\'extension n\'envoie elle-même rien à un service d\'IA. Ce que vous collez dans un tel service quitte toutefois votre ordinateur : n\'y collez jamais de données de contribuables.',
+  'pr.beheer': 'Gestion par un service informatique',
+  'pr.beheer1': 'Un service informatique peut fixer de manière centralisée que les fonctions IA, les notes, les sources supplémentaires ou l\'export sont désactivés. Ce qu\'il fixe apparaît aussi dans les paramètres.',
+  'pr.melden': 'Signaler un problème de sécurité', 'pr.melden1': 'Voir le fichier SECURITY.md joint au code source de l\'extension.',
+  'pr.officieel': 'Pas une application officielle du SPF Justice.',
+});
+
 // Teksten van de instellingenpagina die JavaScript toont (NL).
 Object.assign(JE.teksten.NL, {
   'opt.bewaard': 'Bewaard.', 'opt.citeerBewaard': 'Citeerwijze bewaard.', 'opt.afkBewaard': 'Afkortingen bewaard.',
@@ -479,8 +548,9 @@ JE.t = function (sleutel, waarden) {
 };
 
 JE.zetTaal = function (taal) {
-  JE.taal = JE.teksten[taal] ? taal : 'NL';
-  if (globalThis.document) document.documentElement.lang = JE.taal.toLowerCase();
+  JE.taal = taal === 'FR' ? 'FR' : 'NL';
+  // Alleen op de eigen pagina's; nooit de taal van een Juportal-pagina wijzigen (review BR-15).
+  if (globalThis.document && document.body && document.body.classList.contains('je-ui')) document.documentElement.lang = JE.taal.toLowerCase();
 };
 
 /** Vertaalt de HTML-teksten van een pagina (niets te doen in het Nederlands). */
@@ -492,7 +562,6 @@ JE.vertaalPagina = function (wortel) {
     if (v != null) fn(el, v);
   });
   zet('data-t', (el, v) => { el.textContent = v; });
-  zet('data-t-html', (el, v) => { el.innerHTML = v; });
   zet('data-t-title', (el, v) => { el.title = v; });
   zet('data-t-placeholder', (el, v) => { el.placeholder = v; });
   zet('data-t-aria', (el, v) => { el.setAttribute('aria-label', v); });

@@ -41,6 +41,7 @@
     fout('gewijzigd', new JE.JuportalGewijzigd('Zoeken', 'zoekformulier niet gevonden').message);
     return;
   }
+  if (!antwoord.params || typeof antwoord.params !== 'object') return;
   const resultaat = JE.juportal.vulFormulier(form, antwoord.params);
   if (!resultaat.ok) {
     fout('gewijzigd', new JE.JuportalGewijzigd('Zoeken', 'onbekende velden: ' + resultaat.ontbrekend.join(', ')).message);

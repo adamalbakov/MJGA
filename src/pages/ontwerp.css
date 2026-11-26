@@ -130,6 +130,7 @@ button.primair { background: var(--accent); border-color: var(--accent); color: 
 button.klein { font-size: var(--t-s); padding: 0.2em 0.6em; }
 button.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
 button.rond { border-radius: var(--rond); }
+button.gevaar { border-color: var(--fout); color: var(--fout); }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--knop-tekst); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -341,6 +342,10 @@ table.raster th, table.raster td { text-align: left; padding: var(--r1) var(--r2
 table.raster td input { width: 100%; }
 .knoppen { display: flex; flex-wrap: wrap; gap: var(--r2); margin-top: var(--r3); align-items: center; }
 .let-op-tekst { color: var(--let-op); font-size: var(--t-s); }
+.breed { flex: 1; }
+.invoer-kort { width: 8em; }
+.mt4 { margin-top: var(--r4); }
+.vastgelegd { font-size: var(--t-xs); color: var(--let-op); margin-left: var(--r2); }
 
 /* ============================================================ 5c. tests */
 .testlijst .ok { color: var(--ok); }
@@ -424,6 +429,8 @@ table.raster td input { width: 100%; }
 .lees-gerelateerd h3 { font-size: var(--t-s); margin: var(--r3) 0 var(--r1); }
 .lees-gerelateerd ul { margin: 0; padding-left: 1.1rem; font-size: var(--t-s); }
 .lees-gerelateerd li span { color: var(--lees-zacht); }
+.lees-gerelateerd .hof-kop { margin: 0.4rem 0 0.1rem; }
+.lees-blad h2.titel-tweede { font-size: var(--t-l); }
 
 .lees-instellingen { display: grid; gap: var(--r3); }
 .lees-instellingen .rij2 { display: grid; grid-template-columns: 10rem 1fr; gap: var(--r2); align-items: center; }

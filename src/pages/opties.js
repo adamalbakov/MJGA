@@ -3,6 +3,7 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const t = (k, v) => JE.t(k, v);
+  const el = JE.el; // veilige DOM-opbouw
 
   /** Voorbeelden voor de voorvertoning (echte beslissingen uit de testpagina's). */
   const VOORBEELDEN = [
@@ -31,23 +32,22 @@
 
   function voorbeeld() {
     const sj = $('#citeerSjabloon').value || JE.citaat.STANDAARD_SJABLOON;
-    $('#citeerVoorbeeld').innerHTML = VOORBEELDEN
-      .map((v) => JE.html(JE.citaat.maak(v, { sjabloon: sj, afkortingen: afk }))).join('<br>');
+    JE.vervang($('#citeerVoorbeeld'), VOORBEELDEN.map((v, i) => [i ? el('br') : null, JE.citaat.maak(v, { sjabloon: sj, afkortingen: afk })]));
   }
 
   function tekenAfkortingen() {
     const namen = [...new Set([...STANDAARD_NAMEN, ...Object.keys(afk)])];
-    $('#afkortingen').innerHTML = namen.map((n) => `<tr>
-      <td>${JE.html(n)}</td>
-      <td class="zacht">${JE.html(JE.citaat.afkorting(n, {}))}</td>
-      <td><input type="text" data-naam="${JE.html(n)}" value="${JE.html(afk[n] || '')}" placeholder="${JE.html(t('opt.gebruikVoorstel'))}" aria-label="${JE.html(n)}"></td></tr>`).join('');
+    JE.vervang($('#afkortingen'), namen.map((n) => el('tr', null,
+      el('td', null, n),
+      el('td', { klasse: 'zacht' }, JE.citaat.afkorting(n, {})),
+      el('td', null, el('input', { type: 'text', data: { naam: n }, value: afk[n] || '', placeholder: t('opt.gebruikVoorstel'), 'aria-label': n })))));
   }
 
   function tekenVerborgen() {
     const lijst = inst.verborgenRechtscolleges || [];
-    $('#verborgen').innerHTML = lijst.length
-      ? lijst.map((n) => `<li>${JE.html(n)} <button type="button" class="klein" data-toon="${JE.html(n)}">${JE.html(t('opt.toon'))}</button></li>`).join('')
-      : `<li class="zacht">${JE.html(t('opt.geen'))}</li>`;
+    JE.vervang($('#verborgen'), lijst.length
+      ? lijst.map((n) => el('li', null, n, ' ', el('button', { type: 'button', klasse: 'klein', data: { toon: n } }, t('opt.toon'))))
+      : el('li', { klasse: 'zacht' }, t('opt.geen')));
   }
 
   async function start() {
@@ -57,7 +57,8 @@
     JE.vertaalPagina(document);
     afk = { ...(inst.afkortingen || {}) };
     $('#citeerSjabloon').value = inst.citeerSjabloon;
-    $('#cacheUren').value = inst.cacheUren;
+    $('#cacheDagen').value = inst.cacheDagen;
+    $('#geschiedenisBijhouden').checked = inst.geschiedenisBijhouden === true;
     $('#taal').value = inst.taal;
     $('#thema').value = inst.thema || 'systeem';
     tekenAfkortingen();
@@ -68,12 +69,30 @@
     $('#citeerConclusie').checked = inst.citeerConclusie !== false;
     $('#linkTaal').value = inst.linkTaal || 'origineel';
     $('#aiOpdrachten').value = (inst.aiOpdrachten || []).join('\n');
+    $('#aiKopieren').checked = !!inst.aiKopieren;
+    const b = inst.beleid;
+    if (!b.aiToegestaan) {
+      $('#aiKopieren').disabled = true;
+      $('#aiOpdrachten').disabled = true;
+      $('#aiKopieren').closest('label').insertAdjacentElement('beforeend', Object.assign(document.createElement('span'), { className: 'vastgelegd', textContent: t('opt.vastgelegdUit') }));
+    }
+    // Overzicht van het beleid (met textContent opgebouwd).
+    const lijst = $('#beleid');
+    for (const k of Object.keys(JE.opslag.STANDAARD_BELEID)) {
+      const li = document.createElement('li');
+      const vast = b.vastgelegd.includes(k);
+      li.textContent = `${t('beleid.' + k)}: ${b[k] ? t('beleid.ja') : t('beleid.nee')}${vast ? ' — ' + t('beleid.vast') : ''}`;
+      lijst.append(li);
+    }
+    // Testpagina's zitten niet in het pakket voor verspreiding: dan het onderdeel verbergen.
+    fetch('../../tests/tests.html', { method: 'HEAD' }).then((r) => { if (!r.ok) $('#secOntwikkeling').hidden = true; }, () => { $('#secOntwikkeling').hidden = true; });
     $('#knopLezenBewaar').addEventListener('click', async () => {
       await JE.opslag.bewaarInstellingen({
         herstijlen: $('#herstijlen').checked,
         citeerConclusie: $('#citeerConclusie').checked,
         linkTaal: $('#linkTaal').value,
         aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),
+        aiKopieren: inst.beleid.aiToegestaan ? $('#aiKopieren').checked : false,
       });
       melding(t('opt.bewaard'));
     });
@@ -129,9 +148,19 @@
       tekenVerborgen();
     });
     $('#knopCacheBewaar').addEventListener('click', async () => {
-      const u = Math.max(1, Math.min(720, parseInt($('#cacheUren').value, 10) || 24));
-      await JE.opslag.bewaarInstellingen({ cacheUren: u });
+      const dagen = Math.max(1, Math.min(365, parseInt($('#cacheDagen').value, 10) || 30));
+      const geschiedenis = $('#geschiedenisBijhouden').checked;
+      await JE.opslag.bewaarInstellingen({ cacheDagen: dagen, geschiedenisBijhouden: geschiedenis });
+      if (!geschiedenis) await JE.opslag.schrijf('geschiedenis', []);
+      await JE.opslag.opruimen();
+      $('#cacheDagen').value = dagen;
       melding(t('opt.bewaard'));
+    });
+    $('#knopAllesWissen').addEventListener('click', async () => {
+      if (!confirm(t('opt.allesWissenVraag'))) return;
+      await JE.opslag.allesWissen();
+      melding(t('opt.allesGewist'));
+      setTimeout(() => location.reload(), 1200);
     });
     $('#knopCacheWissen').addEventListener('click', async () => {
       await JE.opslag.cacheWissen();

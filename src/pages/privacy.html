@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — Juportal enhanced</title>
+  <link rel="icon" href="../../icons/icoon-32.png">
+  <link rel="stylesheet" href="ontwerp.css">
+</head>
+<body class="je-ui">
+  <header class="kop">
+    <h1>Juportal enhanced <span data-t="pr.sub">· privacy en veiligheid</span></h1>
+    <nav><a href="zoeken.html" data-t="opt.naarZoeken">Naar het zoekscherm</a> <a href="opties.html" data-t="instellingen">Instellingen</a></nav>
+  </header>
+  <main class="smal">
+    <section class="paneel">
+      <h2 data-t="pr.kort">In het kort</h2>
+      <p><strong data-t="pr.kort1">Deze extensie verzamelt geen gegevens en stuurt niets door.</strong></p>
+      <p data-t="pr.kort2">Ze heeft geen account nodig, houdt geen statistieken bij en praat met geen enkele server behalve Juportal, de openbare databank van Belgische rechtspraak van de FOD Justitie. Alles wat ze bewaart, blijft in deze browser.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.wat">Wat de extensie doet</h2>
+      <p data-t="pr.wat1">Ze geeft Juportal een eigen, eenvoudiger zoekscherm en toont beslissingen in een rustige leesweergave, met je eigen citeerwijze.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.niet">Wat de extensie niet doet</h2>
+      <ul>
+        <li data-t="pr.niet1">Geen accounts of registratie.</li>
+        <li data-t="pr.niet2">Geen analytics, telemetrie of statistieken over je gebruik.</li>
+        <li data-t="pr.niet3">Geen foutrapporten naar een server.</li>
+        <li data-t="pr.niet4">Geen instellingen of code die van een server worden opgehaald; ook geen controle op nieuwe versies. Updates komen alleen via de webwinkel of je IT-dienst.</li>
+        <li data-t="pr.niet5">Geen synchronisatie via je browseraccount.</li>
+        <li data-t="pr.niet6">Geen lettertypes of bibliotheken van andere websites.</li>
+      </ul>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.verkeer">Met wie de extensie praat, en wanneer</h2>
+      <p data-t="pr.verkeer0">Uitsluitend met juportal.be en juportal.just.fgov.be (FOD Justitie):</p>
+      <ul>
+        <li data-t="pr.verkeer1">Wanneer je op Zoeken klikt: je zoekopdracht wordt ingevuld in het echte zoekformulier van Juportal, net alsof je het zelf invult.</li>
+        <li data-t="pr.verkeer2">Hooguit één keer per week: de keuzelijsten van het zoekformulier (rechtscolleges, trefwoorden, wetboeken).</li>
+        <li data-t="pr.verkeer3">Wanneer je een beslissing opent: bij een cassatiearrest één extra opvraging om te zien of er een conclusie van het openbaar ministerie is.</li>
+        <li data-t="pr.verkeer4">Alleen na een klik: de andere taalversie (NL en FR naast elkaar) en de pdf.</li>
+      </ul>
+      <p data-t="pr.verkeer5">Juportal krijgt daarbij dezelfde gegevens als bij gewoon gebruik van de website (o.a. je zoektermen en de cookies van Juportal). De verborgen locatievelden van het Juportal-formulier laat de extensie altijd leeg.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.bewaart">Wat de extensie bewaart (alleen in deze browser)</h2>
+      <ul>
+        <li data-t="pr.bewaart1">Je instellingen.</li>
+        <li data-t="pr.bewaart2">Zoekopdrachten die je zelf bewaart.</li>
+        <li data-t="pr.bewaart3">Je zoekgeschiedenis, alleen als je die aanzet in de instellingen (standaard uit).</li>
+        <li data-t="pr.bewaart4">Een tijdelijke opslag van opgehaalde resultaten, zodat Juportal niet opnieuw belast wordt. Die wordt automatisch gewist na de termijn die je kiest (standaard 30 dagen).</li>
+      </ul>
+      <p data-t="pr.bewaart5">Met de knop "Alle gegevens van de extensie wissen" in de instellingen maak je alles in één keer leeg.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.rechten">Welke rechten de extensie heeft, en waarom</h2>
+      <table class="raster">
+        <thead><tr><th data-t="pr.recht">Recht</th><th data-t="pr.waarom">Waarom</th></tr></thead>
+        <tbody>
+          <tr><td>storage</td><td data-t="pr.recht.storage">Instellingen en tijdelijke opslag in deze browser bewaren.</td></tr>
+          <tr><td>https://juportal.be/*<br>https://juportal.just.fgov.be/*</td><td data-t="pr.recht.juportal">Het zoekformulier van Juportal invullen, de resultaten en beslissingen lezen en de leesweergave tonen. Op geen enkele andere website.</td></tr>
+        </tbody>
+      </table>
+      <p class="hint" data-t="pr.rechten2">Om een zoekopdracht te versturen opent de extensie het zoekformulier van Juportal even in een achtergrondtabblad en sluit het daarna. Daarvoor is geen extra recht nodig; de extensie kan je andere tabbladen niet lezen.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.ai">AI-assistenten</h2>
+      <p data-t="pr.ai1">De knop "Kopieer voor AI" staat standaard uit. Zet je hem aan, dan kopieert hij alleen naar je klembord; de extensie stuurt zelf niets naar een AI-dienst. Wat je in zo'n dienst plakt, verlaat wel je computer: plak er nooit gegevens van belastingplichtigen in.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.beheer">Beheer door een IT-dienst</h2>
+      <p data-t="pr.beheer1">Een IT-dienst kan centraal vastleggen dat AI-functies, notities, extra bronnen of exportfuncties uitgeschakeld zijn. Wat zij vastlegt, staat ook in de instellingen.</p>
+    </section>
+
+    <section class="paneel">
+      <h2 data-t="pr.melden">Een beveiligingsprobleem melden</h2>
+      <p data-t="pr.melden1">Zie het bestand SECURITY.md bij de broncode van de extensie.</p>
+      <p class="hint" data-t="pr.officieel">Geen officiële toepassing van de FOD Justitie.</p>
+    </section>
+  </main>
+  <script src="../shared/basis.js"></script>
+  <script src="../shared/teksten.js"></script>
+  <script src="../shared/opslag.js"></script>
+  <script src="privacy.js"></script>
+</body>
+</html>

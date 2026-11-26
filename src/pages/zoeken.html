@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="ontwerp.css">
 </head>
 <!--
-  Teksten: de Nederlandse tekst staat hier rechtstreeks. Elementen met data-t / data-t-html /
+  Teksten: de Nederlandse tekst staat hier rechtstreeks. Elementen met data-t /
   data-t-title / data-t-placeholder / data-t-aria krijgen in een andere taal de vertaling uit
   src/shared/teksten.js.
 -->
@@ -120,7 +120,7 @@
             <input type="text" id="rolnummer" placeholder="bv. C.19.0550.F of 2010/AR/443" data-t-placeholder="rol.plaatshouder">
           </label>
           <div class="hint"><span data-t="verstuurd.als">Wordt verstuurd als</span> <span class="voorbeeld" id="rolPatroon">—</span>.
-            <span data-t-html="rol.uitleg"><code>%</code> = om het even welke tekens, <code>_</code> = één teken.</span></div>
+            <span data-t="rol.uitleg">% = om het even welke tekens, _ = één teken.</span></div>
         </details>
 
         <details class="sectie" id="secDatum">
@@ -276,7 +276,7 @@
           <li data-t="leeg.cache">Dezelfde zoekopdracht nog eens? Dan staat het resultaat er meteen.</li>
           <li data-t="leeg.filter">Filteren en sorteren gaat daarna hier, zonder opnieuw te zoeken.</li>
         </ul>
-        <p class="zacht xs" data-t="leeg.officieel">Geen officiële toepassing van de FOD Justitie. Al je gegevens blijven in deze browser.</p>
+        <p class="zacht xs"><span data-t="leeg.officieel">Geen officiële toepassing van de FOD Justitie. Al je gegevens blijven in deze browser.</span> <a href="privacy.html" data-t="leeg.privacy">Privacy</a></p>
       </div>
     </section>
   </main>

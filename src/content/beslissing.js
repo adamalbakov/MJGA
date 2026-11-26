@@ -9,15 +9,20 @@
  *   wordt alleen opgehaald na een klik op "NL en FR naast elkaar".
  * - Opbouw met duidelijke koppen en metagegevens bovenaan, zodat ook een AI-assistent die
  *   de open pagina leest de beslissing goed begrijpt (M 113).
+ *
+ * BEVEILIGING (CLAUDE.md, regels 14 en 18): de inhoud van de Juportal-pagina is onbetrouwbaar.
+ * Alles wordt opgebouwd met JE.el / JE.bouwInhoud (DOM, tekst als tekst), nooit met innerHTML.
  */
 (async function () {
   'use strict';
   const api = JE.api;
   const t = (k, v) => JE.t(k, v);
   const P = JE.patronen;
+  const el = JE.el;
 
   let inst;
   try { inst = await JE.opslag.instellingen(); } catch (e) { return; }
+  JE.opslag.opruimen().catch(() => {});
   JE.zetTaal(inst.taal);
 
   // ------------------------------------------------------------------ pagina lezen
@@ -33,9 +38,9 @@
   const fiches = JE.juportal.leesFiches(document);
   const annotaties = JE.juportal.leesAnnotaties(document) || [];
   const termen = leesTermen();
-  const paginaTaal = (/\/content\/[^/]+\/([A-Z]{2})/.exec(location.pathname) || [])[1] || meta.taal || 'NL';
+  const paginaTaal = (/\/content\/[^/]+\/(NL|FR|DE)(?:$|[?#/])/.exec(location.pathname) || [])[1] || (['NL', 'FR', 'DE'].includes(meta.taal) ? meta.taal : 'NL');
 
-  const s = { lezen: { ...inst.lezen }, conclusie: null, naast: false, termIndex: -1 };
+  const s = { lezen: { ...inst.lezen }, conclusie: null, termIndex: -1 };
   let root = null; // #je-lees
 
   if (!inst.herstijlen) { toonTerugknop(); return; }
@@ -43,22 +48,30 @@
 
   // ------------------------------------------------------------------ hulpfuncties
   function meldKort(tekstMelding) {
-    const b = document.createElement('div');
-    b.className = 'je-terugknop';
-    b.textContent = tekstMelding;
+    const b = el('div', { klasse: 'je-terugknop', role: 'status' }, tekstMelding);
     document.body.append(b);
     setTimeout(() => b.remove(), 7000);
   }
 
+  /**
+   * Zoektermen uit de URL (#je=[…]), meegegeven door het eigen zoekscherm. De URL is
+   * onbetrouwbaar (regel 18): strikt controleren, alleen gebruiken om tekst te markeren.
+   */
   function leesTermen() {
-    const m = /#je=(.+)$/.exec(location.hash);
+    const m = /#je=([^#]{1,2000})$/.exec(location.hash);
     if (!m) return [];
-    try { return JSON.parse(decodeURIComponent(m[1])).filter((x) => typeof x === 'string' && x.length >= 3); } catch (e) { return []; }
+    try {
+      const lijst = JSON.parse(decodeURIComponent(m[1]));
+      if (!Array.isArray(lijst)) return [];
+      return lijst.filter((x) => typeof x === 'string' && x.length >= 3 && x.length <= 80 && /^[\p{L}\p{N}\s'’\-.*]+$/u.test(x)).slice(0, 10);
+    } catch (e) { return []; }
   }
 
   function linkUrl(url) {
-    if (inst.linkTaal === 'NL' || inst.linkTaal === 'FR') return url.replace(/\/(NL|FR|DE)(?=$|[?#])/, '/' + inst.linkTaal);
-    return url;
+    const veilig = JE.juportal.veiligeUrl(url);
+    if (!veilig) return '';
+    if (inst.linkTaal === 'NL' || inst.linkTaal === 'FR') return veilig.replace(/\/(NL|FR|DE)(?=$|[?#])/, '/' + inst.linkTaal);
+    return veilig;
   }
 
   function soortTitel() {
@@ -77,7 +90,7 @@
   }
   /** De citeerwijze is Nederlandstalig: "Cour de cassation" → "Hof van Cassatie". */
   function rechtscollegeNL() {
-    if (meta.hofCode && P.hofNamen[meta.hofCode] && meta.hofCode === 'CASS') return P.hofNamen.CASS;
+    if (meta.hofCode === 'CASS') return P.hofNamen.CASS;
     return meta.rechtscollege;
   }
   function referentie() {
@@ -88,32 +101,31 @@
   function bestandsnaam(extra) {
     const afk = JE.citaat.afkorting(rechtscollegeNL(), inst.afkortingen);
     const naam = [afk, meta.datum || meta.datumTekst, meta.rolnummer, extra].filter(Boolean).join(' ');
-    return naam.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+    return naam.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 150) + '.pdf';
+  }
+
+  function knop(b, label, extra) {
+    return el('button', { type: 'button', klasse: 'klein', data: { b }, ...(extra || {}) }, label);
   }
 
   // ------------------------------------------------------------------ opbouw
   function bouw() {
-    root = document.createElement('div');
-    root.id = 'je-lees';
-    root.className = 'je-ui lees';
-    root.setAttribute('lang', paginaTaal.toLowerCase());
-    root.innerHTML = `
-      <div class="lees-balk" role="toolbar" aria-label="${JE.html(t('b.balk'))}">
-        <span class="merk">Juportal enhanced <span>· ${JE.html(t('b.leesweergave'))}</span></span>
-        <button type="button" class="klein" data-b="kleiner" title="${JE.html(t('b.kleiner'))}" aria-label="${JE.html(t('b.kleiner'))}">A−</button>
-        <button type="button" class="klein" data-b="groter" title="${JE.html(t('b.groter'))}" aria-label="${JE.html(t('b.groter'))}">A+</button>
-        <button type="button" class="klein" data-b="instellingen">${JE.html(t('b.instellingen'))}</button>
-        <button type="button" class="klein" data-b="ai" title="${JE.html(t('b.ai.uitleg'))}">${JE.html(t('b.ai'))}</button>
-        ${meta.pdf ? `<button type="button" class="klein" data-b="pdf" title="${JE.html(t('b.pdf.uitleg'))}">${JE.html(t('b.pdf'))}</button>` : ''}
-        <button type="button" class="klein" data-b="print">${JE.html(t('b.print'))}</button>
-        ${andereTaal() ? `<button type="button" class="klein" data-b="naast" aria-pressed="false">${JE.html(t('b.naast', { taal: andereTaal().taal }))}</button>` : ''}
-        <button type="button" class="klein" data-b="zoeken">${JE.html(t('b.zoekscherm'))}</button>
-        <button type="button" class="klein" data-b="origineel">${JE.html(t('b.origineel'))}</button>
-      </div>
-      <div class="lees-raster">
-        <nav class="lees-toc" aria-label="${JE.html(t('b.inhoud'))}"></nav>
-        <article class="lees-blad" aria-labelledby="je-titel"></article>
-      </div>`;
+    const ander = andereTaal();
+    root = el('div', { id: 'je-lees', klasse: 'je-ui lees', lang: paginaTaal.toLowerCase() },
+      el('div', { klasse: 'lees-balk', role: 'toolbar', 'aria-label': t('b.balk') },
+        el('span', { klasse: 'merk' }, 'Juportal enhanced ', el('span', null, `· ${t('b.leesweergave')}`)),
+        knop('kleiner', 'A−', { titel: t('b.kleiner'), 'aria-label': t('b.kleiner') }),
+        knop('groter', 'A+', { titel: t('b.groter'), 'aria-label': t('b.groter') }),
+        knop('instellingen', t('b.instellingen')),
+        inst.aiKopieren && inst.beleid.aiToegestaan ? knop('ai', t('b.ai'), { titel: t('b.ai.uitleg') }) : null,
+        meta.pdf && inst.beleid.exportToegestaan ? knop('pdf', t('b.pdf'), { titel: t('b.pdf.uitleg') }) : null,
+        knop('print', t('b.print')),
+        ander ? knop('naast', t('b.naast', { taal: ander.taal }), { 'aria-pressed': 'false' }) : null,
+        knop('zoeken', t('b.zoekscherm')),
+        knop('origineel', t('b.origineel'))),
+      el('div', { klasse: 'lees-raster' },
+        el('nav', { klasse: 'lees-toc', 'aria-label': t('b.inhoud') }),
+        el('article', { klasse: 'lees-blad', 'aria-labelledby': 'je-titel' })));
     document.body.prepend(root);
     document.body.classList.add('je-herstijld');
     pasLezenToe();
@@ -124,10 +136,9 @@
   }
 
   function andereTaal() {
-    const links = (meta.versiesLinks || []).filter((l) => /\/content\/[^/]+\/(NL|FR|DE)$/.test(l.url) && !l.url.endsWith('/' + paginaTaal));
+    const links = (meta.versiesLinks || []).filter((l) => /^https:\/\/juportal(\.just\.fgov)?\.be\/content\/[^/]+\/(NL|FR|DE)$/.test(l.url) && !l.url.endsWith('/' + paginaTaal));
     if (!links.length) return null;
-    const taal = /\/(NL|FR|DE)$/.exec(links[0].url)[1];
-    return { url: links[0].url, taal };
+    return { url: links[0].url, taal: /\/(NL|FR|DE)$/.exec(links[0].url)[1] };
   }
 
   function tekenBlad() {
@@ -138,23 +149,25 @@
       [t('b.versies'), meta.versies],
     ].filter(([, w]) => w);
     const pas = annotaties.map((a) => P.beslissing.pasicrisie.exec(a.tekst)).filter(Boolean).map((m) => m[0].trim());
-    blad.innerHTML = `
-      <p class="hof">${JE.html(meta.rechtscollege)}</p>
-      <h1 id="je-titel">${JE.html(soortTitel())}</h1>
-      <div class="lees-ref">
-        <a class="ref" href="${JE.html(referentieUrl())}">${JE.html(referentie())}</a>
-        <button type="button" class="klein" data-b="kopieer" title="${JE.html(t('b.kopieer.uitleg'))}">${JE.html(t('b.kopieer'))}</button>
-        ${pas.length ? `<span class="xs zacht">${JE.html(t('b.pasicrisie'))}: ${JE.html(pas.join('; '))}</span>` : ''}
-      </div>
-      <div class="lees-verwant"></div>
-      <details class="blok"><summary>${JE.html(t('b.meta'))}</summary><dl class="meta">${metaRijen.map(([l, w]) => `<dt>${JE.html(l)}</dt><dd>${JE.html(w)}</dd>`).join('')}</dl></details>
-      ${fiches.length ? `<details class="blok"><summary>${JE.html(t('b.fiches', { n: fiches.length }))}</summary>${fiches.map(tekenFiche).join('')}</details>` : ''}
-      ${annotaties.length ? `<details class="blok"><summary>${JE.html(t('b.annotaties'))}</summary>${annotaties.map((a) => `<p class="klein"><b>${JE.html(a.label)}:</b> ${a.html}</p>`).join('')}</details>` : ''}
-      <section class="lees-tekst-sectie" aria-label="${JE.html(t('b.tekst'))}">
-        <div class="lees-tekst-wrap"><div class="lees-tekst"></div><div class="lees-noten naast" aria-label="${JE.html(t('b.voetnoten'))}"></div></div>
-        <div class="lees-noten onderaan" aria-label="${JE.html(t('b.voetnoten'))}"></div>
-      </section>
-      <section class="lees-gerelateerd"></section>`;
+    const blok = (titel, ...inhoud) => el('details', { klasse: 'blok' }, el('summary', null, titel), ...inhoud);
+
+    JE.vervang(blad,
+      el('p', { klasse: 'hof' }, meta.rechtscollege),
+      el('h1', { id: 'je-titel' }, soortTitel()),
+      el('div', { klasse: 'lees-ref' },
+        el('a', { klasse: 'ref', href: referentieUrl() }, referentie()),
+        knop('kopieer', t('b.kopieer'), { titel: t('b.kopieer.uitleg') }),
+        pas.length ? el('span', { klasse: 'xs zacht' }, `${t('b.pasicrisie')}: ${pas.join('; ')}`) : null),
+      el('div', { klasse: 'lees-verwant' }),
+      blok(t('b.meta'), el('dl', { klasse: 'meta' }, metaRijen.map(([l, w]) => [el('dt', null, l), el('dd', null, w)]))),
+      fiches.length ? blok(t('b.fiches', { n: fiches.length }), fiches.map(tekenFiche)) : null,
+      annotaties.length ? blok(t('b.annotaties'), annotaties.map((a) => el('p', { klasse: 'klein' }, el('b', null, `${a.label}: `), JE.bouwInhoud(a.inhoud)))) : null,
+      el('section', { klasse: 'lees-tekst-sectie', 'aria-label': t('b.tekst') },
+        el('div', { klasse: 'lees-tekst-wrap' },
+          el('div', { klasse: 'lees-tekst' }),
+          el('div', { klasse: 'lees-noten naast', 'aria-label': t('b.voetnoten') })),
+        el('div', { klasse: 'lees-noten onderaan', 'aria-label': t('b.voetnoten') })),
+      el('section', { klasse: 'lees-gerelateerd' }));
     tekenVerwant();
     tekenTekst(blad.querySelector('.lees-tekst'), tekst);
     tekenNoten();
@@ -162,54 +175,71 @@
   }
 
   function tekenFiche(f) {
-    return `<div class="lees-fiche"><h3>${JE.html(f.titel)}</h3>${f.tekst ? `<p>${JE.html(f.tekst)}</p>` : ''}
-      ${f.rijen.length ? `<table>${f.rijen.map((r) => `<tr><td>${JE.html(r.label)}</td><td>${r.html}</td></tr>`).join('')}</table>` : ''}</div>`;
+    return el('div', { klasse: 'lees-fiche' },
+      el('h3', null, f.titel),
+      f.tekst ? el('p', null, f.tekst) : null,
+      f.rijen.length ? el('table', null, el('tbody', null, f.rijen.map((r) => el('tr', null, el('td', null, r.label), el('td', null, JE.bouwInhoud(r.inhoud)))))) : null);
   }
 
   function tekenVerwant() {
     const v = root.querySelector('.lees-verwant');
     const knoppen = [];
-    if (meta.type === 'CONC' && (meta.arrestLinks || []).length) {
-      knoppen.push(`<a class="knoplink" href="${JE.html(linkUrl(meta.arrestLinks[0].url))}">${JE.html(t('b.naarArrest'))}</a>`);
-    }
+    const arrestUrl = meta.type === 'CONC' && (meta.arrestLinks || []).length ? linkUrl(meta.arrestLinks[0].url) : '';
+    if (arrestUrl) knoppen.push(el('a', { klasse: 'knoplink', href: arrestUrl }, t('b.naarArrest')));
     if (s.conclusie && s.conclusie.bestaat) {
       const naam = s.conclusie.ag || meta.advocaatGeneraal;
-      knoppen.push(`<a class="knoplink" href="${JE.html(linkUrl(s.conclusie.url))}">${JE.html(naam ? t('b.naarConclusieAg', { ag: naam }) : t('b.naarConclusie'))}</a>`);
-      if (s.conclusie.pdf) knoppen.push(`<button type="button" class="klein" data-b="pdfConclusie">${JE.html(t('b.pdfConclusie'))}</button>`);
+      const url = linkUrl(s.conclusie.url);
+      if (url) knoppen.push(el('a', { klasse: 'knoplink', href: url }, naam ? t('b.naarConclusieAg', { ag: naam }) : t('b.naarConclusie')));
+      if (s.conclusie.pdf && inst.beleid.exportToegestaan) knoppen.push(knop('pdfConclusie', t('b.pdfConclusie')));
     }
-    knoppen.push(`<button type="button" class="klein" data-b="wieCiteert" title="${JE.html(t('b.wieCiteert.uitleg'))}">${JE.html(t('b.wieCiteert'))}</button>`);
-    v.innerHTML = knoppen.join('');
+    knoppen.push(knop('wieCiteert', t('b.wieCiteert'), { titel: t('b.wieCiteert.uitleg') }));
+    JE.vervang(v, knoppen);
   }
 
   // ------------------------------------------------------------------ tekst
   function tekenTekst(doel, inhoud) {
     if (!inhoud || !inhoud.blokken.length) {
-      doel.innerHTML = `<p class="zacht">${JE.html(t('b.geenTekst'))}</p>`;
+      JE.vervang(doel, el('p', { klasse: 'zacht' }, t('b.geenTekst')));
       return;
     }
     const cass = meta.hofCode === 'CASS' && meta.type === 'ARR';
     let n = 0;
-    doel.innerHTML = inhoud.blokken.map((b) => {
-      if (b.soort === 'kop1') return `<h2 id="je-k${n++}">${b.html}</h2>`;
-      if (b.soort === 'kop2') return `<h3 id="je-k${n++}">${b.html}</h3>`;
+    JE.vervang(doel, inhoud.blokken.map((b) => {
+      if (b.soort === 'kop1') return el('h2', { id: `je-k${n++}` }, JE.bouwInhoud(b.inhoud));
+      if (b.soort === 'kop2') return el('h3', { id: `je-k${n++}` }, JE.bouwInhoud(b.inhoud));
       const kern = cass && P.beslissing.kern.some((re) => re.test(b.tekst));
-      return `<p${kern ? ' class="kern" title="' + JE.html(t('b.kern.uitleg')) + '"' : ''}>${b.html}</p>`;
-    }).join('');
+      return el('p', kern ? { klasse: 'kern', titel: t('b.kern.uitleg') } : null, JE.bouwInhoud(b.inhoud));
+    }));
     verrijk(doel, inhoud.noten || {});
   }
 
-  /** Voetnootverwijzingen, ECLI's, rolnummers, wetsartikelen en zoektermen klikbaar maken. */
+  /**
+   * Zoekpatroon voor een wetsartikel in de tekst, bv. "artikel 1452, eerste lid, Gerechtelijk Wetboek"
+   * of "l'article XX.99, alinéa 1er, du Code de droit économique". Opgebouwd uit leesbare stukken.
+   */
+  function artikelPatroon(afkRe) {
+    const woord = '(?:[Aa]rtikel|[Aa]rt\\.|[Aa]rticle)';
+    const achtervoegsel = '(?:\\s?(?:bis|ter|quater|quinquies|sexies|septies|octies|novies|decies|undecies|duodecies))?';
+    const nummer = `(?<artnr>(?:\\d+[a-z]*|[IVXLC]{1,6}\\.\\d+)(?:[.:/]\\d+)*${achtervoegsel})`;
+    const lid = '(?:§\\s*\\d+|\\d+(?:e|de|ste)\\s+lid|eerste lid|tweede lid|derde lid|vierde lid|alinéa\\s+(?:\\d+(?:er)?|premier)|al\\.\\s*\\d+(?:er)?)';
+    const verbinding = "(?:van (?:het |de )?|du |de la |de l['’])?";
+    return `(?<art>\\b${woord}\\s+${nummer}(?:,?\\s*${lid})*,?\\s+${verbinding}(?<afk>${afkRe}))`;
+  }
+
+  /** Voetnootverwijzingen, ECLI's, rolnummers, wetsartikelen en zoektermen klikbaar maken (DOM, tekstknopen). */
   function verrijk(doel, noten) {
+    const ontsnap = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const afk = [];
     for (const w of JE.wetboeken.lijst) for (const a of w.afkortingen) afk.push([a, w.juportal]);
     afk.sort((a, b) => b[0].length - a[0].length);
-    const afkRe = afk.map(([a]) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\.\s*/g, '\\.\\s*').replace(/\s+/g, '\\s+')).join('|');
-    const termRe = termen.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\*$/, '[\\p{L}\\p{N}]*')).join('|');
+    const afkPatroon = (a) => ontsnap(a).replace(/\\\.\s*/g, '\\.\\s*').replace(/\s+/g, '\\s+');
+    const afkRe = afk.map(([a]) => afkPatroon(a)).join('|');
+    const termRe = termen.map((x) => ontsnap(x).replace(/\\\*$/, '[\\p{L}\\p{N}]*')).join('|');
     const delen = [
       '(?<vn>\\((?<vnn>\\d{1,3})\\))',
       '(?<ecli>ECLI:BE:[A-Z0-9]+:\\d{4}:[A-Z0-9.]+[A-Z0-9])',
       '(?<rol>\\b[CPFSD]\\.\\d{2}\\.\\d{4}\\.[NFD]\\b)',
-      `(?<art>\\b(?:[Aa]rtikel|[Aa]rt\\.|[Aa]rticle)\\s+(?<artnr>(?:\\d+[a-z]*|[IVXLC]{1,6}\\.\\d+)(?:[.:/]\\d+)*(?:\\s?(?:bis|ter|quater|quinquies|sexies|septies|octies|novies|decies|undecies|duodecies))?)(?:,?\\s*(?:§\\s*\\d+|\\d+(?:e|de|ste)\\s+lid|eerste lid|tweede lid|derde lid|vierde lid|alinéa\\s+(?:\\d+(?:er)?|premier)|al\\.\\s*\\d+(?:er)?))*,?\\s+(?:van (?:het |de )?|du |de la |de l['’])?(?<afk>${afkRe}))`,
+      artikelPatroon(afkRe),
     ];
     if (termRe) delen.push(`(?<term>(?<![\\p{L}])(?:${termRe}))`);
     const re = new RegExp(delen.join('|'), 'giu');
@@ -221,49 +251,30 @@
     for (const k of knopen) {
       const tekstK = k.textContent;
       re.lastIndex = 0;
-      let m; let laatste = 0; const frag = document.createDocumentFragment(); let iets = false;
+      let m; let laatste = 0; let iets = false;
+      const frag = document.createDocumentFragment();
       while ((m = re.exec(tekstK))) {
         const g = m.groups;
-        let el = null;
+        let nieuw = null;
         if (g.vn) {
           const nr = g.vnn;
-          // Enkel als die voetnoot bestaat, en niet aan het begin van een alinea (opsommingen).
-          const begin = m.index === 0 && k === (k.parentElement.firstChild) && k.parentElement.tagName === 'P';
+          const begin = m.index === 0 && k === k.parentElement.firstChild && k.parentElement.tagName === 'P';
           if (noten[nr] && !begin) {
-            el = document.createElement('sup');
-            el.className = 'vn';
-            el.innerHTML = `<a href="#je-noot-${nr}" id="je-ref-${nr}-${Math.random().toString(36).slice(2, 6)}" data-noot="${nr}" aria-label="${JE.html(t('b.voetnoot', { n: nr }))}">${nr}</a>`;
+            nieuw = el('sup', { klasse: 'vn' }, el('a', { href: `#je-noot-${nr}`, data: { noot: nr }, 'aria-label': t('b.voetnoot', { n: nr }) }, nr));
           }
         } else if (g.ecli) {
-          el = document.createElement('a');
-          el.className = 'je-ecli';
-          el.href = linkUrl(JE.juportal.beslissingUrl(g.ecli, paginaTaal));
-          el.textContent = g.ecli;
+          const href = linkUrl(JE.juportal.beslissingUrl(g.ecli, paginaTaal));
+          if (href) nieuw = el('a', { klasse: 'je-ecli', href }, g.ecli);
         } else if (g.rol) {
-          el = document.createElement('a');
-          el.className = 'je-rol';
-          el.href = '#';
-          el.dataset.rol = g.rol;
-          el.title = t('b.rol.uitleg');
-          el.textContent = g.rol;
+          nieuw = el('a', { klasse: 'je-rol', href: '#', data: { rol: g.rol }, titel: t('b.rol.uitleg') }, g.rol);
         } else if (g.art) {
-          const wet = (afk.find(([a]) => new RegExp('^' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\.\s*/g, '\\.\\s*').replace(/\s+/g, '\\s+') + '$', 'i').test(g.afk)) || [])[1];
-          if (wet) {
-            el = document.createElement('a');
-            el.className = 'je-art';
-            el.href = '#';
-            el.dataset.art = g.artnr;
-            el.dataset.afk = g.afk;
-            el.title = t('b.art.uitleg');
-            el.textContent = g.art;
-          }
+          const wet = (afk.find(([a]) => new RegExp('^' + afkPatroon(a) + '$', 'i').test(g.afk)) || [])[1];
+          if (wet) nieuw = el('a', { klasse: 'je-art', href: '#', data: { art: g.artnr, afk: g.afk }, titel: t('b.art.uitleg') }, g.art);
         } else if (g.term) {
-          el = document.createElement('mark');
-          el.className = 'term';
-          el.textContent = g.term;
+          nieuw = el('mark', { klasse: 'term' }, g.term);
         }
-        if (!el) continue;
-        frag.append(tekstK.slice(laatste, m.index), el);
+        if (!nieuw) continue;
+        frag.append(tekstK.slice(laatste, m.index), nieuw);
         laatste = m.index + m[0].length;
         iets = true;
       }
@@ -277,34 +288,32 @@
     const naast = root.querySelector('.lees-noten.naast');
     const onder = root.querySelector('.lees-noten.onderaan');
     const wrap = root.querySelector('.lees-tekst-wrap');
-    if (!nrs.length) { naast.innerHTML = ''; onder.innerHTML = ''; wrap.classList.remove('met-zijnoten'); return; }
-    const html = (id) => nrs.map((n) => `<div class="lees-noot" id="${id}${n}" data-noot="${n}"><b>${n}</b>${verrijkNoot(noten[n])}</div>`).join('');
+    if (!nrs.length) { naast.replaceChildren(); onder.replaceChildren(); wrap.classList.remove('met-zijnoten'); return; }
+    const maak = (voorvoegsel) => nrs.map((n) => {
+      const noot = el('div', { klasse: 'lees-noot', id: `${voorvoegsel}${n}`, data: { noot: n } }, el('b', null, n), JE.bouwInhoud(noten[n]));
+      verrijk(noot, {});
+      return noot;
+    });
     const zij = s.lezen.noten === 'naast';
     wrap.classList.toggle('met-zijnoten', zij);
     naast.hidden = !zij;
-    naast.innerHTML = zij ? html('je-noot-') : '';
+    JE.vervang(naast, zij ? maak('je-noot-') : null);
     // Onderaan: altijd bij "onderaan"; bij "naast" als reserve voor smalle schermen.
-    onder.innerHTML = html(zij ? 'je-noot-o-' : 'je-noot-');
+    JE.vervang(onder, maak(zij ? 'je-noot-o-' : 'je-noot-'));
     onder.hidden = zij;
     onder.classList.toggle('onderaan-reserve', zij);
     if (zij) requestAnimationFrame(plaatsZijnoten);
   }
-  function verrijkNoot(html) {
-    const d = document.createElement('div');
-    d.innerHTML = html;
-    verrijk(d, {});
-    return d.innerHTML;
-  }
 
   /** Zijnoten op de hoogte van hun eerste verwijzing, zonder overlapping (B 43). */
   function plaatsZijnoten() {
-    const naast = root.querySelector('.lees-noten.naast');
+    const naast = root && root.querySelector('.lees-noten.naast');
     if (!naast || naast.hidden) return;
     const wrap = root.querySelector('.lees-tekst-wrap');
     const basis = wrap.getBoundingClientRect().top;
     let vrij = 0;
     for (const noot of naast.querySelectorAll('.lees-noot')) {
-      const ref = wrap.querySelector(`.lees-tekst a[data-noot="${noot.dataset.noot}"]`);
+      const ref = wrap.querySelector(`.lees-tekst a[data-noot="${CSS.escape(noot.dataset.noot)}"]`);
       const gewenst = ref ? ref.getBoundingClientRect().top - basis - 4 : vrij;
       const top = Math.max(gewenst, vrij);
       noot.style.top = `${top}px`;
@@ -316,19 +325,19 @@
 
   function tekenGerelateerd(doel) {
     const groepen = [['citeert', t('b.citeert')], ['geciteerdDoor', t('b.geciteerdDoor')]];
-    let html = '';
+    const inhoud = [];
     for (const [sleutel, titel] of groepen) {
-      const lijst = (meta.gerelateerd[sleutel] || []).map(ecliOmschrijving).sort((a, b) => b.sort.localeCompare(a.sort));
+      const lijst = (meta.gerelateerd[sleutel] || []).filter((e) => /^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(e)).map(ecliOmschrijving).sort((a, b) => b.sort.localeCompare(a.sort));
       if (!lijst.length) continue;
       const perHof = new Map();
       for (const x of lijst) { if (!perHof.has(x.hof)) perHof.set(x.hof, []); perHof.get(x.hof).push(x); }
-      html += `<h3>${JE.html(titel)} (${lijst.length})</h3>`;
+      inhoud.push(el('h3', null, `${titel} (${lijst.length})`));
       for (const [hof, items] of perHof) {
-        html += `<p class="xs zacht" style="margin:.4rem 0 .1rem">${JE.html(hof)}</p><ul>${items.map((x) =>
-          `<li><a class="je-ecli" href="${JE.html(linkUrl(JE.juportal.beslissingUrl(x.ecli, paginaTaal)))}">${JE.html(x.label)}</a> <span>${JE.html(x.ecli)}</span></li>`).join('')}</ul>`;
+        inhoud.push(el('p', { klasse: 'xs zacht hof-kop' }, hof),
+          el('ul', null, items.map((x) => el('li', null, el('a', { klasse: 'je-ecli', href: linkUrl(JE.juportal.beslissingUrl(x.ecli, paginaTaal)) }, x.label), ' ', el('span', null, x.ecli)))));
       }
     }
-    doel.innerHTML = html ? `<details class="blok" open><summary>${JE.html(t('b.gerelateerd'))}</summary>${html}</details>` : '';
+    JE.vervang(doel, inhoud.length ? el('details', { klasse: 'blok', open: true }, el('summary', null, t('b.gerelateerd')), inhoud) : null);
   }
 
   /** ECLI → rechtscollege en datum (B 50). */
@@ -349,24 +358,24 @@
     const beoordeling = koppen.find((k) => P.beslissing.sprongBeoordeling.test(k.textContent.trim()));
     const dictum = koppen.find((k) => P.beslissing.sprongDictum.test(k.textContent.trim()));
     const marks = root.querySelectorAll('.lees-blad .lees-tekst mark.term');
-    nav.innerHTML = `
-      <div class="snel">
-        ${beoordeling ? `<button type="button" class="klein" data-spring="${beoordeling.id}">${JE.html(t('b.naarBeoordeling'))}</button>` : ''}
-        ${dictum ? `<button type="button" class="klein" data-spring="${dictum.id}">${JE.html(t('b.naarDictum'))}</button>` : ''}
-      </div>
-      ${marks.length ? `<h2>${JE.html(t('b.zoektermen'))}</h2><div class="snel"><button type="button" class="klein" data-term="-1" aria-label="${JE.html(t('b.vorigeTerm'))}">‹</button>
-        <span class="xs" id="je-termteller">${marks.length}</span><button type="button" class="klein" data-term="1" aria-label="${JE.html(t('b.volgendeTerm'))}">›</button></div>` : ''}
-      ${koppen.length ? `<h2>${JE.html(t('b.inhoud'))}</h2><ol>${koppen.map((k) => `<li class="${k.tagName === 'H3' ? 'n2' : ''}"><a href="#${k.id}">${JE.html(k.textContent.trim())}</a></li>`).join('')}</ol>` : ''}
-      <h2>${JE.html(t('b.legende'))}</h2>
-      <p class="xs zacht">${JE.html(meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks'))}</p>`;
+    JE.vervang(nav,
+      el('div', { klasse: 'snel' },
+        beoordeling ? el('button', { type: 'button', klasse: 'klein', data: { spring: beoordeling.id } }, t('b.naarBeoordeling')) : null,
+        dictum ? el('button', { type: 'button', klasse: 'klein', data: { spring: dictum.id } }, t('b.naarDictum')) : null),
+      marks.length ? [el('h2', null, t('b.zoektermen')), el('div', { klasse: 'snel' },
+        el('button', { type: 'button', klasse: 'klein', data: { term: '-1' }, 'aria-label': t('b.vorigeTerm') }, '‹'),
+        el('span', { klasse: 'xs', id: 'je-termteller' }, String(marks.length)),
+        el('button', { type: 'button', klasse: 'klein', data: { term: '1' }, 'aria-label': t('b.volgendeTerm') }, '›'))] : null,
+      koppen.length ? [el('h2', null, t('b.inhoud')), el('ol', null, koppen.map((k) => el('li', { klasse: k.tagName === 'H3' ? 'n2' : '' }, el('a', { href: `#${k.id}` }, k.textContent.trim()))))] : null,
+      el('h2', null, t('b.legende')),
+      el('p', { klasse: 'xs zacht' }, meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks')));
     if ('IntersectionObserver' in window && koppen.length) {
       const io = new IntersectionObserver((items) => {
         for (const it of items) {
-          if (it.isIntersecting) {
-            nav.querySelectorAll('a.actief').forEach((a) => a.classList.remove('actief'));
-            const a = nav.querySelector(`a[href="#${it.target.id}"]`);
-            if (a) a.classList.add('actief');
-          }
+          if (!it.isIntersecting) continue;
+          nav.querySelectorAll('a.actief').forEach((a) => a.classList.remove('actief'));
+          const a = nav.querySelector(`a[href="#${CSS.escape(it.target.id)}"]`);
+          if (a) a.classList.add('actief');
         }
       }, { rootMargin: '0px 0px -70% 0px' });
       koppen.forEach((k) => io.observe(k));
@@ -388,12 +397,12 @@
   // ------------------------------------------------------------------ leesinstellingen (K 101–106)
   function pasLezenToe() {
     const l = s.lezen;
-    root.dataset.leesThema = l.thema;
-    root.dataset.leesLetter = l.letter;
-    root.style.setProperty('--lees-grootte', `${l.grootte}px`);
-    root.style.setProperty('--lees-regel', String(l.regel));
-    root.style.setProperty('--lees-breedte', `${l.breedte}ch`);
-    root.style.setProperty('--lees-uitlijning', l.uitlijning);
+    root.dataset.leesThema = ['licht', 'sepia', 'donker'].includes(l.thema) ? l.thema : 'licht';
+    root.dataset.leesLetter = ['serif', 'sans', 'leesbaar'].includes(l.letter) ? l.letter : 'serif';
+    root.style.setProperty('--lees-grootte', `${Math.max(14, Math.min(28, Number(l.grootte) || 18))}px`);
+    root.style.setProperty('--lees-regel', String(Math.max(1.2, Math.min(2.2, Number(l.regel) || 1.6))));
+    root.style.setProperty('--lees-breedte', `${Math.max(40, Math.min(120, Number(l.breedte) || 72))}ch`);
+    root.style.setProperty('--lees-uitlijning', l.uitlijning === 'justify' ? 'justify' : 'left');
     const tekstEl = root.querySelector('.lees-tekst');
     if (tekstEl) tekstEl.classList.toggle('geen-auto', !l.autoMarkeringen);
   }
@@ -413,33 +422,35 @@
   function openInstellingen() {
     let d = root.querySelector('dialog.lees-instellingen-dlg');
     if (!d) {
-      d = document.createElement('dialog');
-      d.className = 'lees-instellingen-dlg';
-      d.setAttribute('aria-labelledby', 'je-li-titel');
-      d.innerHTML = `<h2 id="je-li-titel">${JE.html(t('li.titel'))}</h2>
-        <div class="lees-instellingen">
-          <label class="rij2"><span>${JE.html(t('li.letter'))}</span><select data-l="letter">
-            <option value="serif">${JE.html(t('li.serif'))}</option><option value="sans">${JE.html(t('li.sans'))}</option><option value="leesbaar">${JE.html(t('li.leesbaar'))}</option></select></label>
-          <label class="rij2"><span>${JE.html(t('li.grootte'))} <output data-o="grootte"></output></span><input type="range" min="14" max="28" step="1" data-l="grootte"></label>
-          <label class="rij2"><span>${JE.html(t('li.regel'))} <output data-o="regel"></output></span><input type="range" min="1.3" max="2.1" step="0.1" data-l="regel"></label>
-          <label class="rij2"><span>${JE.html(t('li.breedte'))} <output data-o="breedte"></output></span><input type="range" min="50" max="110" step="2" data-l="breedte"></label>
-          <label class="rij2"><span>${JE.html(t('li.uitlijning'))}</span><select data-l="uitlijning"><option value="left">${JE.html(t('li.links'))}</option><option value="justify">${JE.html(t('li.uitgevuld'))}</option></select></label>
-          <label class="rij2"><span>${JE.html(t('li.thema'))}</span><select data-l="thema"><option value="licht">${JE.html(t('li.licht'))}</option><option value="sepia">${JE.html(t('li.sepia'))}</option><option value="donker">${JE.html(t('li.donker'))}</option></select></label>
-          <label class="rij2"><span>${JE.html(t('li.noten'))}</span><select data-l="noten"><option value="naast">${JE.html(t('li.naast'))}</option><option value="onderaan">${JE.html(t('li.onderaan'))}</option></select></label>
-          <label class="rij"><input type="checkbox" data-l="autoMarkeringen"> <span>${JE.html(t('li.auto'))}</span></label>
-          <p class="hint">${JE.html(t('li.hint'))}</p>
-        </div>
-        <div class="onderaan"><button type="button" data-li="standaard">${JE.html(t('li.standaard'))}</button><button type="button" class="primair" data-li="sluit">${JE.html(t('sluiten'))}</button></div>`;
+      const keuze = (sleutel, opties) => el('select', { data: { l: sleutel } }, opties.map(([w, l]) => el('option', { value: w }, l)));
+      const schuif = (sleutel, min, max, stap) => el('input', { type: 'range', min, max, step: stap, data: { l: sleutel } });
+      const rij = (label, uitvoer, veld) => el('label', { klasse: 'rij2' }, el('span', null, label, ' ', uitvoer ? el('output', { data: { o: uitvoer } }) : null), veld);
+      d = el('dialog', { klasse: 'lees-instellingen-dlg', 'aria-labelledby': 'je-li-titel' },
+        el('h2', { id: 'je-li-titel' }, t('li.titel')),
+        el('div', { klasse: 'lees-instellingen' },
+          rij(t('li.letter'), null, keuze('letter', [['serif', t('li.serif')], ['sans', t('li.sans')], ['leesbaar', t('li.leesbaar')]])),
+          rij(t('li.grootte'), 'grootte', schuif('grootte', 14, 28, 1)),
+          rij(t('li.regel'), 'regel', schuif('regel', 1.3, 2.1, 0.1)),
+          rij(t('li.breedte'), 'breedte', schuif('breedte', 50, 110, 2)),
+          rij(t('li.uitlijning'), null, keuze('uitlijning', [['left', t('li.links')], ['justify', t('li.uitgevuld')]])),
+          rij(t('li.thema'), null, keuze('thema', [['licht', t('li.licht')], ['sepia', t('li.sepia')], ['donker', t('li.donker')]])),
+          rij(t('li.noten'), null, keuze('noten', [['naast', t('li.naast')], ['onderaan', t('li.onderaan')]])),
+          el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', data: { l: 'autoMarkeringen' } }), ' ', el('span', null, t('li.auto'))),
+          el('p', { klasse: 'hint' }, t('li.hint'))),
+        el('div', { klasse: 'onderaan' },
+          el('button', { type: 'button', data: { li: 'standaard' } }, t('li.standaard')),
+          el('button', { type: 'button', klasse: 'primair', data: { li: 'sluit' } }, t('sluiten'))));
       root.append(d);
       d.addEventListener('input', (e) => {
-        const el = e.target.closest('[data-l]');
-        if (!el) return;
-        const k = el.dataset.l;
-        const w = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
-        wijzigLezen({ [k]: w });
+        if (!e.isTrusted) return;
+        const v = e.target.closest('[data-l]');
+        if (!v) return;
+        const w = v.type === 'checkbox' ? v.checked : v.type === 'range' ? Number(v.value) : v.value;
+        wijzigLezen({ [v.dataset.l]: w });
         vulInstellingen(d);
       });
       d.addEventListener('click', (e) => {
+        if (!e.isTrusted) return;
         const b = e.target.closest('[data-li]');
         if (!b) return;
         if (b.dataset.li === 'sluit') d.close();
@@ -450,16 +461,16 @@
     d.showModal();
   }
   function vulInstellingen(d) {
-    for (const el of d.querySelectorAll('[data-l]')) {
-      const w = s.lezen[el.dataset.l];
-      if (el.type === 'checkbox') el.checked = !!w; else el.value = w;
+    for (const v of d.querySelectorAll('[data-l]')) {
+      const w = s.lezen[v.dataset.l];
+      if (v.type === 'checkbox') v.checked = !!w; else v.value = w;
     }
     d.querySelector('[data-o="grootte"]').textContent = `${s.lezen.grootte} px`;
     d.querySelector('[data-o="regel"]').textContent = String(s.lezen.regel);
     d.querySelector('[data-o="breedte"]').textContent = `${s.lezen.breedte}`;
   }
 
-  // ------------------------------------------------------------------ Kopieer voor AI (M 114)
+  // ------------------------------------------------------------------ Kopieer voor AI (M 114; standaard uit, regel 12)
   function platteTekst(metNoten, metFiches) {
     const regels = [];
     regels.push(`${meta.rechtscollege} — ${soortTitel()}`, `ECLI: ${meta.ecli}`);
@@ -471,48 +482,44 @@
     const noten = (tekst && tekst.noten) || {};
     if (metNoten && Object.keys(noten).length) {
       regels.push('', t('b.voetnoten') + ':');
-      for (const n of Object.keys(noten).sort((a, b) => a - b)) {
-        const d = document.createElement('div'); d.innerHTML = noten[n];
-        regels.push(`(${n}) ${JE.schoon(d.textContent)}`);
-      }
+      for (const n of Object.keys(noten).sort((a, b) => a - b)) regels.push(`(${n}) ${JE.schoon(JE.inhoudTekst(noten[n]))}`);
     }
     return regels.join('\n');
   }
 
   function openAi() {
     let d = root.querySelector('dialog.lees-ai');
-    if (!d) {
-      d = document.createElement('dialog');
-      d.className = 'lees-ai';
-      d.setAttribute('aria-labelledby', 'je-ai-titel');
-      root.append(d);
-      d.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-ai]');
-        if (!b) return;
-        if (b.dataset.ai === 'sluit') { d.close(); return; }
-        const gekozen = d.querySelector('input[name="je-ai"]:checked');
-        const opdracht = gekozen && gekozen.value === 'eigen' ? d.querySelector('textarea').value.trim() : (gekozen ? gekozen.value : '');
-        const inhoud = [opdracht, '', '---', referentie(), referentieUrl(), '', platteTekst(d.querySelector('[data-ai-noten]').checked, d.querySelector('[data-ai-fiches]').checked)].join('\n');
-        try {
-          await navigator.clipboard.writeText(inhoud);
-          b.textContent = t('b.ai.gekopieerd');
-          setTimeout(() => { b.textContent = t('b.ai.kopieer'); }, 2500);
-        } catch (err) { b.textContent = t('m.kopieerFout'); }
-      });
-    }
-    const opdrachten = inst.aiOpdrachten || [];
-    d.innerHTML = `<h2 id="je-ai-titel">${JE.html(t('b.ai'))}</h2>
-      <p class="hint">${JE.html(t('b.ai.intro'))}</p>
-      <div class="lees-ai">
-        ${opdrachten.map((o, i) => `<label class="rij"><input type="radio" name="je-ai" value="${JE.html(o)}"${i === 0 ? ' checked' : ''}> <span>${JE.html(o)}</span></label>`).join('')}
-        <label class="rij"><input type="radio" name="je-ai" value="eigen"> <span>${JE.html(t('b.ai.eigen'))}</span></label>
-        <textarea aria-label="${JE.html(t('b.ai.eigen'))}"></textarea>
-        <label class="rij"><input type="checkbox" data-ai-noten checked> <span>${JE.html(t('b.ai.noten'))}</span></label>
-        <label class="rij"><input type="checkbox" data-ai-fiches> <span>${JE.html(t('b.ai.fiches'))}</span></label>
-        <p class="hint">${JE.html(t('b.ai.privacy'))}</p>
-      </div>
-      <div class="onderaan"><button type="button" data-ai="sluit">${JE.html(t('sluiten'))}</button><button type="button" class="primair" data-ai="kopieer">${JE.html(t('b.ai.kopieer'))}</button></div>`;
-    d.querySelector('textarea').addEventListener('focus', () => { d.querySelector('input[value="eigen"]').checked = true; });
+    if (d) d.remove();
+    const opdrachten = (inst.aiOpdrachten || []).filter((o) => typeof o === 'string').slice(0, 20);
+    const eigen = el('textarea', { 'aria-label': t('b.ai.eigen') });
+    const kopieer = el('button', { type: 'button', klasse: 'primair', data: { ai: 'kopieer' } }, t('b.ai.kopieer'));
+    d = el('dialog', { klasse: 'lees-ai', 'aria-labelledby': 'je-ai-titel' },
+      el('h2', { id: 'je-ai-titel' }, t('b.ai')),
+      el('p', { klasse: 'hint' }, t('b.ai.intro')),
+      el('div', { klasse: 'lees-ai' },
+        opdrachten.map((o, i) => el('label', { klasse: 'rij' }, el('input', { type: 'radio', name: 'je-ai', value: o, checked: i === 0 }), ' ', el('span', null, o))),
+        el('label', { klasse: 'rij' }, el('input', { type: 'radio', name: 'je-ai', value: 'eigen', checked: !opdrachten.length }), ' ', el('span', null, t('b.ai.eigen'))),
+        eigen,
+        el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', data: { aiNoten: '1' }, checked: true }), ' ', el('span', null, t('b.ai.noten'))),
+        el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', data: { aiFiches: '1' } }), ' ', el('span', null, t('b.ai.fiches'))),
+        el('p', { klasse: 'hint' }, t('b.ai.privacy'))),
+      el('div', { klasse: 'onderaan' }, el('button', { type: 'button', data: { ai: 'sluit' } }, t('sluiten')), kopieer));
+    root.append(d);
+    eigen.addEventListener('focus', () => { d.querySelector('input[value="eigen"]').checked = true; });
+    d.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
+      const b = e.target.closest('[data-ai]');
+      if (!b) return;
+      if (b.dataset.ai === 'sluit') { d.close(); return; }
+      const gekozen = d.querySelector('input[name="je-ai"]:checked');
+      const opdracht = gekozen && gekozen.value === 'eigen' ? eigen.value.trim() : (gekozen ? gekozen.value : '');
+      const inhoud = [opdracht, '', '---', referentie(), referentieUrl(), '', platteTekst(d.querySelector('[data-ai-noten]').checked, d.querySelector('[data-ai-fiches]').checked)].join('\n');
+      try {
+        await navigator.clipboard.writeText(inhoud);
+        b.textContent = t('b.ai.gekopieerd');
+        setTimeout(() => { b.textContent = t('b.ai.kopieer'); }, 2500);
+      } catch (err) { b.textContent = t('m.kopieerFout'); }
+    });
     d.showModal();
   }
 
@@ -520,11 +527,13 @@
   async function zoekConclusie() {
     if (!(meta.hofCode === 'CASS' && meta.type === 'ARR')) return;
     const concEcli = meta.ecli.replace(':ARR.', ':CONC.');
+    if (!/^ECLI:BE:CASS:\d{4}:CONC\.[A-Z0-9.]+$/.test(concEcli)) return;
     const sleutel = 'conclusie:' + concEcli;
-    let info = await JE.opslag.lees(sleutel, null);
-    if (!info || Date.now() - info.tijd > 7 * 24 * 3600 * 1000) {
+    let info = await JE.opslag.cacheLees(sleutel).then((c) => c && c.data, () => null);
+    if (info && (typeof info !== 'object' || typeof info.bestaat !== 'boolean')) info = null;
+    if (!info) {
       const url = JE.juportal.beslissingUrl(concEcli, paginaTaal);
-      info = { tijd: Date.now(), bestaat: false, url };
+      info = { bestaat: false, url };
       try {
         const r = await fetch(url, { credentials: 'include' });
         if (r.ok) {
@@ -533,7 +542,7 @@
           if (c.ecli === concEcli) Object.assign(info, { bestaat: true, ag: c.advocaatGeneraal, agTitel: c.advocaatGeneraalTitel, pdf: c.pdf });
         }
       } catch (e) { /* geen conclusie of niet bereikbaar */ }
-      await JE.opslag.schrijf(sleutel, info);
+      await JE.opslag.cacheSchrijf(sleutel, info, 7 * 24 * 3600 * 1000).catch(() => {});
     }
     s.conclusie = info;
     if (info.bestaat) {
@@ -544,77 +553,74 @@
   }
 
   // ------------------------------------------------------------------ NL en FR naast elkaar (B 51)
-  async function wisselNaast(knop) {
+  async function wisselNaast(knopEl) {
     const raster = root.querySelector('.lees-raster');
     const bestaand = raster.querySelector('.lees-blad.tweede');
-    if (bestaand) { bestaand.remove(); raster.classList.remove('naast'); knop.setAttribute('aria-pressed', 'false'); requestAnimationFrame(plaatsZijnoten); return; }
+    if (bestaand) { bestaand.remove(); raster.classList.remove('naast'); knopEl.setAttribute('aria-pressed', 'false'); requestAnimationFrame(plaatsZijnoten); return; }
     const ander = andereTaal();
-    knop.disabled = true;
-    const blad = document.createElement('article');
-    blad.className = 'lees-blad tweede';
-    blad.setAttribute('lang', ander.taal.toLowerCase());
-    blad.innerHTML = `<p class="hof">${JE.html(ander.taal)}</p><p class="zacht">${JE.html(t('b.laden'))}</p>`;
+    if (!ander) return;
+    knopEl.disabled = true;
+    const blad = el('article', { klasse: 'lees-blad tweede', lang: ander.taal.toLowerCase() }, el('p', { klasse: 'hof' }, ander.taal), el('p', { klasse: 'zacht' }, t('b.laden')));
     raster.append(blad);
     raster.classList.add('naast');
-    knop.setAttribute('aria-pressed', 'true');
+    knopEl.setAttribute('aria-pressed', 'true');
     try {
-      const sleutel = 'pagina:' + ander.url;
-      let html = (await JE.opslag.cacheLees(sleutel) || {}).data;
-      if (!html) {
+      // Bewaard wordt enkel de gelezen structuur, niet de volledige HTML (review BR-08).
+      const sleutel = 'versie:' + ander.url;
+      let v = (await JE.opslag.cacheLees(sleutel).catch(() => null) || {}).data;
+      if (!v || typeof v !== 'object' || !Array.isArray(v.blokken)) {
         const r = await fetch(ander.url, { credentials: 'include' });
         if (!r.ok) throw new Error(String(r.status));
-        html = await r.text();
-        await JE.opslag.cacheSchrijf(sleutel, html, 7 * 24 * 3600 * 1000);
+        // DOMParser maakt een inert document: scripts worden niet uitgevoerd.
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const m2 = JE.juportal.leesBeslissing(doc);
+        const t2 = JE.juportal.leesTekst(doc);
+        v = { rechtscollege: m2.rechtscollege || '', titel: `${m2.soortTitel || ''} ${m2.datumTekst || ''}`.trim(), blokken: t2 ? t2.blokken : [] };
+        await JE.opslag.cacheSchrijf(sleutel, v, 7 * 24 * 3600 * 1000).catch(() => {});
       }
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const m2 = JE.juportal.leesBeslissing(doc);
-      const t2 = JE.juportal.leesTekst(doc);
-      blad.innerHTML = `<p class="hof">${JE.html(m2.rechtscollege)}</p><h2 style="font-size:var(--t-l)">${JE.html(m2.soortTitel)} ${JE.html(m2.datumTekst)}</h2><div class="lees-tekst"></div>`;
-      tekenTekst(blad.querySelector('.lees-tekst'), t2 ? { blokken: t2.blokken, noten: {} } : null);
+      const tekstEl = el('div', { klasse: 'lees-tekst' });
+      JE.vervang(blad, el('p', { klasse: 'hof' }, String(v.rechtscollege || '')), el('h2', { klasse: 'titel-tweede' }, String(v.titel || '')), tekstEl);
+      tekenTekst(tekstEl, v.blokken.length ? { blokken: v.blokken, noten: {} } : null);
     } catch (e) {
-      blad.innerHTML = `<p class="zacht">${JE.html(t('b.naastFout'))}</p>`;
+      JE.vervang(blad, el('p', { klasse: 'zacht' }, t('b.naastFout')));
     }
-    knop.disabled = false;
+    knopEl.disabled = false;
     requestAnimationFrame(plaatsZijnoten);
   }
 
   // ------------------------------------------------------------------ pdf (D 63)
-  async function downloadPdf(url, naam, knop) {
-    const oud = knop.textContent;
-    knop.disabled = true;
-    knop.textContent = t('b.laden');
+  async function downloadPdf(url, naam, knopEl) {
+    const veilig = JE.juportal.veiligeUrl(url);
+    if (!veilig || !/\/JUPORTAwork\/[^/]+\.pdf(\?|$)/.test(veilig)) return;
+    const oud = knopEl.textContent;
+    knopEl.disabled = true;
+    knopEl.textContent = t('b.laden');
     try {
-      const r = await fetch(url, { credentials: 'include' });
+      const r = await fetch(veilig, { credentials: 'include' });
       if (!r.ok) throw new Error(String(r.status));
       const blob = await r.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = naam;
+      const a = el('a', { download: naam });
+      a.href = URL.createObjectURL(blob); // controle:nagekeken — blob:-URL van een pdf die net van Juportal kwam
       document.body.append(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     } catch (e) {
-      window.open(url, '_blank', 'noopener');
+      window.open(veilig, '_blank', 'noopener');
     }
-    knop.disabled = false;
-    knop.textContent = oud;
+    knopEl.disabled = false;
+    knopEl.textContent = oud;
   }
 
   // ------------------------------------------------------------------ originele weergave (K 90)
   function toonTerugknop() {
-    let b = document.querySelector('.je-terugknop[data-terug]');
-    if (!b) {
-      b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'je-terugknop';
-      b.dataset.terug = '1';
-      b.textContent = t('b.leesweergaveKnop');
-      b.addEventListener('click', () => {
-        b.remove();
-        if (!root) bouw(); else document.body.classList.add('je-herstijld');
-      });
-      document.body.append(b);
-    }
+    if (document.querySelector('.je-terugknop[data-terug]')) return;
+    const b = el('button', { type: 'button', klasse: 'je-terugknop', data: { terug: '1' } }, t('b.leesweergaveKnop'));
+    b.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
+      b.remove();
+      if (!root) bouw(); else document.body.classList.add('je-herstijld');
+    });
+    document.body.append(b);
   }
 
   // ------------------------------------------------------------------ gebeurtenissen
@@ -624,35 +630,34 @@
 
   function koppel() {
     root.addEventListener('click', (e) => {
-      const el = e.target.closest('button, a');
-      if (!el || !root.contains(el)) return;
-      const d = el.dataset;
+      // Alleen echte klikken van de gebruiker: een script van de pagina kan geen acties uitlokken (review BR-02).
+      if (!e.isTrusted) return;
+      const doelEl = e.target.closest('button, a');
+      if (!doelEl || !root.contains(doelEl)) return;
+      const d = doelEl.dataset;
       if (d.b === 'kleiner' || d.b === 'groter') wijzigLezen({ grootte: Math.max(14, Math.min(28, s.lezen.grootte + (d.b === 'groter' ? 1 : -1))) });
       else if (d.b === 'instellingen') openInstellingen();
-      else if (d.b === 'ai') openAi();
-      else if (d.b === 'pdf') downloadPdf(meta.pdf, bestandsnaam(), el);
-      else if (d.b === 'pdfConclusie') downloadPdf(s.conclusie.pdf, bestandsnaam('concl'), el);
+      else if (d.b === 'ai' && inst.aiKopieren && inst.beleid.aiToegestaan) openAi();
+      else if (d.b === 'pdf' && inst.beleid.exportToegestaan) downloadPdf(meta.pdf, bestandsnaam(), doelEl);
+      else if (d.b === 'pdfConclusie' && inst.beleid.exportToegestaan && s.conclusie) downloadPdf(s.conclusie.pdf, bestandsnaam('concl'), doelEl);
       else if (d.b === 'print') window.print();
-      else if (d.b === 'naast') wisselNaast(el);
+      else if (d.b === 'naast') wisselNaast(doelEl);
       else if (d.b === 'zoeken') openZoeken({});
       else if (d.b === 'wieCiteert') openZoeken({ ecli: meta.ecli, ecliAangehaald: true });
       else if (d.b === 'origineel') { document.body.classList.remove('je-herstijld'); toonTerugknop(); window.scrollTo(0, 0); }
       else if (d.b === 'kopieer') {
-        JE.citaat.kopieer(referentie(), referentieUrl()).then(() => { el.textContent = t('bewaard.gekopieerd'); setTimeout(() => { el.textContent = t('b.kopieer'); }, 2500); });
-      } else if (d.spring) { e.preventDefault(); root.querySelector('#' + d.spring).scrollIntoView({ block: 'start' }); }
+        JE.citaat.kopieer(referentie(), referentieUrl()).then(() => { doelEl.textContent = t('bewaard.gekopieerd'); setTimeout(() => { doelEl.textContent = t('b.kopieer'); }, 2500); });
+      } else if (d.spring) { e.preventDefault(); const k = root.querySelector('#' + CSS.escape(d.spring)); if (k) k.scrollIntoView({ block: 'start' }); }
       else if (d.term) springTerm(Number(d.term));
       else if (d.rol) { e.preventDefault(); openZoeken({ rolnummer: d.rol }); }
       else if (d.art) { e.preventDefault(); openZoeken({ wetsartikelTekst: `art. ${d.art} ${d.afk}` }); }
-      else if (d.noot) {
-        e.preventDefault();
-        toonNoot(d.noot, el);
-      }
+      else if (d.noot) { e.preventDefault(); toonNoot(d.noot, doelEl); }
     });
     // Nummer en voetnoot lichten samen op (B 43).
     const licht = (e, aan) => {
-      const el = e.target.closest && e.target.closest('[data-noot]');
-      if (!el) return;
-      root.querySelectorAll(`[data-noot="${el.dataset.noot}"]`).forEach((x) => x.classList.toggle('licht', aan));
+      const x = e.target.closest && e.target.closest('[data-noot]');
+      if (!x) return;
+      root.querySelectorAll(`[data-noot="${CSS.escape(x.dataset.noot)}"]`).forEach((y) => y.classList.toggle('licht', aan));
     };
     root.addEventListener('mouseover', (e) => licht(e, true));
     root.addEventListener('mouseout', (e) => licht(e, false));
@@ -661,23 +666,27 @@
     window.addEventListener('resize', () => requestAnimationFrame(plaatsZijnoten));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => plaatsZijnoten());
 
-    // Bij kopiëren van tekst de referentie toevoegen (D 62).
+    // Bij kopiëren van tekst de referentie toevoegen (D 62). De HTML-versie voor het klembord
+    // wordt opgebouwd uit gekloonde DOM-knopen (geen pagina-HTML als tekst).
     document.addEventListener('copy', (e) => {
       const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !document.body.classList.contains('je-herstijld')) return;
-      const anker = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-      if (!anker || !anker.closest('.lees-tekst, .lees-noten')) return;
+      if (!sel || sel.isCollapsed || sel.rangeCount !== 1 || !document.body.classList.contains('je-herstijld')) return;
+      // De HELE selectie moet binnen de leestekst of de voetnoten liggen (review BR-01).
+      const bereik = sel.getRangeAt(0);
+      const gemeen = bereik.commonAncestorContainer.nodeType === 1 ? bereik.commonAncestorContainer : bereik.commonAncestorContainer.parentElement;
+      if (!gemeen || !gemeen.closest('.lees-tekst, .lees-noten') || !root.contains(gemeen)) return;
       const ref = referentie();
       const url = referentieUrl();
-      const div = document.createElement('div');
-      div.append(sel.getRangeAt(0).cloneContents());
+      // Klembord-HTML opnieuw opbouwen uit een witte lijst (geen gekloonde knopen rechtstreeks).
+      const houder = el('div', null, veiligeKopie(bereik.cloneContents()), el('p', null, url ? el('a', { href: url }, ref) : ref));
       e.clipboardData.setData('text/plain', `${sel.toString()}\n\n${ref}`);
-      e.clipboardData.setData('text/html', `${div.innerHTML}<p><a href="${JE.html(url)}">${JE.html(ref)}</a></p>`);
+      e.clipboardData.setData('text/html', new XMLSerializer().serializeToString(houder)); // controle:nagekeken — houder opgebouwd met JE.el uit een witte lijst (review BR-01)
       e.preventDefault();
     });
 
     // Sneltoetsen in de leesweergave.
     document.addEventListener('keydown', (e) => {
+      if (!e.isTrusted) return;
       if (!document.body.classList.contains('je-herstijld') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target.matches('input, textarea, select') || root.querySelector('dialog[open]')) return;
       if (e.key === 'n') springTerm(1);
@@ -688,21 +697,38 @@
     if (termen.length) setTimeout(() => springTerm(1), 300);
   }
 
-  /** Voetnoot tonen: naast de tekst (scrollen en oplichten) of als venstertje (smal scherm / onderaan). */
+  /**
+   * Gekopieerde inhoud opnieuw opbouwen: alleen tekst, alinea's, koppen, regeleindes, eenvoudige
+   * opmaak en https-links naar Juportal of extern; alle andere elementen en ALLE attributen vallen weg.
+   */
+  function veiligeKopie(bron) {
+    const toegelaten = ['p', 'h2', 'h3', 'br', 'b', 'strong', 'i', 'em', 'u', 'sup', 'sub', 'mark'];
+    const frag = document.createDocumentFragment();
+    for (const k of bron.childNodes) {
+      if (k.nodeType === 3) { frag.append(k.textContent); continue; }
+      if (k.nodeType !== 1) continue;
+      const tag = k.tagName.toLowerCase();
+      if (tag === 'a') {
+        const href = JE.juportal.veiligeUrl(k.getAttribute('href') || '', { extern: true });
+        frag.append(href ? el('a', { href }, veiligeKopie(k)) : veiligeKopie(k));
+      } else if (toegelaten.includes(tag)) frag.append(el(tag, null, veiligeKopie(k)));
+      else frag.append(veiligeKopie(k));
+    }
+    return frag;
+  }
+
+  /** Voetnoot tonen: naast de tekst (oplichten) of als venstertje (smal scherm / onderaan). */
   function toonNoot(nr, bron) {
-    const zij = root.querySelector(`.lees-noten.naast:not([hidden]) #je-noot-${nr}`);
+    const zij = root.querySelector(`.lees-noten.naast:not([hidden]) [data-noot="${CSS.escape(nr)}"]`);
     if (zij && zij.offsetParent) {
       zij.classList.add('licht');
       setTimeout(() => zij.classList.remove('licht'), 1600);
       return;
     }
     root.querySelectorAll('.lees-popnoot').forEach((p) => p.remove());
-    const bronNoot = root.querySelector(`.lees-noten.onderaan [data-noot="${nr}"]`);
+    const bronNoot = root.querySelector(`.lees-noten.onderaan [data-noot="${CSS.escape(nr)}"]`);
     if (!bronNoot) return;
-    const pop = document.createElement('div');
-    pop.className = 'lees-popnoot';
-    pop.setAttribute('role', 'note');
-    pop.innerHTML = bronNoot.innerHTML;
+    const pop = el('div', { klasse: 'lees-popnoot', role: 'note' }, [...bronNoot.childNodes].map((k) => k.cloneNode(true)));
     const r = bron.getBoundingClientRect();
     const rr = root.getBoundingClientRect();
     pop.style.top = `${r.bottom - rr.top + 6}px`;

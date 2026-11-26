@@ -362,12 +362,75 @@ niet. Daarom werkt de samenwerking via de pagina zelf en via het klembord/bestan
      hetzelfde beginsel (bv. drie labels voor ongerechtvaardigde verrijking) samen
      selecteerbaar met één klik.
 
+## O. Beveiliging en goedkeuring
+De extensie moet goedgekeurd kunnen worden door de IT-dienst van de organisatie, die
+standaard alle extensies blokkeert. Ontwikkelaarsmodus en uitgepakte extensies zijn daar
+normaal niet toegelaten; die beleidsregels worden niet omzeild. De harde regels voor de build
+staan in `CLAUDE.md` en gaan voor op alle andere functies: een functie die er niet aan voldoet,
+wordt optioneel en staat standaard uit, of wordt weggelaten uit de versie voor de organisatie.
+
+125. Rechten tot het minimum beperkt (zie `CLAUDE.md`), met optionele rechten voor extra
+     bronnen.
+126. Geen externe verbindingen behalve Juportal (een website van de federale overheid,
+     FOD Justitie), tenzij de gebruiker zelf een bron aanzet.
+127. Alle gegevens lokaal; niets via synchronisatie van de browser.
+128. Back-up/export van markeringen en notities alleen als bestand dat de gebruiker zelf
+     bewaart.
+129. Veilige verwerking van pagina-inhoud (geen injectie van scripts mogelijk).
+130. Automatische tests en beveiligingscontrole (linter met beveiligingsregels, controle van
+     bibliotheken) bij elke versie.
+131. **Beheerinstellingen voor de IT-dienst** via `managed storage` (beleid dat de IT-dienst
+     centraal kan opleggen): AI-functies uit, notities uit, extra bronnen uit/aan,
+     exportfuncties uit/aan. Wat de IT-dienst vastlegt, kan de gebruiker niet wijzigen.
+132. Versiebeheer met duidelijke versienummers en een wijzigingslogboek (CHANGELOG.md), zodat
+     de IT-dienst weet wat er in elke versie veranderde.
+133. **IT-dossier** (map `docs/it-dossier/`), in het Nederlands en het Frans:
+     - beschrijving op één pagina: wat de extensie doet en voor wie;
+     - tabel van alle rechten (permissions) met verantwoording;
+     - privacyverklaring en overzicht van de gegevensstromen (browser ↔ Juportal);
+     - lijst van externe bibliotheken met versie en licentie (SBOM);
+     - resultaten van de beveiligingscontroles;
+     - lijst van de beheerinstellingen (punt 131) en hun standaardwaarden;
+     - procedure voor updates, en contactpersoon voor onderhoud en incidenten.
+     Bij te houden na elke fase.
+134. Verspreiding: als niet-openbare ("unlisted") extensie in de Chrome Web Store en/of Edge
+     Add-ons, of als pakket dat de IT-dienst zelf verspreidt. De keuze hangt af van de
+     procedure van de IT-dienst.
+
+## P. Veiligheid en vertrouwen
+Uitgangspunt: de extensie heeft geen enkel gegeven van gebruikers nodig en verzamelt niets.
+Geldt bovenop sectie O en gaat voor op andere functies (harde regels in `CLAUDE.md`).
+
+135. Pagina "Privacy" in de extensie zelf, in gewone taal: wat de extensie doet, welke rechten
+     ze heeft en waarom, en dat ze niets verzamelt of verstuurt.
+136. Instellingenknop "Alle gegevens wissen" en automatisch wissen van de cache.
+137. `SECURITY.md` met een contactadres om beveiligingsproblemen te melden en hoe die
+     behandeld worden.
+138. Automatische controles bij elke versie: linter met beveiligingsregels, controle van
+     bibliotheken, tests; resultaten in het IT-dossier.
+139. Onafhankelijke beveiligingsreview vóór elke publicatie: een aparte sessie die de code niet
+     zelf schreef, controleert rechten, berichtverkeer, opslag, omgang met pagina-inhoud en
+     netwerkverkeer, en rapporteert in `docs/it-dossier/`.
+
+Voor de opdrachtgever zelf (geen code): tweestapsverificatie op alle accounts waarmee de
+extensie gepubliceerd of beheerd wordt (GitHub, Chrome Web Store, Edge Add-ons), met een apart
+account alleen voor de extensie; de extensie nooit verkopen of overdragen aan derden; bij
+publicatie de broncode openbaar maken.
+
+Gevolgen voor andere secties: sectie H (andere bronnen) alleen via optionele rechten en
+standaard uit (punt 79); sectie I en "Kopieer voor AI" (punt 114, en 115) standaard uit en
+door beleid uit te schakelen; notities (sectie C, F) met waarschuwing over het beroepsgeheim en
+volledig uit te schakelen.
+
 ---
 
 ## Fasen (voorstel)
 
 **Vormgeving en gebruiksgemak (K 90–100) gelden voor elke fase**, niet als laatste
 stap: elk nieuw scherm volgt meteen het ontwerpsysteem en de regels van sectie K.
+**Beveiliging (secties O en P) geldt eveneens voor elke fase en gaat voor**: na elke fase het
+IT-dossier, de CHANGELOG en de beveiligingscontrole bijwerken; vóór elke publicatie een
+onafhankelijke beveiligingsreview.
 
 - **Fase 0 — Fundament:** projectstructuur, manifest, Juportal-adapter (selectors,
   veldnamen, URL's), centrale tekstpatronen NL/FR, opslag, instellingen,

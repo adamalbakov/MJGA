@@ -16,6 +16,7 @@
   const api = JE.api;
   const ZV = JE.zoekvraag;
   const t = (k, v) => JE.t(k, v);
+  const el = JE.el; // veilige DOM-opbouw, nooit innerHTML (CLAUDE.md, regel 18)
   const JUPORTAL_ORIGINS = JE.juportal.domeinen.map((d) => `https://${d}/*`);
   const LIJSTEN_GELDIG_MS = 7 * 24 * 3600 * 1000;
   const RECHTSGEBIED_BELASTING = '09'; // waarde in de Juportal-lijst (vastgesteld 26-11-2026)
@@ -38,6 +39,7 @@
   // ================================================================ start
 
   async function start() {
+    JE.opslag.opruimen().catch(() => {}); // verlopen tijdelijke opslag en oude geschiedenis wissen
     s.inst = await JE.opslag.instellingen();
     JE.zetTaal(s.inst.taal);
     JE.pasThemaToe(s.inst.thema);
@@ -53,7 +55,7 @@
     koppelGebeurtenissen();
     const uitLink = leesLink();
     if (uitLink) {
-      s.z = { ...ZV.leeg(), ...uitLink };
+      s.z = ZV.schoonZoekopdracht(uitLink);
       zetFormulier(s.z);
       if (s.z.wetsartikelTekst || (s.z.basisWet || []).length) $('#secWet').open = true;
       if (s.z.ecli || s.z.rolnummer) $('#secEcli').open = true;
@@ -66,7 +68,7 @@
   }
 
   function standaardZoekopdracht() {
-    return { ...ZV.leeg(), ...(s.inst.standaardZoekopdracht || {}) };
+    return ZV.schoonZoekopdracht({ ...ZV.leeg(), ...(s.inst.standaardZoekopdracht || {}) });
   }
 
   // ================================================================ keuzelijsten van Juportal
@@ -169,16 +171,23 @@
     return it ? it.tekst : String(w);
   }
 
+  /** Label (chip) met een knop: × om weg te halen of ↺ om terug te zetten. Veilige DOM-opbouw. */
+  function chip(tekst, data, knopLabel, opties) {
+    const o = opties || {};
+    return el('span', { klasse: o.uit ? 'chip uit' : 'chip', titel: o.titel },
+      tekst,
+      data ? el('button', { type: 'button', data, 'aria-label': knopLabel, titel: knopLabel }, o.terug ? '↺' : '×') : null);
+  }
+
   function tekenThesGekozen() {
     const namen = { thesCas1: 'CAS', thesCas: 'CAS', thesUtu1: 'UTU', thesUtu: 'UTU' };
     const chips = [];
     for (const k of Object.keys(namen)) {
       for (const w of s.z[k] || []) {
-        chips.push(`<span class="chip">${namen[k]}: ${JE.html(naamInLijst(k, w))}` +
-          `<button type="button" data-weg-thes="${k}" data-waarde="${JE.html(w)}" aria-label="${JE.html(t('weghalen'))}" title="${JE.html(t('weghalen'))}">×</button></span>`);
+        chips.push(chip(`${namen[k]}: ${naamInLijst(k, w)}`, { wegThes: k, waarde: w }, t('weghalen')));
       }
     }
-    $('#thesGekozen').innerHTML = chips.join('');
+    JE.vervang($('#thesGekozen'), chips);
     const enkelCass = (s.z.rechtscolleges || []).length === 1 && s.z.rechtscolleges[0] === '1';
     const utu = (s.z.thesUtu1 || []).length + (s.z.thesUtu || []).length;
     const advies = $('#thesAdvies');
@@ -192,13 +201,13 @@
     const knoppen = [];
     for (const w of s.inst.favorieteRechtscolleges || []) {
       const aan = (s.z.rechtscolleges || []).includes(String(w));
-      knoppen.push(`<button type="button" data-snel-rc="${JE.html(w)}" aria-pressed="${aan}">${JE.html(naamInLijst('rechtscolleges', w))}</button>`);
+      knoppen.push(el('button', { type: 'button', data: { snelRc: w }, 'aria-pressed': String(aan) }, naamInLijst('rechtscolleges', w)));
     }
     if (!s.lijsten || (s.lijsten.rechtsgebieden || []).some((o) => o.waarde === RECHTSGEBIED_BELASTING)) {
       const aan = (s.z.rechtsgebieden || []).includes(RECHTSGEBIED_BELASTING);
-      knoppen.push(`<button type="button" data-snel-rg="${RECHTSGEBIED_BELASTING}" aria-pressed="${aan}">${JE.html(t('snel.belasting'))}</button>`);
+      knoppen.push(el('button', { type: 'button', data: { snelRg: RECHTSGEBIED_BELASTING }, 'aria-pressed': String(aan) }, t('snel.belasting')));
     }
-    $('#snelknoppen').innerHTML = knoppen.join('');
+    JE.vervang($('#snelknoppen'), knoppen);
   }
 
   function favorieteWetten() {
@@ -226,21 +235,21 @@
     const nummer = items.some((it) => JE.wetboeken.vraagtNummer(it));
     $('#wetDatumVelden').hidden = !datum && !z.basisWetDatum && !z.basisWetNr;
     $('#wetNrVeld').hidden = !nummer && !z.basisWetNr;
-    $('#wetGekozen').innerHTML = items.map((it) => `<span class="chip">${JE.html(JE.wetboeken.leesbaar(it.tekst))}` +
-      `<button type="button" data-weg-wet="${JE.html(it.waarde)}" aria-label="${JE.html(t('weghalen'))}: ${JE.html(it.tekst)}" title="${JE.html(t('weghalen'))}">×</button></span>`).join('');
+    JE.vervang($('#wetGekozen'), items.map((it) => chip(JE.wetboeken.leesbaar(it.tekst), { wegWet: it.waarde }, `${t('weghalen')}: ${it.tekst}`)));
     // Oud en nieuw recht: voorstel om het andere wetboek mee te nemen.
     const labels = items.map((it) => it.tekst);
-    let voorstel = '';
+    let voorstel = null;
     for (const paar of JE.wetboeken.oudNieuw) {
       const [heeft, mist] = labels.includes(paar[0]) && !labels.includes(paar[1]) ? paar
         : labels.includes(paar[1]) && !labels.includes(paar[0]) ? [paar[1], paar[0]] : [null, null];
       const optie = mist && ((s.lijsten && s.lijsten.basisWet) || []).find((o) => o.tekst === mist);
       if (optie) {
-        voorstel = `<div class="melding klein voorstel"><span>${JE.html(t('wet.oudNieuw', { heeft: JE.wetboeken.leesbaar(heeft), mist: JE.wetboeken.leesbaar(mist) }))}</span>` +
-          `<button type="button" class="klein" data-voeg-wet="${JE.html(optie.waarde)}">${JE.html(t('wet.oudNieuwKnop', { mist: JE.wetboeken.leesbaar(mist) }))}</button></div>`;
+        voorstel = el('div', { klasse: 'melding klein voorstel' },
+          el('span', null, t('wet.oudNieuw', { heeft: JE.wetboeken.leesbaar(heeft), mist: JE.wetboeken.leesbaar(mist) })),
+          el('button', { type: 'button', klasse: 'klein', data: { voegWet: optie.waarde } }, t('wet.oudNieuwKnop', { mist: JE.wetboeken.leesbaar(mist) })));
       }
     }
-    $('#wetOudNieuw').innerHTML = voorstel;
+    JE.vervang($('#wetOudNieuw'), voorstel);
     $('#ookInTekstUitleg').hidden = !$('#ookInTekst').checked;
   }
 
@@ -338,20 +347,16 @@
     const z = leesFormulier();
     const labels = [];
     const k = ZV.koppeltekensAfschermen(z.expressie, z.geenAanhalingstekens);
-    for (const w of k.gewijzigd) {
-      labels.push(`<span class="chip" title="${JE.html(t('lab.koppel.uitleg'))}">${JE.html(t('lab.koppel', { w }))}` +
-        `<button type="button" data-lab-koppel="${JE.html(w)}" aria-label="${JE.html(t('lab.ongedaan'))}" title="${JE.html(t('lab.ongedaan'))}">×</button></span>`);
-    }
+    for (const w of k.gewijzigd) labels.push(chip(t('lab.koppel', { w }), { labKoppel: w }, t('lab.ongedaan'), { titel: t('lab.koppel.uitleg') }));
     for (const w of z.geenAanhalingstekens || []) {
       if (!z.expressie.includes(w)) continue;
-      labels.push(`<span class="chip uit">${JE.html(t('lab.koppelUit', { w }))}` +
-        `<button type="button" data-lab-koppel-terug="${JE.html(w)}" aria-label="${JE.html(t('lab.terug'))}" title="${JE.html(t('lab.terug'))}">↺</button></span>`);
+      labels.push(chip(t('lab.koppelUit', { w }), { labKoppelTerug: w }, t('lab.terug'), { uit: true, terug: true }));
     }
     const d = ZV.datumUitTekst(z.expressie);
     if (d.datum && !z.datumVan && !z.datumTot) {
       labels.push(z.datumInTekst
-        ? `<span class="chip uit">${JE.html(t('lab.datumUit', { d: d.gevonden }))}<button type="button" data-lab-datum="terug" aria-label="${JE.html(t('lab.terug'))}" title="${JE.html(t('lab.terug'))}">↺</button></span>`
-        : `<span class="chip" title="${JE.html(t('lab.datum.uitleg'))}">${JE.html(t('lab.datum', { d: d.gevonden }))}<button type="button" data-lab-datum="uit" aria-label="${JE.html(t('lab.ongedaan'))}" title="${JE.html(t('lab.ongedaan'))}">×</button></span>`);
+        ? chip(t('lab.datumUit', { d: d.gevonden }), { labDatum: 'terug' }, t('lab.terug'), { uit: true, terug: true })
+        : chip(t('lab.datum', { d: d.gevonden }), { labDatum: 'uit' }, t('lab.ongedaan'), { titel: t('lab.datum.uitleg') }));
     }
     // "art. 49 WIB 92" in de zoekbalk (punt 121)
     const a = ZV.artikelUitTekst(z.expressie);
@@ -359,35 +364,27 @@
       const optie = ZV.zoekOptie(s.lijsten && s.lijsten.basisWet, a.juportal);
       const wet = JE.wetboeken.leesbaar(a.juportal);
       labels.push(z.artikelInTekst || !optie
-        ? `<span class="chip uit">${JE.html(t('lab.artUit', { g: a.gevonden }))}${optie ? `<button type="button" data-lab-art="terug" aria-label="${JE.html(t('lab.terug'))}" title="${JE.html(t('lab.terug'))}">↺</button>` : ''}</span>`
-        : `<span class="chip" title="${JE.html(t('lab.art.uitleg'))}">${JE.html(t('lab.art', { g: a.gevonden, wet, art: a.artikel }))}<button type="button" data-lab-art="uit" aria-label="${JE.html(t('lab.ongedaan'))}" title="${JE.html(t('lab.ongedaan'))}">×</button></span>`);
+        ? chip(t('lab.artUit', { g: a.gevonden }), optie ? { labArt: 'terug' } : null, t('lab.terug'), { uit: true, terug: true })
+        : chip(t('lab.art', { g: a.gevonden, wet, art: a.artikel }), { labArt: 'uit' }, t('lab.ongedaan'), { titel: t('lab.art.uitleg') }));
     }
     // Gekozen wettelijke bepaling (omgekeerd: de keuze als label onder de zoekbalk)
     const wetten = gekozenWetten(z);
     if (wetten.length || z.basisWetArt) {
       const namen = wetten.map((it) => JE.wetboeken.leesbaar(it.tekst)).join(' / ') || '…';
       const art = ZV.artikelNormaal(z.basisWetArt || '');
-      labels.push(`<span class="chip">${JE.html(art ? t('lab.wet', { art, wet: namen }) : t('lab.wetZonderArt', { wet: namen }))}` +
-        `<button type="button" data-lab-wet="weg" aria-label="${JE.html(t('weghalen'))}" title="${JE.html(t('weghalen'))}">×</button></span>`);
+      labels.push(chip(art ? t('lab.wet', { art, wet: namen }) : t('lab.wetZonderArt', { wet: namen }), { labWet: 'weg' }, t('weghalen')));
       // Vangnet (punt 123)
       if (art && wetten.length) {
         const plan = ZV.zoekplan(z, wetten.map((it) => it.tekst));
-        const tekst = plan.find((d) => d.id === 'tekst');
-        if (tekst) {
-          labels.push(`<span class="chip" title="${JE.html(t('lab.vangnet.uitleg', { expr: tekst.params.expressie }))}">${JE.html(t('lab.vangnet'))}` +
-            `<button type="button" data-lab-vangnet="uit" aria-label="${JE.html(t('lab.ongedaan'))}" title="${JE.html(t('lab.ongedaan'))}">×</button></span>`);
-        } else if (z.ookInTekst === false) {
-          labels.push(`<span class="chip uit">${JE.html(t('lab.vangnetUit'))}<button type="button" data-lab-vangnet="aan" aria-label="${JE.html(t('lab.terug'))}" title="${JE.html(t('lab.terug'))}">↺</button></span>`);
-        } else {
-          labels.push(`<span class="chip uit" title="${JE.html(t('lab.vangnetGeen.uitleg'))}">${JE.html(t('lab.vangnetGeen'))}</span>`);
-        }
+        const tekstDeel = plan.find((x) => x.id === 'tekst');
+        if (tekstDeel) labels.push(chip(t('lab.vangnet'), { labVangnet: 'uit' }, t('lab.ongedaan'), { titel: t('lab.vangnet.uitleg', { expr: tekstDeel.params.expressie }) }));
+        else if (z.ookInTekst === false) labels.push(chip(t('lab.vangnetUit'), { labVangnet: 'aan' }, t('lab.terug'), { uit: true, terug: true }));
+        else labels.push(chip(t('lab.vangnetGeen'), null, '', { uit: true, titel: t('lab.vangnetGeen.uitleg') }));
       }
     }
     const rol = ZV.rolnummerPatroon(z.rolnummer);
-    if (rol && rol !== z.rolnummer.toUpperCase()) {
-      labels.push(`<span class="chip" title="${JE.html(t('lab.rol.uitleg'))}">${JE.html(t('lab.rol', { r: rol }))}</span>`);
-    }
-    $('#labels').innerHTML = labels.join('');
+    if (rol && rol !== z.rolnummer.toUpperCase()) labels.push(chip(t('lab.rol', { r: rol }), null, '', { titel: t('lab.rol.uitleg') }));
+    JE.vervang($('#labels'), labels);
   }
 
   function werkControleBij(bijVersturen) {
@@ -399,7 +396,7 @@
       regels.push([bijVersturen ? 'fout' : 'let-op', f]);
     }
     for (const w of c.waarschuwingen) regels.push(['let-op', w]);
-    $('#controle').innerHTML = regels.map(([soort, tekst]) => `<p class="${soort}">${JE.html(tekst)}</p>`).join('');
+    JE.vervang($('#controle'), regels.map(([soort, tekst]) => el('p', { klasse: soort }, tekst)));
     return c;
   }
 
@@ -420,13 +417,10 @@
       s.z.basisWet = [String(optie.waarde)];
       if (widgets.wetboeken) widgets.wetboeken.zetGekozen(s.z.basisWet);
     }
-    let html;
-    if (optie) html = t('wet.herkend', { art: JE.html(w.artikel), wet: JE.html(JE.wetboeken.leesbaar(optie.tekst)) });
-    else if (w.juportal) html = t('wet.nietInLijst', { art: JE.html(w.artikel), wet: JE.html(w.juportal) });
-    else if (w.rest) html = t('wet.afkOnbekend', { art: JE.html(w.artikel), afk: JE.html(w.rest) });
-    else html = t('wet.geenWetboek', { art: JE.html(w.artikel) });
-    uitleg.innerHTML = html;
-  }
+    if (optie) uitleg.textContent = t('wet.herkend', { art: w.artikel, wet: JE.wetboeken.leesbaar(optie.tekst) });
+    else if (w.juportal) uitleg.textContent = t('wet.nietInLijst', { art: w.artikel, wet: w.juportal });
+    else if (w.rest) uitleg.textContent = t('wet.afkOnbekend', { art: w.artikel, afk: w.rest });
+    else uitleg.textContent = t('wet.geenWetboek', { art: w.artikel });  }
 
   function werkSamenvattingenBij() {
     const z = leesFormulier();
@@ -517,7 +511,12 @@
     if (!opnieuwOphalen) {
       for (const d of s.res.delen) {
         const cache = await JE.opslag.cacheLees(d.sleutel);
-        if (cache) Object.assign(d, cache.data, { uitCache: true, tijd: cache.tijd, klaar: true });
+        if (cache && cache.data && Array.isArray(cache.data.items)) {
+          // Ook wat uit de opslag komt, wordt nagekeken (review BR-04).
+          const items = cache.data.items.map(JE.juportal.schoonResultaat).filter(Boolean);
+          const rest = JE.juportal.schoonResultatenData({ totaal: cache.data.totaal, heeftVolgende: cache.data.heeftVolgende, filters: cache.data.filters, resultaten: [] });
+          Object.assign(d, { items, totaal: rest.totaal, heeftVolgende: rest.heeftVolgende, filters: rest.filters, duur: Number(cache.data.duur) || 0, uitCache: true, tijd: cache.tijd, klaar: true });
+        }
       }
     }
     voegSamen();
@@ -601,8 +600,10 @@
     return s.res && s.res.delen.find((d) => d.opdrachtId === opdrachtId);
   }
 
-  api.runtime.onMessage.addListener((b) => {
-    if (!b || b.doel !== 'zoekscherm') return false;
+  api.runtime.onMessage.addListener((b, afzender) => {
+    // Alleen berichten van de eigen extensie (achtergrond), in de verwachte vorm (regel 18).
+    if (!afzender || afzender.id !== api.runtime.id || afzender.tab) return false;
+    if (!b || typeof b !== 'object' || b.doel !== 'zoekscherm' || typeof b.opdrachtId !== 'string') return false;
     const d = deelVoor(b.opdrachtId);
     if (!d) return false;
     if (b.type === 'je:voortgang') {
@@ -645,7 +646,7 @@
     if (s.bezig === d) s.bezig = null;
     const eersteKeer = !s.res.items.length;
     const gezien = new Set(d.items.map((r) => r.ecli));
-    for (const r of data.resultaten) if (!gezien.has(r.ecli)) { d.items.push(r); gezien.add(r.ecli); }
+    for (const r of data.resultaten.map(JE.juportal.schoonResultaat).filter(Boolean)) if (!gezien.has(r.ecli)) { d.items.push(r); gezien.add(r.ecli); }
     d.totaal = data.totaal || d.items.length;
     d.heeftVolgende = data.heeftVolgende;
     d.filters = data.filters;
@@ -656,7 +657,7 @@
     tekenResultaten();
     if (eersteKeer) $('#resTitel').focus();
     const bewaar = { items: d.items, totaal: d.totaal, heeftVolgende: d.heeftVolgende, filters: d.filters, duur: d.duur };
-    JE.opslag.cacheSchrijf(d.sleutel, bewaar, (s.inst.cacheUren || 24) * 3600 * 1000);
+    JE.opslag.cacheSchrijf(d.sleutel, bewaar); // bewaartermijn volgens de instellingen
     volgendDeel(); // vangnet: tweede zoekopdracht pas na de eerste (Juportal ontzien)
   }
 
@@ -739,9 +740,9 @@
   }
 
   function filterKnoppen(houder, label, soort, telling, naamFn) {
-    if (!telling.length) { $(houder).innerHTML = ''; return; }
-    $(houder).innerHTML = `<span>${JE.html(label)}</span>` + telling.map(([k, n]) =>
-      `<button type="button" data-filter="${soort}" data-waarde="${JE.html(k)}" aria-pressed="${s.filter[soort].has(k)}">${JE.html(naamFn ? naamFn(k) : k)} <span class="badge">${n}</span></button>`).join('');
+    JE.vervang($(houder), telling.length ? [el('span', null, label), telling.map(([k, n]) =>
+      el('button', { type: 'button', data: { filter: soort, waarde: k }, 'aria-pressed': String(s.filter[soort].has(k)) },
+        naamFn ? naamFn(k) : k, ' ', el('span', { klasse: 'badge' }, String(n))))] : null);
   }
 
   const getal = (n) => Number(n).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE');
@@ -750,7 +751,7 @@
     const r = s.res;
     $('#leeg').hidden = !!r;
     $('#resultatenKop').hidden = !r;
-    if (!r) { $('#lijst').innerHTML = ''; $('#meerKnoppen').innerHTML = ''; return; }
+    if (!r) { $('#lijst').replaceChildren(); $('#meerKnoppen').replaceChildren(); return; }
     const verborgen = new Set(s.inst.verborgenRechtscolleges || []);
     const basis = r.items.filter((x) => !verborgen.has(x.rechtscollege));
     const items = zichtbareItems();
@@ -768,19 +769,20 @@
     if (geladen && items.length !== geladen) titel += t('res.getoond', { n: items.length });
     $('#resTitel').textContent = titel;
 
-    const bron = $('#resBron');
     const uitCache = r.delen.filter((d) => d.uitCache);
     const duur = r.delen.filter((d) => !d.uitCache).reduce((n, d) => n + (d.duur || 0), 0);
-    let bronHtml = '';
-    if (uitCache.length) {
-      const tijd = new Date(Math.min(...uitCache.map((d) => d.tijd))).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
-      bronHtml += `${JE.html(t('res.cache', { tijd }))} <button type="button" class="link" id="knopOpnieuw">${JE.html(t('res.opnieuw'))}</button> `;
+    const bron = [];
+    if (!geladen && !bezig) bron.push(t('res.geenTip'));
+    else {
+      if (uitCache.length) {
+        const tijd = new Date(Math.min(...uitCache.map((d) => d.tijd))).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
+        bron.push(t('res.cache', { tijd }), ' ', el('button', { type: 'button', klasse: 'link', id: 'knopOpnieuw' }, t('res.opnieuw')), ' ');
+      }
+      if (duur) bron.push(t('res.duur', { s: Math.max(1, Math.round(duur / 1000)) }));
+      if (meerdere) bron.push(' ' + t('res.tweeDelen'));
+      if (r.delen.some((d) => d.geenVangnet)) bron.push(' ' + t('res.geenVangnet'));
     }
-    if (duur) bronHtml += JE.html(t('res.duur', { s: Math.max(1, Math.round(duur / 1000)) }));
-    if (meerdere) bronHtml += ' ' + JE.html(t('res.tweeDelen'));
-    if (r.delen.some((d) => d.geenVangnet)) bronHtml += ' ' + JE.html(t('res.geenVangnet'));
-    if (!geladen && !bezig) bronHtml = JE.html(t('res.geenTip'));
-    bron.innerHTML = bronHtml;
+    JE.vervang($('#resBron'), bron);
 
     filterKnoppen('#filtersRechtscollege', t('f.rc'), 'hof', tel(basis, (x) => x.rechtscollege || '?').sort((a, b) => b[1] - a[1]));
     filterKnoppen('#filtersType', t('f.type'), 'type', tel(basis, typeNaam).sort((a, b) => b[1] - a[1]));
@@ -789,37 +791,44 @@
     if (meerdere) {
       const via = r.delen.map((d) => [d.id, basis.filter((x) => x.via.includes(d.id)).length]);
       filterKnoppen('#filtersVia', t('f.via'), 'via', via, (k) => t('via.' + k));
-    } else $('#filtersVia').innerHTML = '';
+    } else $('#filtersVia').replaceChildren();
     const vb = [...verborgen].filter((h) => r.items.some((x) => x.rechtscollege === h));
-    $('#filtersVerborgen').innerHTML = vb.length
-      ? `<span>${JE.html(t('f.verborgen'))}</span>` + vb.map((h) => `<span class="chip uit">${JE.html(h)}<button type="button" data-toon-hof="${JE.html(h)}" title="${JE.html(t('f.toon'))}" aria-label="${JE.html(t('f.toon'))}: ${JE.html(h)}">↺</button></span>`).join('')
-      : '';
+    JE.vervang($('#filtersVerborgen'), vb.length ? [el('span', null, t('f.verborgen')),
+      vb.map((h) => chip(h, { toonHof: h }, `${t('f.toon')}: ${h}`, { uit: true, terug: true }))] : null);
     const jf = !meerdere && r.delen[0].filters && r.delen[0].filters.rechtsgebieden;
     $('#filtersJuportal').textContent = jf && jf.length
       ? t('f.juportal', { totaal: r.delen[0].totaal, lijst: jf.map((x) => `${x.tekst} ${x.aantal}`).join(' · ') })
       : '';
 
     const termen = ZV.zoektermen(r.z.expressie);
-    $('#lijst').innerHTML = items.map((x, i) => tekenItem(x, termen, i, meerdere)).join('') ||
-      (geladen ? `<li class="paneel zacht">${JE.html(t('res.geenFilter'))}</li>` : '');
-    $('#meerKnoppen').innerHTML = r.delen.filter((d) => d.heeftVolgende).map((d) => {
-      const tekst = meerdere ? t('res.meerVia', { via: t('via.' + d.id) }) : t('res.meer');
-      return `<button type="button" data-meer="${d.id}"${s.bezig ? ' disabled' : ''}>${JE.html(tekst)}${d.uitCache ? ` <span class="zacht xs">${JE.html(t('res.meerCacheKort'))}</span>` : ''}</button>`;
-    }).join('');
+    JE.vervang($('#lijst'), items.length ? items.map((x, i) => tekenItem(x, termen, i, meerdere))
+      : (geladen ? el('li', { klasse: 'paneel zacht' }, t('res.geenFilter')) : null));
+    JE.vervang($('#meerKnoppen'), r.delen.filter((d) => d.heeftVolgende).map((d) =>
+      el('button', { type: 'button', data: { meer: d.id }, disabled: !!s.bezig },
+        meerdere ? t('res.meerVia', { via: t('via.' + d.id) }) : t('res.meer'),
+        d.uitCache ? [' ', el('span', { klasse: 'zacht xs' }, t('res.meerCacheKort'))] : null)));
   }
 
+  /** Tekst met gemarkeerde zoektermen, als DOM-knopen (geen HTML). */
   function markeer(tekst, termen) {
-    let html = JE.html(tekst);
-    for (const term of termen) {
-      const bron = JE.html(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\*$/, '[\\p{L}\\p{N}]*');
-      try { html = html.replace(new RegExp(`(?<![\\p{L}&])(${bron})`, 'giu'), '<mark>$1</mark>'); } catch (e) { /* niet markeren */ }
+    const patronen = termen.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\*$/, '[\\p{L}\\p{N}]*'));
+    if (!patronen.length) return [tekst];
+    let re;
+    try { re = new RegExp(`(?<![\\p{L}])(?:${patronen.join('|')})`, 'giu'); } catch (e) { return [tekst]; }
+    const uit = [];
+    let laatste = 0; let m;
+    while ((m = re.exec(tekst))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      uit.push(tekst.slice(laatste, m.index), el('mark', null, m[0]));
+      laatste = m.index + m[0].length;
     }
-    return html;
+    uit.push(tekst.slice(laatste));
+    return uit;
   }
 
   /** Link naar de beslissing: taal volgens de instellingen (D 64), zoektermen meegeven voor markering (B 48). */
   function beslissingLink(r, termen) {
-    let url = r.url;
+    let url = JE.juportal.veiligeUrl(r.url) || JE.juportal.beslissingUrl(r.ecli, r.taal);
     if (s.inst.linkTaal === 'NL' || s.inst.linkTaal === 'FR') url = url.replace(/\/(NL|FR|DE)(?=$|[?#])/, '/' + s.inst.linkTaal);
     return url.replace(/#.*$/, '') + (termen.length ? '#je=' + encodeURIComponent(JSON.stringify(termen)) : '');
   }
@@ -831,39 +840,36 @@
     const open = s.open.has(r.ecli);
     const datum = r.datum ? JE.isoNaarTekst(r.datum, JE.taal) : r.datumTekst;
     const naam = r.rechtscollege || r.hofCode;
-    const pdf = r.hofCode === 'CASS'
-      ? `<a href="${JE.html(JE.juportal.pdfUrl(r.ecli, r.taal))}" target="_blank" rel="noopener" title="${JE.html(t('r.pdf.uitleg'))}">${JE.html(t('r.pdf'))}</a>` : '';
-    const details = open ? `<div class="r-details">${r.fiches.map((f) => tekenFiche(f, termen)).join('') || `<p class="zacht">${JE.html(t('r.geenFiches'))}</p>`}</div>` : '';
-    return `<li class="resultaat${soort ? ' soort-' + soort : ''}" data-ecli="${JE.html(r.ecli)}" data-i="${i}" tabindex="0"
-        aria-label="${JE.html(`${naam}, ${datum}${r.rolnummer ? ', ' + r.rolnummer : ''}`)}">
-      <div class="r-kop">
-        <h3>${JE.html(naam)}</h3>
-        <span>${JE.html(datum)}</span>
-        ${r.rolnummer ? `<span class="r-rol">${JE.html(r.rolnummer)}</span>` : ''}
-        <span class="r-type">${JE.html(typeNaam(r))}${soort ? ` · <span title="${JE.html(soortNaam(soort))}">${soort}</span>` : ''}</span>
-        ${metVia ? (r.via || []).map((v) => `<span class="r-via">${JE.html(t('via.' + v))}</span>`).join('') : ''}
-        ${r.beschikbaar ? '' : `<span class="niet-beschikbaar">${JE.html(t('r.nietBeschikbaar'))}</span>`}
-        ${r.raadplegingen != null ? `<span class="r-raadpl">${JE.html(t('r.raadpl', { n: getal(r.raadplegingen) }))}</span>` : ''}
-      </div>
-      ${eerste ? `<p class="r-fiche">${markeer(eerste.tekst, termen)}</p>` : trefwoord ? `<p class="r-geenfiche">${markeer(trefwoord, termen)}</p>` : `<p class="r-geenfiche">${JE.html(t('r.geenFiche'))}</p>`}
-      <div class="r-acties">
-        <a href="${JE.html(beslissingLink(r, termen))}" target="_blank" rel="noopener" data-open>${JE.html(t('r.open'))}</a>
-        <button type="button" data-actie="kopieer" title="${JE.html(t('r.kopieer.uitleg'))}">${JE.html(t('r.kopieer'))}</button>
-        ${pdf}
-        ${r.fiches.length ? `<button type="button" data-actie="open" aria-expanded="${open}">${JE.html(open ? t('r.fichesDicht') : t('r.fichesOpen', { n: r.fiches.length }))}</button>` : ''}
-        <button type="button" data-actie="verberg" title="${JE.html(t('r.verberg.uitleg'))}">${JE.html(t('r.verberg', { rc: naam }))}</button>
-      </div>
-      ${details}
-      <div class="r-ecli">${JE.html(r.ecli)}</div>
-    </li>`;
+    return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
+      'aria-label': `${naam}, ${datum}${r.rolnummer ? ', ' + r.rolnummer : ''}` },
+      el('div', { klasse: 'r-kop' },
+        el('h3', null, naam),
+        el('span', null, datum),
+        r.rolnummer ? el('span', { klasse: 'r-rol' }, r.rolnummer) : null,
+        el('span', { klasse: 'r-type' }, typeNaam(r), soort ? [' · ', el('span', { titel: soortNaam(soort) }, soort)] : null),
+        metVia ? (r.via || []).map((v) => el('span', { klasse: 'r-via' }, t('via.' + v))) : null,
+        r.beschikbaar ? null : el('span', { klasse: 'niet-beschikbaar' }, t('r.nietBeschikbaar')),
+        r.raadplegingen != null ? el('span', { klasse: 'r-raadpl' }, t('r.raadpl', { n: getal(r.raadplegingen) })) : null),
+      eerste ? el('p', { klasse: 'r-fiche' }, markeer(eerste.tekst, termen))
+        : el('p', { klasse: 'r-geenfiche' }, trefwoord ? markeer(trefwoord, termen) : t('r.geenFiche')),
+      el('div', { klasse: 'r-acties' },
+        el('a', { href: beslissingLink(r, termen), target: '_blank', rel: 'noopener noreferrer', data: { open: '1' } }, t('r.open')),
+        el('button', { type: 'button', data: { actie: 'kopieer' }, titel: t('r.kopieer.uitleg') }, t('r.kopieer')),
+        r.hofCode === 'CASS' && s.inst.beleid.exportToegestaan
+          ? el('a', { href: JE.juportal.pdfUrl(r.ecli, r.taal), target: '_blank', rel: 'noopener noreferrer', titel: t('r.pdf.uitleg') }, t('r.pdf')) : null,
+        r.fiches.length ? el('button', { type: 'button', data: { actie: 'open' }, 'aria-expanded': String(open) }, open ? t('r.fichesDicht') : t('r.fichesOpen', { n: r.fiches.length })) : null,
+        el('button', { type: 'button', data: { actie: 'verberg' }, titel: t('r.verberg.uitleg') }, t('r.verberg', { rc: naam }))),
+      open ? el('div', { klasse: 'r-details' }, r.fiches.length ? r.fiches.map((f) => tekenFiche(f, termen)) : el('p', { klasse: 'zacht' }, t('r.geenFiches'))) : null,
+      el('div', { klasse: 'r-ecli' }, r.ecli));
   }
 
   function tekenFiche(f, termen) {
-    const tw = f.trefwoorden.map((x) => `<span>${markeer(x, termen)}</span>`).join('') +
-      f.vrijeWoorden.map((x) => `<span class="vrij">${markeer(x, termen)}</span>`).join('');
-    return `<div class="fiche">${f.nr ? `<h4>${JE.html(t('r.fiche', { n: f.nr }))}</h4>` : ''}${f.tekst ? `<p>${markeer(f.tekst, termen)}</p>` : ''}${tw ? `<div class="trefwoorden">${tw}</div>` : ''}</div>`;
+    const tw = [...f.trefwoorden.map((x) => el('span', null, markeer(x, termen))), ...f.vrijeWoorden.map((x) => el('span', { klasse: 'vrij' }, markeer(x, termen)))];
+    return el('div', { klasse: 'fiche' },
+      f.nr ? el('h4', null, t('r.fiche', { n: f.nr })) : null,
+      f.tekst ? el('p', null, markeer(f.tekst, termen)) : null,
+      tw.length ? el('div', { klasse: 'trefwoorden' }, tw) : null);
   }
-
   async function verbergHof(naam, verbergen) {
     const set = new Set(s.inst.verborgenRechtscolleges || []);
     if (verbergen) set.add(naam); else set.delete(naam);
@@ -948,9 +954,10 @@
     return api.runtime.getURL('src/pages/zoeken.html') + '#z=' + encodeURIComponent(JSON.stringify(schoon));
   }
   function leesLink() {
-    const m = /^#z=(.+)$/.exec(location.hash);
+    // De link is onbetrouwbare invoer: lengte beperken en daarna streng controleren (schoonZoekopdracht).
+    const m = /^#z=([^#]{1,8000})$/.exec(location.hash);
     if (!m) return null;
-    try { return JSON.parse(decodeURIComponent(m[1])); } catch (e) { return null; }
+    try { const z = JSON.parse(decodeURIComponent(m[1])); return z && typeof z === 'object' && !Array.isArray(z) ? z : null; } catch (e) { return null; }
   }
   function korteBeschrijving(z) {
     const delen = [];
@@ -969,21 +976,22 @@
     const bewaard = await JE.opslag.lees('bewaard', []);
     const gesch = await JE.opslag.lees('geschiedenis', []);
     const datum = (ms) => new Date(ms).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
-    $('#lijstBewaard').innerHTML = bewaard.length ? bewaard.map((b) => `<li>
-        <span class="wat"><strong>${JE.html(b.naam)}</strong><small>${JE.html(korteBeschrijving(b.z))}</small></span>
-        <button type="button" class="klein" data-laad-bewaard="${b.sleutel}">${JE.html(t('bewaard.laden'))}</button>
-        <button type="button" class="klein" data-link-bewaard="${b.sleutel}" title="${JE.html(t('bewaard.link.uitleg'))}">${JE.html(t('bewaard.link'))}</button>
-        <button type="button" class="klein" data-weg-bewaard="${b.sleutel}" aria-label="${JE.html(t('weghalen'))}: ${JE.html(b.naam)}" title="${JE.html(t('weghalen'))}">×</button></li>`).join('')
-      : `<li class="zacht">${JE.html(t('bewaard.niets'))}</li>`;
-    $('#lijstGeschiedenis').innerHTML = gesch.length ? gesch.map((g) => `<li>
-        <span class="wat">${JE.html(korteBeschrijving(g.z))}<small>${datum(g.tijd)}${g.totaal != null ? ` · ${JE.html(t('bewaard.aantal', { n: g.totaal }))}` : ''}</small></span>
-        <button type="button" class="klein" data-laad-gesch="${g.sleutel}">${JE.html(t('bewaard.laden'))}</button></li>`).join('')
-      : `<li class="zacht">${JE.html(t('bewaard.geenGesch'))}</li>`;
+    const knopK = (data, label, extra) => el('button', { type: 'button', klasse: 'klein', data, ...(extra || {}) }, label);
+    JE.vervang($('#lijstBewaard'), bewaard.length ? bewaard.map((b) => el('li', null,
+      el('span', { klasse: 'wat' }, el('strong', null, b.naam), el('small', null, korteBeschrijving(b.z))),
+      knopK({ laadBewaard: b.sleutel }, t('bewaard.laden')),
+      knopK({ linkBewaard: b.sleutel }, t('bewaard.link'), { titel: t('bewaard.link.uitleg') }),
+      knopK({ wegBewaard: b.sleutel }, '×', { 'aria-label': `${t('weghalen')}: ${b.naam}`, titel: t('weghalen') })))
+      : el('li', { klasse: 'zacht' }, t('bewaard.niets')));
+    JE.vervang($('#lijstGeschiedenis'), gesch.length ? gesch.map((g) => el('li', null,
+      el('span', { klasse: 'wat' }, korteBeschrijving(g.z), el('small', null, datum(g.tijd), g.totaal != null ? ` · ${t('bewaard.aantal', { n: g.totaal })}` : '')),
+      knopK({ laadGesch: g.sleutel }, t('bewaard.laden'))))
+      : el('li', { klasse: 'zacht' }, t('bewaard.geenGesch')));
     $('#dlgBewaard').showModal();
   }
 
   function laadZoekopdracht(z) {
-    s.z = { ...ZV.leeg(), ...z };
+    s.z = ZV.schoonZoekopdracht(z);
     zetFormulier(s.z);
     if ($('#dlgBewaard').open) $('#dlgBewaard').close();
     toonMelding(t('m.geladen'), 'ok', { duur: 5000 });
@@ -997,12 +1005,9 @@
     const o = opties || {};
     const m = $('#melding');
     m.className = 'melding paginamelding ' + (soort === 'info' ? '' : soort || '');
-    m.innerHTML = JE.html(tekst) + (o.oplossing ? `<span class="oplossing">${JE.html(o.oplossing)}</span>` : '');
+    JE.vervang(m, tekst, o.oplossing ? el('span', { klasse: 'oplossing' }, o.oplossing) : null);
     if (o.knop) {
-      const k = document.createElement('button');
-      k.type = 'button';
-      k.className = 'klein';
-      k.textContent = o.knop;
+      const k = el('button', { type: 'button', klasse: 'klein' }, o.knop);
       k.addEventListener('click', o.bijKnop);
       m.append(k);
     }

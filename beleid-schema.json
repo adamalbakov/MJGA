@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "aiToegestaan": {
+      "title": "AI-functies toegestaan / Fonctions IA autorisées",
+      "description": "false: 'Kopieer voor AI' en alle latere AI-functies zijn uitgeschakeld en kunnen niet aangezet worden. / false : 'Copier pour l'IA' et toutes les fonctions IA futures sont désactivées et ne peuvent pas être activées.",
+      "type": "boolean"
+    },
+    "notitiesToegestaan": {
+      "title": "Notities en markeringen toegestaan / Notes et marquages autorisés",
+      "description": "false: notities en eigen markeringen zijn uitgeschakeld. / false : les notes et marquages personnels sont désactivés.",
+      "type": "boolean"
+    },
+    "extraBronnenToegestaan": {
+      "title": "Extra bronnen toegestaan / Sources supplémentaires autorisées",
+      "description": "false: geen andere bronnen dan Juportal (Fisconetplus, EUR-Lex, …) kunnen aangezet worden. / false : aucune autre source que Juportal ne peut être activée.",
+      "type": "boolean"
+    },
+    "exportToegestaan": {
+      "title": "Exportfuncties toegestaan / Fonctions d'export autorisées",
+      "description": "false: geen pdf-download en geen export van selecties of notities naar een bestand. / false : pas de téléchargement pdf ni d'export de sélections ou de notes vers un fichier.",
+      "type": "boolean"
+    }
+  }
+}

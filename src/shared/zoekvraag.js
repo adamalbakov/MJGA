@@ -316,7 +316,37 @@ JE.zoekvraag = (function () {
     return [{ id: 'wet', params: hoofd }, { id: 'tekst', params: tekst }];
   }
 
+  /**
+   * Zoekopdracht van buiten (link #z=…, bericht, opslag) streng controleren (regel 18):
+   * alleen gekende sleutels met het juiste type en een redelijke lengte; al de rest valt weg.
+   */
+  function schoonZoekopdracht(invoer) {
+    const uit = leeg();
+    if (!invoer || typeof invoer !== 'object' || Array.isArray(invoer)) return uit;
+    const tekst = (v, max) => (typeof v === 'string' ? v.slice(0, max || 500) : '');
+    const lijst = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 100).slice(0, 300) : []);
+    const datum = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+    const keuze = (v, toegelaten, std) => (toegelaten.includes(String(v)) ? String(v) : std);
+    const vinkjes = (v, std) => Object.fromEntries(Object.keys(std).map((k) => [k, v && typeof v === 'object' && typeof v[k] === 'boolean' ? v[k] : std[k]]));
+    for (const k of ['expressie', 'ecli', 'rolnummer', 'basisWetNr', 'basisWetArt', 'wetsartikelTekst']) uit[k] = tekst(invoer[k], k === 'expressie' ? 1000 : 200);
+    for (const k of ['datumVan', 'datumTot', 'invoerVan', 'invoerTot', 'basisWetDatum']) uit[k] = datum(invoer[k]);
+    for (const k of ['thesCas1', 'thesCas', 'thesUtu1', 'thesUtu', 'basisWet', 'rechtscolleges', 'rechtsgebieden', 'types', 'jaren', 'geenAanhalingstekens']) uit[k] = lijst(invoer[k]);
+    for (const k of ['ecliAangehaald', 'datumInTekst', 'artikelInTekst']) uit[k] = invoer[k] === true;
+    uit.ookInTekst = invoer.ookInTekst !== false;
+    uit.zoekIn = vinkjes(invoer.zoekIn, uit.zoekIn);
+    uit.talen = vinkjes(invoer.talen, uit.talen);
+    uit.modus = keuze(invoer.modus, ['BOOLEAN', 'NATURAL'], uit.modus);
+    uit.operator = keuze(invoer.operator, ['AND', 'OR'], uit.operator);
+    uit.score = keuze(invoer.score, ['0', '1', '5', '10', '15', '20', '25'], uit.score);
+    uit.limiet = keuze(invoer.limiet, ['1000', '10000', '25000', '50000'], uit.limiet);
+    uit.perPagina = keuze(invoer.perPagina, ['20', '50', '100', '200', '500', '1000'], uit.perPagina);
+    uit.sortering = keuze(invoer.sortering, ['SCORE', 'CONSULT', 'DATEDEC', 'DATEPUB', 'NOECLI'], uit.sortering);
+    uit.richting = keuze(invoer.richting, ['DESC', 'ASC'], uit.richting);
+    return uit;
+  }
+
   return {
+    schoonZoekopdracht,
     leeg, stukken, woorden, zoektermen, koppeltekensAfschermen, controleer,
     rolnummerPatroon, ecliPatroon, datumUitTekst, wetsartikel, zoekOptie, naarJuportal, stopwoorden,
     artikelNormaal, artikelUitTekst, tekstVariant, zoekplan,

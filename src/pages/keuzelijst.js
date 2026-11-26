@@ -20,7 +20,7 @@ JE.Keuzelijst = class {
   }
 
   bouw() {
-    this.houder.innerHTML = '';
+    this.houder.replaceChildren();
     const doos = document.createElement('div');
     doos.className = 'keuzelijst';
     if (this.o.zoekveld) {
@@ -67,15 +67,15 @@ JE.Keuzelijst = class {
     // Gekozen items altijd bovenaan zichtbaar houden als er gefilterd wordt.
     const zichtbaar = passend.slice(0, this.o.max);
     const fav = this.o.favorieten;
-    this.ul.innerHTML = zichtbaar.map((it) => {
+    const el = JE.el; // veilige DOM-opbouw (labels komen van Juportal)
+    JE.vervang(this.ul, zichtbaar.map((it) => {
       const id = 'kl-' + JE.hash(this.o.naam + it.waarde);
-      return `<li data-niveau="${it.niveau || 1}"><label for="${id}">` +
-        `<input type="checkbox" id="${id}" value="${JE.html(it.waarde)}"${this.gekozen.has(String(it.waarde)) ? ' checked' : ''}>` +
-        `<span class="naam">${JE.html(it.tekst)}</span>` +
-        (it.aantal != null ? `<span class="badge" title="${JE.html(JE.t('kl.aantal'))}">${it.aantal.toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE')}</span>` : '') +
-        (fav ? `<button type="button" class="ster" data-waarde="${JE.html(it.waarde)}" aria-pressed="${fav.has(String(it.waarde))}" title="${JE.html(JE.t('kl.ster'))}" aria-label="${JE.html(JE.t('kl.ster'))}: ${JE.html(it.tekst)}">★</button>` : '') +
-        `</label></li>`;
-    }).join('');
+      return el('li', { data: { niveau: it.niveau || 1 } }, el('label', { for: id },
+        el('input', { type: 'checkbox', id, value: it.waarde, checked: this.gekozen.has(String(it.waarde)) }),
+        el('span', { klasse: 'naam' }, it.tekst),
+        it.aantal != null ? el('span', { klasse: 'badge', titel: JE.t('kl.aantal') }, it.aantal.toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE')) : null,
+        fav ? el('button', { type: 'button', klasse: 'ster', data: { waarde: it.waarde }, 'aria-pressed': String(fav.has(String(it.waarde))), titel: JE.t('kl.ster'), 'aria-label': `${JE.t('kl.ster')}: ${it.tekst}` }, '★') : null));
+    }));
     const rest = passend.length - zichtbaar.length;
     this.meer.textContent = !items.length ? JE.t('kl.nietGeladen')
       : !passend.length ? JE.t('kl.niets')

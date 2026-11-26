@@ -80,7 +80,8 @@ JE.patronen = (function () {
 
     resultaten: {
       /** "42 resultaten - 1-20" / FR-variant vermoedelijk "42 résultats - 1-20". */
-      aantal: /(\d[\d.\s]*)\s+(?:resultaten|resultaat|résultats?|Ergebnisse?)\s*-\s*(\d+)\s*-\s*(\d+)/i,
+      // Begrensde kwantoren (review BR-13); de invoer wordt bovendien ingekort vóór het matchen.
+      aantal: /(\d{1,3}(?:[.\s]\d{3})*|\d+)\s+(?:resultaten|resultaat|résultats?|Ergebnisse?)\s*-\s*(\d+)\s*-\s*(\d+)/i,
       /** Kopregel: "Hof van Cassatie - 09 januari 2023 - C.22.0231.N" (rolnummer kan ontbreken). */
       kop: /^(.*?)\s+-\s+(\d{1,2}\s+[^\s\d]+\s+\d{4})(?:\s+-\s+(.*))?$/,
       raadplegingen: /(\d[\d.]*)\s+(?:raadplegingen|raadpleging|consultations?|Abrufe?)/i,

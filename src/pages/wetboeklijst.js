@@ -26,15 +26,14 @@ JE.WetboekLijst = class {
 
   bouw() {
     const t = JE.t;
-    this.houder.innerHTML = `<div class="keuzelijst wetboeklijst">
-      <input type="search" class="filter" placeholder="${JE.html(t('wl.filter'))}" aria-label="${JE.html(t('wl.filter'))}">
-      <div class="wl-inhoud" role="group" aria-label="${JE.html(t('wl.aria'))}"></div>
-      <label class="meer"><input type="checkbox" class="wl-leeg"> ${JE.html(t('wl.leeg'))}</label>
-    </div>`;
-    this.filter = this.houder.querySelector('.filter');
-    this.inhoud = this.houder.querySelector('.wl-inhoud');
+    const el = JE.el; // veilige DOM-opbouw (labels komen van Juportal)
+    this.open = new Set(); // welke groepen de gebruiker openklapte
+    this.filter = el('input', { type: 'search', klasse: 'filter', placeholder: t('wl.filter'), 'aria-label': t('wl.filter') });
+    this.inhoud = el('div', { klasse: 'wl-inhoud', role: 'group', 'aria-label': t('wl.aria') });
+    const leeg = el('input', { type: 'checkbox', klasse: 'wl-leeg' });
+    JE.vervang(this.houder, el('div', { klasse: 'keuzelijst wetboeklijst' }, this.filter, this.inhoud, el('label', { klasse: 'meer' }, leeg, ' ', t('wl.leeg'))));
     this.filter.addEventListener('input', () => { this.filterTekst = this.filter.value; this.teken(); });
-    this.houder.querySelector('.wl-leeg').addEventListener('change', (e) => { this.toonLeeg = e.target.checked; this.teken(); });
+    leeg.addEventListener('change', (e) => { this.toonLeeg = e.target.checked; this.teken(); });
     this.inhoud.addEventListener('change', (e) => {
       const v = e.target.closest('input[type=checkbox]');
       if (!v) return;
@@ -47,9 +46,12 @@ JE.WetboekLijst = class {
       const ster = e.target.closest('button.ster');
       if (ster) { e.preventDefault(); this.o.bijFavoriet && this.o.bijFavoriet(ster.dataset.label); }
     });
+    this.inhoud.addEventListener('toggle', (e) => {
+      const d = e.target.closest && e.target.closest('details.wl-groep');
+      if (d) { if (d.open) this.open.add(d.dataset.groep); else this.open.delete(d.dataset.groep); }
+    }, true);
     this.teken();
   }
-
   zetItems(items) { this.o.items = items || []; this.teken(); }
   zetGekozen(waarden) { this.gekozen = new Set((waarden || []).map(String)); this.teken(); }
 
@@ -89,44 +91,49 @@ JE.WetboekLijst = class {
 
   rij(naam, leden, opties) {
     const t = JE.t;
+    const el = JE.el;
     const waarden = leden.map((x) => String(x.waarde));
     const aantal = leden.reduce((n, x) => n + (x.aantal || 0), 0);
     const aan = waarden.every((w) => this.gekozen.has(w));
     const deels = !aan && waarden.some((w) => this.gekozen.has(w));
     const info = leden.length === 1 ? JE.wetboeken.info(leden[0].tekst) : null;
     const afk = info ? info.afkortingen[0] : '';
-    const leeg = !aantal;
     const id = 'wl-' + JE.hash(waarden.join('|') + (opties.fav ? 'f' : ''));
-    const fav = this.o.favorieten && leden.length === 1 && !opties.geenSter;
+    const fav = this.o.favorieten && leden.length === 1;
     const label = leden[0].tekst;
-    return `<li class="${leeg ? 'leeg' : ''}"><label for="${id}">
-      <input type="checkbox" id="${id}" data-waarden="${JE.html(waarden.join('\n'))}"${aan ? ' checked' : ''}${deels ? ' data-deels' : ''}>
-      <span class="naam">${JE.html(naam)}${afk && afk !== naam ? ` <span class="zacht xs">${JE.html(afk)}</span>` : ''}${leden.length > 1 ? ` <span class="zacht xs">${JE.html(t('wl.varianten', { n: leden.length }))}</span>` : ''}${opties.groep ? ` <span class="zacht xs">· ${JE.html(opties.groep)}</span>` : ''}</span>
-      <span class="badge" title="${JE.html(t('kl.aantal'))}">${aantal.toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE')}</span>
-      ${fav ? `<button type="button" class="ster" data-label="${JE.html(label)}" aria-pressed="${this.o.favorieten.has(label)}" title="${JE.html(t('wl.ster'))}" aria-label="${JE.html(t('wl.ster'))}: ${JE.html(naam)}">★</button>` : ''}
-    </label></li>`;
+    const vink = el('input', { type: 'checkbox', id, data: { waarden: waarden.join('\n') }, checked: aan });
+    if (deels) vink.indeterminate = true;
+    return el('li', { klasse: aantal ? '' : 'leeg' }, el('label', { for: id },
+      vink,
+      el('span', { klasse: 'naam' }, naam,
+        afk && afk !== naam ? [' ', el('span', { klasse: 'zacht xs' }, afk)] : null,
+        leden.length > 1 ? [' ', el('span', { klasse: 'zacht xs' }, t('wl.varianten', { n: leden.length }))] : null,
+        opties.groep ? [' ', el('span', { klasse: 'zacht xs' }, `· ${opties.groep}`)] : null),
+      el('span', { klasse: 'badge', titel: t('kl.aantal') }, aantal.toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE')),
+      fav ? el('button', { type: 'button', klasse: 'ster', data: { label }, 'aria-pressed': String(this.o.favorieten.has(label)), titel: t('wl.ster'), 'aria-label': `${t('wl.ster')}: ${naam}` }, '★') : null));
   }
 
   teken() {
     const t = JE.t;
+    const el = JE.el;
     const items = (this.o.items || []).filter((it) => it.waarde !== 'QUxM'); // "Alle wettelijke bases" niet tonen
-    if (!items.length) { this.inhoud.innerHTML = `<p class="meer">${JE.html(t('kl.nietGeladen'))}</p>`; return; }
+    if (!items.length) { JE.vervang(this.inhoud, el('p', { klasse: 'meer' }, t('kl.nietGeladen'))); return; }
     const woorden = JE.zonderAccenten(this.filterTekst).split(/\s+/).filter(Boolean).map((w) => w.replace(/\./g, ''));
     const zichtbaar = items.filter((it) => (this.toonLeeg || it.aantal || this.gekozen.has(String(it.waarde))) && this.past(it, woorden));
     const groepNaam = (k) => { const g = JE.wetboeken.groepen.find((x) => x.sleutel === k); return g[JE.taal] || g.NL; };
 
-    let html = '';
+    const delen = [];
     if (woorden.length) {
       // Gefilterd: één platte lijst, met de groep erbij.
       const lijst = this.bundels(zichtbaar).slice(0, 150);
-      html = lijst.length
-        ? `<ul>${lijst.map((b) => this.rij(b.naam, b.leden, { groep: groepNaam(JE.wetboeken.groepVan(b.leden[0])) })).join('')}</ul>`
-        : `<p class="meer">${JE.html(t('kl.niets'))}</p>`;
+      delen.push(lijst.length
+        ? el('ul', null, lijst.map((b) => this.rij(b.naam, b.leden, { groep: groepNaam(JE.wetboeken.groepVan(b.leden[0])) })))
+        : el('p', { klasse: 'meer' }, t('kl.niets')));
     } else {
       const fav = this.o.favorieten || new Set();
       const favItems = zichtbaar.filter((it) => fav.has(it.tekst));
       if (favItems.length) {
-        html += `<h4 class="wl-kop">★ ${JE.html(t('wl.favorieten'))}</h4><ul>${favItems.map((it) => this.rij(JE.wetboeken.leesbaar(it.tekst), [it], { fav: true })).join('')}</ul>`;
+        delen.push(el('h4', { klasse: 'wl-kop' }, `★ ${t('wl.favorieten')}`), el('ul', null, favItems.map((it) => this.rij(JE.wetboeken.leesbaar(it.tekst), [it], { fav: true }))));
       }
       const groepen = JE.wetboeken.volgorde.map((k) => JE.wetboeken.groepen.find((g) => g.sleutel === k));
       for (const g of groepen) {
@@ -134,11 +141,10 @@ JE.WetboekLijst = class {
         if (!inGroep.length) continue;
         const bundels = this.bundels(inGroep);
         const gekozenHier = inGroep.filter((it) => this.gekozen.has(String(it.waarde))).length;
-        html += `<details class="wl-groep"${gekozenHier ? ' open' : ''}><summary>${JE.html(g[JE.taal] || g.NL)} <span class="zacht xs">(${bundels.length}${gekozenHier ? ` · ${JE.html(t('sv.gekozen', { n: gekozenHier }))}` : ''})</span></summary>
-          <ul>${bundels.map((b) => this.rij(b.naam, b.leden, {})).join('')}</ul></details>`;
+        delen.push(el('details', { klasse: 'wl-groep', data: { groep: g.sleutel }, open: gekozenHier > 0 || this.open.has(g.sleutel) },
+          el('summary', null, g[JE.taal] || g.NL, ' ', el('span', { klasse: 'zacht xs' }, `(${bundels.length}${gekozenHier ? ` · ${t('sv.gekozen', { n: gekozenHier })}` : ''})`)),
+          el('ul', null, bundels.map((b) => this.rij(b.naam, b.leden, {})))));
       }
     }
-    this.inhoud.innerHTML = html;
-    this.inhoud.querySelectorAll('input[data-deels]').forEach((i) => { i.indeterminate = true; });
-  }
-};
+    JE.vervang(this.inhoud, delen);
+  }};

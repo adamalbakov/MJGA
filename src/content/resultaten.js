@@ -30,7 +30,9 @@
   }
 
   api.runtime.onMessage.addListener((bericht, afzender, terug) => {
-    if (bericht && bericht.type === 'je:klikVolgende') {
+    // Alleen de eigen achtergrond (geen tabblad als afzender) mag dit vragen (regel 18).
+    if (!afzender || afzender.id !== api.runtime.id || afzender.tab) return false;
+    if (bericht && typeof bericht === 'object' && bericht.type === 'je:klikVolgende') {
       const knop = document.querySelector(JE.juportal.sel.volgendePagina);
       if (knop) { knop.click(); terug({ ok: true }); } else terug({ ok: false });
     }

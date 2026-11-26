@@ -1,0 +1,177 @@
+# IT-dossier Juportal enhanced — versie 0.3.0
+
+## 1. Beschrijving (in het kort)
+
+**Wat:** een browserextensie (Chrome, Edge, Firefox; Manifest V3) die Juportal
+(https://juportal.be, de openbare databank van Belgische rechtspraak van de FOD Justitie)
+gebruiksvriendelijker maakt: een eigen zoekscherm bovenop het zoekformulier van Juportal, en een
+rustige leesweergave van beslissingen met referenties in de citeerwijze van de gebruiker.
+
+**Voor wie:** juristen (o.a. fiscalisten) die rechtspraak opzoeken op Juportal.
+
+**Wat ze niet is:** geen officiële toepassing van de FOD Justitie. Geen dienst op afstand: alles
+draait in de browser van de gebruiker.
+
+**Kernprincipe:** de extensie heeft geen enkel gegeven van gebruikers nodig en verzamelt niets.
+
+## 2. Rechten (permissions) en verantwoording
+
+| Recht | Waarvoor | Waarom nodig | Alternatief overwogen |
+|---|---|---|---|
+| `storage` | Instellingen, bewaarde zoekopdrachten, zoekgeschiedenis en tijdelijke opslag in `chrome.storage.local` (en tijdelijk in `storage.session`). | Zonder opslag geen instellingen en geen cache (de cache ontziet Juportal). | — |
+| host `https://juportal.be/*` | Zoekformulier invullen, resultaten en beslissingen lezen, leesweergave tonen, keuzelijsten ophalen. | Kernfunctie. | — |
+| host `https://juportal.just.fgov.be/*` | Idem: tweede officieel adres van Juportal. | Gebruikers komen via beide adressen op Juportal. | — |
+| `storage.managed` (schema `beleid-schema.json`) | Beheerinstellingen die de IT-dienst centraal oplegt (zie §6). | Gevraagd door de IT-dienst. Geen extra recht nodig. | — |
+
+**Niet gevraagd:** `<all_urls>`, `tabs`, `history`, `cookies`, `webRequest`, `nativeMessaging`,
+`debugger`, `management`, `scripting`, `downloads`, `clipboardRead`, `clipboardWrite`,
+`offscreen`, `declarativeNetRequest`, `identity`. Geen `externally_connectable`, geen
+`web_accessible_resources`, geen optionele rechten (extra bronnen worden later alleen via
+`optional_host_permissions` toegevoegd, pas na een keuze van de gebruiker, en kunnen door beleid
+verboden worden).
+
+**Tabbladen zonder het recht `tabs`.** De extensie gebruikt `chrome.tabs.create/update/remove` en
+`tabs.sendMessage` alleen voor haar eigen achtergrondtabblad (zie hieronder). Daarvoor is het
+recht `tabs` niet nodig; de extensie kan de adressen en titels van andere tabbladen niet lezen.
+
+### Keuze van de manier om een zoekopdracht te versturen (minste rechten)
+
+Juportal vraagt bij elke zoekopdracht een bevestiging "ik ben geen robot" via een token in het
+formulier, en de klik op de knop "Zoeken". De extensie mag die controle niet omzeilen.
+
+| Variant | Extra rechten | Respecteert de robotcontrole | Beoordeling |
+|---|---|---|---|
+| **Achtergrondtabblad** met het echte formulier van Juportal (gekozen) | geen | ja: het echte formulier, met het token en de scripts van Juportal, na een klik van de gebruiker | gekozen |
+| Offscreen-document met Juportal in een kader | `offscreen` | technisch onmogelijk: Juportal stuurt `X-Frame-Options: SAMEORIGIN` (vastgesteld 26-11-2026); omzeilen zou extra rechten en het uitschakelen van een beveiliging van Juportal vragen | afgewezen |
+| Rechtstreeks verzoek (fetch POST) | geen | nee: het formulier en de scripts van Juportal worden niet gebruikt; dat lijkt op een robot | afgewezen |
+
+Het achtergrondtabblad opent na de klik op "Zoeken", is zichtbaar in de tabbladbalk en sluit
+vanzelf zodra de resultaten binnen zijn (of blijft open zolang "meer laden" mogelijk is).
+
+## 3. Privacyverklaring en gegevensstromen
+
+**De extensie verzamelt geen gegevens.** Geen accounts, geen analytics, telemetrie of
+foutrapportage, geen configuratie op afstand, geen controle op updates, geen synchronisatie via
+het browseraccount (`storage.sync` wordt nergens gebruikt), geen externe lettertypes of CDN's.
+
+### Gegevensstromen
+
+```
+Browser van de gebruiker                                 Juportal (FOD Justitie)
+┌───────────────────────────────┐                       ┌──────────────────────────┐
+│ Zoekscherm (extensiepagina)   │  1. klik "Zoeken"     │                          │
+│        │                      │                       │                          │
+│        ▼                      │  2. formulier + token │ /zoekmachine/zoekformulier│
+│ Achtergrondtabblad Juportal ──┼──────────────────────►│ /zoekmachine/zoekresultaten│
+│        │                      │◄──────────────────────┤                          │
+│        ▼ 3. resultaten lezen  │                       │                          │
+│ Zoekscherm (lokaal tonen)     │                       │                          │
+│                               │  4. keuzelijsten      │ /zoekmachine/zoekformulier│
+│ Zoekscherm ───────────────────┼─ (max. 1x per week) ─►│ (GET)                    │
+│                               │                       │                          │
+│ Leesweergave (op Juportal) ───┼─ 5. bij cassatiearrest│ /content/ECLI…CONC…      │
+│                               │   1 opvraging conclusie│ (GET)                    │
+│                               │  6. op klik: andere   │ /content/ECLI…/NL|FR     │
+│                               │     taal, pdf         │ /JUPORTAwork/….pdf       │
+│ chrome.storage.local (lokaal) │                       │                          │
+└───────────────────────────────┘                       └──────────────────────────┘
+          Geen enkele andere bestemming.
+```
+
+- **Wat Juportal ontvangt:** hetzelfde als bij gewoon gebruik van de website: de zoekcriteria, de
+  cookies van Juportal en de gebruikelijke gegevens van de browser. De verborgen locatievelden van
+  het Juportal-formulier (`latitude`, `longitude`, …) laat de extensie altijd leeg.
+- **Wat lokaal bewaard wordt:** instellingen; bewaarde zoekopdrachten; zoekgeschiedenis (standaard
+  **uit**, met een waarschuwing dat zoekopdrachten gegevens van belastingplichtigen kunnen
+  bevatten); tijdelijke opslag van resultaten, keuzelijsten, conclusies en (de gelezen tekst van)
+  taalversies. Tijdelijke opslag en geschiedenis worden automatisch gewist na een instelbare termijn
+  (standaard 30 dagen); items groter dan ±1,5 MB worden niet bewaard. In een incognitovenster wordt
+  niets in de geschiedenis of de tijdelijke opslag bewaard. Lopende zoekopdrachten staan enkel in
+  `storage.session` (gewist bij het sluiten van de browser). Knop **"Alle gegevens van de extensie
+  wissen"** in de instellingen.
+- **Verzoeken zonder klik** (beperkt en gecachet): het Juportal-zoekformulier (keuzelijsten,
+  hoogstens eens per 7 dagen bij het openen van het zoekscherm) en, bij het openen van een
+  cassatiearrest, één verzoek om na te gaan of er een gepubliceerde conclusie is (7 dagen
+  gecachet). Beide gaan uitsluitend naar Juportal.
+- **Notities en markeringen** (nog niet gebouwd, fase 3): alleen lokaal, met een waarschuwing dat
+  er geen gegevens van belastingplichtigen in horen (beroepsgeheim), volledig uit te schakelen,
+  ook door beleid. Export alleen als bestand dat de gebruiker zelf bewaart.
+- **AI:** "Kopieer voor AI" staat standaard uit, kopieert alleen naar het klembord (de extensie
+  stuurt zelf niets naar een AI-dienst) en kan door beleid uitgeschakeld worden.
+
+## 4. Externe bibliotheken (SBOM)
+
+Zie [sbom.md](sbom.md). Huidige stand: **geen externe bibliotheken**. Alle code is eigen,
+leesbare JavaScript, niet geminimaliseerd of geobfusceerd.
+
+## 5. Beveiligingsmaatregelen en controles
+
+- **Content Security Policy** (extensiepagina's): `default-src 'self'; script-src 'self';
+  object-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self';
+  connect-src 'self' https://juportal.be https://juportal.just.fgov.be; frame-src 'none';
+  base-uri 'none'; form-action 'none'`.
+- **Geen** `eval`, `new Function`, inline scripts, event-attributen of inline stijlen.
+- **Geen `innerHTML`** (ook niet `outerHTML`, `insertAdjacentHTML`, `document.write`): alle schermen
+  worden opgebouwd met DOM-elementen; tekst wordt altijd als tekst ingevoegd.
+- **Inhoud van Juportal = onbetrouwbare invoer:** pagina's worden gelezen met `DOMParser` (inert,
+  geen scripts) of in het content script; alleen tekst, links en eenvoudige opmaak worden
+  overgenomen, via een gestructureerde tussenvorm. Links: alleen `https:`; links naar beslissingen
+  alleen naar Juportal.
+- **Berichten** tussen de onderdelen worden gecontroleerd op afzender (eigen extensie, juist
+  onderdeel, juiste website) en vorm. Gegevens uit URL's (bv. zoektermen in `#je=…`, opgeslagen
+  zoekopdrachten in `#z=…`) worden streng nagekeken en beperkt.
+- **Automatische controle** bij elke versie: `tools/controle.ps1` (rechten, CSP, verboden
+  constructies, netwerkadressen, bibliotheken, tests). Laatste uitslag:
+  [beveiligingscontrole.md](beveiligingscontrole.md).
+- **Automatische tests:** `tests/tests.html` (herkenning op voorbeeldpagina's, zuivering van
+  kwaadaardige inhoud, vertalingen, kleurcontrast).
+- **Onafhankelijke review** vóór elke publicatie: [beveiligingsreview.md](beveiligingsreview.md).
+- **Reproduceerbaar pakket:** `tools/bouw.ps1` maakt `dist/juportal-enhanced-<versie>-chrome.zip`
+  (Chrome en Edge; manifest zonder Firefox-onderdelen) en `…-firefox.zip`, elk met
+  SHA-256-controlesom; dezelfde broncode geeft dezelfde pakketten. De pakketten bevatten geen tests
+  of documentatie. Geen build-stap haalt iets van internet.
+- **Minimale browserversie:** Chrome/Edge 121, Firefox 128 (nodig voor `storage.session`).
+- **Aanvaarde restrisico's** (zie de review, BR-10/11/12): externe `https:`-links in de tekst van
+  een beslissing (bv. ELI-links naar Justel) blijven klikbaar en openen in een nieuw tabblad zonder
+  verwijzer; wat de extensie in de Juportal-pagina toont, is zichtbaar voor de scripts van Juportal
+  (gedeelde pagina; er worden daar geen gevoelige gegevens getoond); de resultaten komen van
+  Juportal en worden enkel als tekst getoond, met links die op Juportal blijven.
+
+## 6. Beheerinstellingen (managed storage)
+
+| Sleutel | Type | Standaard (geen beleid) | Effect bij `false` |
+|---|---|---|---|
+| `aiToegestaan` | boolean | `true` (maar de functie zelf staat standaard **uit**) | "Kopieer voor AI" en latere AI-functies uitgeschakeld en niet aan te zetten |
+| `notitiesToegestaan` | boolean | `true` | **Gereserveerd**: notities bestaan nog niet; wordt afgedwongen zodra ze gebouwd zijn (fase 3) |
+| `extraBronnenToegestaan` | boolean | `true` (maar alle extra bronnen staan standaard **uit**) | **Gereserveerd**: extra bronnen bestaan nog niet; wordt afgedwongen zodra ze gebouwd zijn |
+| `exportToegestaan` | boolean | `true` | Geen pdf-download door de extensie. Kopiëren van een referentie of een link blijft mogelijk (dat is geen export van bestanden). |
+
+Wat vandaag **effectief afgedwongen** wordt: `aiToegestaan` en `exportToegestaan` (pdf). Bij elke
+nieuwe functie die onder een sleutel valt, wordt de controle toegevoegd en deze tabel bijgewerkt.
+
+Wat de IT-dienst vastlegt, kan de gebruiker niet wijzigen; de instellingenpagina toont het.
+**Bewuste keuze ("fail-open"):** is er geen beleid, of kan het niet gelezen worden (bv. een
+tikfout in `policies.json` in Firefox), dan gelden de gewone standaarden. Die zijn al voorzichtig
+(AI-kopie staat standaard uit). Controleer na het uitrollen op de instellingenpagina dat de
+vastgelegde regels als "vastgelegd door de IT-dienst" getoond worden.
+Voorbeelden voor Chrome, Edge en Firefox: [beleid-voorbeeld.md](beleid-voorbeeld.md).
+
+## 7. Updates, verspreiding en contact
+
+- **Verspreiding:** als niet-openbare ("unlisted") extensie in de Chrome Web Store en/of Edge
+  Add-ons, of als pakket (`tools/bouw.ps1`) dat de IT-dienst zelf verspreidt (bv. via
+  `ExtensionInstallForcelist` / eigen update-server). Keuze volgens de procedure van de IT-dienst.
+- **Updates:** alleen via de webwinkel of de IT-dienst; de extensie controleert zelf nooit op
+  updates. Elke versie heeft een versienummer en een vermelding in `CHANGELOG.md`.
+- **Procedure bij een nieuwe versie:** wijzigingen + CHANGELOG → `tools/controle.ps1` →
+  onafhankelijke review → `tools/bouw.ps1` (zip + SHA-256) → IT-dossier bijwerken → publicatie of
+  overdracht aan de IT-dienst.
+- **Contactpersoon onderhoud en incidenten:** `[IN TE VULLEN: naam, functie, e-mailadres]`.
+  Zie ook `SECURITY.md`.
+
+## 8. Aanbevelingen voor de opdrachtgever (organisatorisch)
+
+- Tweestapsverificatie op alle accounts waarmee de extensie gepubliceerd of beheerd wordt
+  (GitHub, Chrome Web Store, Edge Add-ons), met een apart account alleen voor de extensie.
+- De extensie nooit verkopen of overdragen aan derden.
+- Bij publicatie de broncode openbaar maken, zodat iedereen kan nagaan dat ze niets verzamelt.

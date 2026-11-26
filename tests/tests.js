@@ -124,6 +124,9 @@
     // ------------------------------------------------------------ citeerwijze
     gelijk('citaat cassatie', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F' }), 'Cass. 5 juni 2020, C.19.0550.F.');
     gelijk('citaat zonder rolnummer', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: '' }), 'Cass. 5 juni 2020.');
+    gelijk('citaat: naam "constructor" geeft geen functietekst (BR-14)', JE.citaat.afkorting('constructor', {}), 'constructor');
+    gelijk('patroon aantal: 1.234 resultaten (BR-13)', (JE.patronen.resultaten.aantal.exec('1.234 resultaten - 1 - 20') || [])[1], '1.234');
+    gelijk('patroon aantal: 42 resultaten', (JE.patronen.resultaten.aantal.exec('42 resultaten - 1-20') || [])[1], '42');
     gelijk('citaat eigen afkorting', JE.citaat.maak({ rechtscollege: 'Ondernemingsrechtbank Gent', datum: '2025-05-20', rolnummer: 'O/19/00135' }, { afkortingen: { 'Ondernemingsrechtbank Gent': 'Ondern. Gent (afd. Gent)' } }), 'Ondern. Gent (afd. Gent) 20 mei 2025, O/19/00135.');
     gelijk('citaat met ECLI-sjabloon', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F', ecli: 'ECLI:BE:CASS:2020:ARR.20200605.1F.3' }, { sjabloon: '{rechtscollege} {datum}, {rolnummer}, {ecli}.' }), 'Cass. 5 juni 2020, C.19.0550.F, ECLI:BE:CASS:2020:ARR.20200605.1F.3.');
 
@@ -158,6 +161,30 @@
     gelijk('koppelteken: uitzondering respecteren', ZV.koppeltekensAfschermen('proces-verbaal nietigheid', ['proces-verbaal']).expressie, 'proces-verbaal nietigheid');
     gelijk('naarJuportal: geen interne velden', ['geenAanhalingstekens', 'datumInTekst', 'wetsartikelTekst'].filter((k) => k in ZV.naarJuportal({ ...leeg, wetsartikelTekst: 'x' })), []);
 
+    // ------------------------------------------------------------ beveiliging: onbetrouwbare Juportal-inhoud (regel 14)
+    const kwaad = new DOMParser().parseFromString(`<div><p>tekst <img src=x onerror="alert(1)"> <script>alert(2)<\/script>
+      <a href="javascript:alert(3)">js-link</a> <a href="http://example.org/">http-link</a> <a href="https://example.org/x" onclick="alert(4)">https-link</a>
+      <a href="/content/ECLI:BE:CASS:2020:ARR.20200605.1F.3/NL" onmouseover="alert(5)">ecli</a> <b style="color:red">vet</b> <iframe src="https://evil.example"></iframe>
+      &lt;script&gt;tekst&lt;/script&gt;</p></div>`, 'text/html');
+    // Wat er na verwerking ECHT in de DOM komt (structuur → JE.bouwInhoud), als HTML uitgelezen.
+    const naarHtml = (inhoud) => { const d = document.createElement('div'); d.append(JE.bouwInhoud(inhoud)); return d.innerHTML; };
+    const veilig = naarHtml(JE.juportal.veiligeInhoud([...kwaad.body.firstChild.childNodes]));
+    waar('veilig: geen event-handlers', !/on(error|click|mouseover)\s*=/i.test(veilig), veilig);
+    waar('veilig: geen script, img of iframe', !/<(script|img|iframe)/i.test(veilig), veilig);
+    waar('veilig: geen javascript:-link', !/javascript:/i.test(veilig), veilig);
+    waar('veilig: http-link niet als link', !/href="http:/.test(veilig), veilig);
+    waar('veilig: https-link extern met noopener', /href="https:\/\/example\.org\/x" target="_blank" rel="noopener noreferrer"/.test(veilig), veilig);
+    waar('veilig: ECLI-link blijft', /href="https:\/\/juportal\.be\/content\/ECLI:BE:CASS:2020:ARR\.20200605\.1F\.3\/NL" class="je-ecli"/.test(veilig), veilig);
+    waar('veilig: geen style-attribuut', !/style=/.test(veilig), veilig);
+    waar('veilig: tekst "<script>" blijft ontsnapt', /&lt;script&gt;tekst&lt;\/script&gt;/.test(veilig), veilig);
+    gelijk('veiligeUrl: javascript: geweigerd', JE.juportal.veiligeUrl('javascript:alert(1)'), '');
+    gelijk('veiligeUrl: ander domein geweigerd', JE.juportal.veiligeUrl('https://evil.example/content/x'), '');
+    gelijk('veiligeUrl: http geweigerd', JE.juportal.veiligeUrl('http://juportal.be/content/x'), '');
+    gelijk('veiligeUrl: relatief naar Juportal', JE.juportal.veiligeUrl('/content/ECLI:BE:CASS:2020:ARR.20200605.1F.3/NL'), 'https://juportal.be/content/ECLI:BE:CASS:2020:ARR.20200605.1F.3/NL');
+    const resKwaad = JE.juportal.leesResultaten(new DOMParser().parseFromString(
+      (await (await fetch('fixtures/resultaten.html')).text()).replace('href="/content/ECLI:BE:ORGNT:2025:JUG.20250520.1/NL?HiLi=X"', 'href="javascript:alert(1)"'), 'text/html'));
+    gelijk('resultaten: javascript:-link vervangen door veilige Juportal-link', resKwaad.resultaten[0].url, 'https://juportal.be/content/ECLI:BE:ORGNT:2025:JUG.20250520.1/NL');
+
     // ------------------------------------------------------------ fase 2: tekst, koppen, voetnoten
     const koppen = (d) => d.blokken.filter((b) => b.soort !== 'p').map((b) => `${b.soort}:${b.tekst}`);
     const tNl = JE.juportal.leesTekst(await pagina('beslissing-cassatie-nl.html'));
@@ -178,7 +205,15 @@
     waar('feitenrechter: geen koppen in de hoofding (partijen)', !kFeit.some((k) => /appellant|SCHELFHOUT/.test(k)), JSON.stringify(kFeit));
     const tConc = JE.juportal.leesTekst(await pagina('conclusie-om-nl.html'));
     gelijk('conclusie: 11 voetnoten', Object.keys(tConc.noten).length, 11);
-    waar('conclusie: voetnoot 2 met link naar arrest', /href="https:\/\/juportal\.be\/content\/ECLI:BE:CASS:2008:ARR\.20080926\.2\/NL"/.test(tConc.noten['2']), tConc.noten['2']);
+    const noot2 = (() => { const d = document.createElement('div'); d.append(JE.bouwInhoud(tConc.noten['2'])); return d.innerHTML; })();
+    waar('conclusie: voetnoot 2 met link naar arrest', /href="https:\/\/juportal\.be\/content\/ECLI:BE:CASS:2008:ARR\.20080926\.2\/NL"/.test(noot2), noot2);
+    waar('conclusie: voetnoot zonder "(2)" vooraan', /^Cass\. 26 september 2008/.test(JE.inhoudTekst(tConc.noten['2'])), JE.inhoudTekst(tConc.noten['2']));
+    // JE.el: event-attributen geweigerd, gevaarlijke links weggelaten, tekst blijft tekst.
+    let geweigerd = false;
+    try { JE.el('a', { onclick: 'alert(1)' }); } catch (e) { geweigerd = true; }
+    waar('JE.el: onclick geweigerd', geweigerd);
+    gelijk('JE.el: javascript:-href weggelaten', JE.el('a', { href: 'javascript:alert(1)' }).hasAttribute('href'), false);
+    gelijk('JE.el: tekst blijft tekst', JE.el('p', null, '<img src=x onerror=alert(1)>').children.length, 0);
     waar('conclusie: verwijzing "(1)" in de tekst', tConc.blokken.some((b) => /derde\(1\)/.test(b.tekst)));
     waar('conclusie: scheidingslijn niet in de tekst', !tConc.blokken.some((b) => /^_{5,}$/.test(b.tekst)));
     gelijk('conclusie: advocaat-generaal', conc.advocaatGeneraal, 'Tester');
@@ -247,7 +282,7 @@
 
     // ------------------------------------------------------------ vertalingen
     const htmlSleutels = new Set();
-    for (const pagina of ['../src/pages/zoeken.html', '../src/pages/opties.html']) {
+    for (const pagina of ['../src/pages/zoeken.html', '../src/pages/opties.html', '../src/pages/privacy.html']) {
       const d = new DOMParser().parseFromString(await (await fetch(pagina)).text(), 'text/html');
       for (const attr of ['data-t', 'data-t-html', 'data-t-title', 'data-t-placeholder', 'data-t-aria']) {
         d.querySelectorAll(`[${attr}]`).forEach((el) => htmlSleutels.add(el.getAttribute(attr)));
@@ -257,7 +292,7 @@
     gelijk('vertaling: elke HTML-tekst heeft een Franse versie', zonderFR, []);
     const zonderFRjs = Object.keys(JE.teksten.NL).filter((k) => !(k in JE.teksten.FR));
     gelijk('vertaling: elke JS-tekst heeft een Franse versie', zonderFRjs, []);
-    const jsBronnen = await Promise.all(['../src/pages/zoeken.js', '../src/shared/zoekvraag.js', '../src/pages/rondleiding.js', '../src/pages/keuzelijst.js', '../src/pages/opties.js']
+    const jsBronnen = await Promise.all(['../src/pages/zoeken.js', '../src/shared/zoekvraag.js', '../src/pages/rondleiding.js', '../src/pages/keuzelijst.js', '../src/pages/opties.js', '../src/pages/wetboeklijst.js', '../src/content/beslissing.js']
       .map((p) => fetch(p).then((r) => r.text())));
     const gebruikt = new Set();
     for (const bron of jsBronnen) for (const m of bron.matchAll(/\bt\('([\w.]+)'/g)) gebruikt.add(m[1]);

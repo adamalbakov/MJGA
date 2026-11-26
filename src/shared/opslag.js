@@ -7,7 +7,11 @@
  *   lijsten               — keuzelijsten van het Juportal-formulier (cache, 7 dagen)
  *   geschiedenis          — laatste zoekopdrachten (max. 50)
  *   bewaard               — bewaarde zoekopdrachten
- *   cache:<sleutel>       — opgehaalde resultaten (tijdelijk)
+ *   cache:<sleutel>       — tijdelijke opslag: resultaten, conclusies, taalversies
+ *
+ * Privacy (CLAUDE.md, regels 11 en 19): nooit storage.sync. Tijdelijke opslag en
+ * zoekgeschiedenis worden automatisch gewist na de ingestelde termijn (standaard 30 dagen).
+ * 'Alle gegevens wissen' maakt de volledige lokale opslag van de extensie leeg.
  */
 var JE = (globalThis.JE = globalThis.JE || {});
 
@@ -24,7 +28,8 @@ JE.opslag = (function () {
     verborgenRechtscolleges: [], // namen zoals in de resultaten, bv. "Raad van State"
     favorieteWetten: null, // Juportal-labels bovenaan "Wetboek of wet"; null = JE.wetboeken.favorietenStandaard
     standaardZoekopdracht: null, // null = JE.zoekvraag.leeg()
-    cacheUren: 24,
+    cacheDagen: 30, // tijdelijke opslag en zoekgeschiedenis automatisch wissen na zoveel dagen
+    geschiedenisBijhouden: false, // laatste zoekopdrachten lokaal bijhouden: standaard UIT (review BR-07)
     citeerConclusie: true, // "concl. adv.-gen. …" toevoegen als er een gepubliceerde conclusie is
     linkTaal: 'origineel', // taal van links naar Juportal: 'origineel', 'NL' of 'FR'
     herstijlen: true, // beslissingen standaard in de leesweergave tonen
@@ -38,6 +43,7 @@ JE.opslag = (function () {
       noten: 'naast', // 'naast' of 'onderaan'
       autoMarkeringen: true, // kernoverwegingen bij Cassatie markeren
     },
+    aiKopieren: false, // "Kopieer voor AI": standaard UIT (beveiligingsregel 12)
     aiOpdrachten: [
       'Vat samen: feiten, vraagstelling, beoordeling, beslissing.',
       'Welk aanslagjaar en welke wetsartikelen worden toegepast?',
@@ -54,13 +60,42 @@ JE.opslag = (function () {
     await opslag().set({ [sleutel]: waarde });
   }
 
+  /**
+   * Beheerinstellingen van de IT-dienst (managed storage, zie beleid-schema.json).
+   * Zonder beleid: alles toegestaan (de functies zelf hebben hun eigen, voorzichtige standaard).
+   * Wat de IT-dienst vastlegt, kan de gebruiker niet wijzigen.
+   * Bewuste keuze (review BR-05): kan het beleid niet gelezen worden, dan gelden de gewone
+   * standaarden ("fail-open"). Die zijn zelf al voorzichtig: AI-kopie staat standaard uit.
+   * Een IT-dienst die zekerheid wil, gebruikt de organisatieversie waarin AI volledig ontbreekt.
+   */
+  const STANDAARD_BELEID = { aiToegestaan: true, notitiesToegestaan: true, extraBronnenToegestaan: true, exportToegestaan: true };
+
+  async function beleid() {
+    const uit = { ...STANDAARD_BELEID, vastgelegd: [] };
+    try {
+      if (JE.api.storage.managed) {
+        const b = await JE.api.storage.managed.get(null);
+        for (const k of Object.keys(STANDAARD_BELEID)) {
+          if (typeof b[k] === 'boolean') { uit[k] = b[k]; uit.vastgelegd.push(k); }
+        }
+      }
+    } catch (e) { /* geen beleid ingesteld */ }
+    return uit;
+  }
+
   async function instellingen() {
     const eigen = await lees('instellingen', {});
-    return { ...STANDAARD_INSTELLINGEN, ...eigen, lezen: { ...STANDAARD_INSTELLINGEN.lezen, ...(eigen.lezen || {}) } };
+    const b = await beleid();
+    const inst = { ...STANDAARD_INSTELLINGEN, ...eigen, lezen: { ...STANDAARD_INSTELLINGEN.lezen, ...(eigen.lezen || {}) }, beleid: b };
+    // Beleid gaat voor op de eigen keuze van de gebruiker.
+    if (!b.aiToegestaan) inst.aiKopieren = false;
+    return inst;
   }
   async function bewaarInstellingen(deel) {
     const huidig = await lees('instellingen', {});
-    await schrijf('instellingen', { ...huidig, ...deel });
+    const schoon = { ...deel };
+    delete schoon.beleid; // het beleid komt altijd uit managed storage, nooit uit de eigen opslag
+    await schrijf('instellingen', { ...huidig, ...schoon });
   }
 
   // ------------------------------------------------------------ cache
@@ -77,8 +112,24 @@ JE.opslag = (function () {
     return item;
   }
 
+  /** Bewaartermijn in ms volgens de instellingen (1 tot 365 dagen). */
+  async function termijnMs() {
+    const i = await lees('instellingen', {});
+    const dagen = Math.max(1, Math.min(365, Number(i.cacheDagen) || STANDAARD_INSTELLINGEN.cacheDagen));
+    return dagen * 24 * 3600 * 1000;
+  }
+
+  /** In een incognitovenster niets blijvend bewaren (review BR-07). */
+  const incognito = () => !!(JE.api.extension && JE.api.extension.inIncognitoContext);
+  const MAX_CACHE_BYTES = 1500000; // ±1,5 MB per item; grotere items worden niet bewaard (review BR-08)
+
   async function cacheSchrijf(sleutel, data, ttlMs) {
-    await schrijf('cache:' + sleutel, { tijd: Date.now(), ttl: ttlMs, data });
+    if (incognito()) return;
+    let grootte = 0;
+    try { grootte = JSON.stringify(data).length; } catch (e) { return; }
+    if (grootte > MAX_CACHE_BYTES) return;
+    const max = await termijnMs();
+    await schrijf('cache:' + sleutel, { tijd: Date.now(), ttl: Math.min(ttlMs || max, max), data });
     // Opruimen: verlopen of te veel items.
     const alles = await opslag().get(null);
     const items = Object.entries(alles).filter(([k]) => k.startsWith('cache:'))
@@ -95,7 +146,34 @@ JE.opslag = (function () {
 
   // ------------------------------------------------------------ geschiedenis en bewaarde zoekopdrachten
 
+  /**
+   * Automatisch opruimen: verlopen tijdelijke opslag en te oude zoekgeschiedenis wissen.
+   * Wordt aangeroepen bij het openen van het zoekscherm, een beslissing en bij het starten.
+   */
+  async function opruimen() {
+    const nu = Date.now();
+    const max = await termijnMs();
+    const alles = await opslag().get(null);
+    const weg = Object.entries(alles).filter(([k, v]) => k.startsWith('cache:') && (!v || !v.tijd || nu - v.tijd > Math.min(v.ttl || max, max))).map(([k]) => k);
+    if (alles.lijsten && nu - (alles.lijsten.tijd || 0) > max) weg.push('lijsten');
+    if (weg.length) await opslag().remove(weg);
+    if (Array.isArray(alles.geschiedenis)) {
+      const i = alles.instellingen || {};
+      const bijhouden = i.geschiedenisBijhouden === true;
+      const nieuw = bijhouden ? alles.geschiedenis.filter((g) => g && nu - g.tijd <= max) : [];
+      if (nieuw.length !== alles.geschiedenis.length) await schrijf('geschiedenis', nieuw);
+    }
+  }
+
+  /** ALLE gegevens van de extensie wissen (instellingen, bewaard, geschiedenis, tijdelijke opslag). */
+  async function allesWissen() {
+    await opslag().clear();
+    try { if (JE.api.storage.session) await JE.api.storage.session.clear(); } catch (e) { /* niet beschikbaar in deze context */ }
+  }
+
   async function voegToeAanGeschiedenis(z, totaal) {
+    const inst = await lees('instellingen', {});
+    if (inst.geschiedenisBijhouden !== true || incognito()) return;
     const lijst = await lees('geschiedenis', []);
     const sleutel = JE.hash(JE.stabielJson(z));
     const nieuw = [{ sleutel, tijd: Date.now(), z, totaal }, ...lijst.filter((x) => x.sleutel !== sleutel)].slice(0, 50);
@@ -116,7 +194,7 @@ JE.opslag = (function () {
   }
 
   return {
-    STANDAARD_INSTELLINGEN, lees, schrijf, instellingen, bewaarInstellingen,
-    cacheLees, cacheSchrijf, cacheWissen, voegToeAanGeschiedenis, bewaarZoekopdracht, verwijderBewaard,
+    STANDAARD_INSTELLINGEN, STANDAARD_BELEID, beleid, lees, schrijf, instellingen, bewaarInstellingen,
+    cacheLees, cacheSchrijf, cacheWissen, opruimen, allesWissen, voegToeAanGeschiedenis, bewaarZoekopdracht, verwijderBewaard,
   };
 })();

@@ -91,9 +91,20 @@ JE.juportal = (function () {
   function formulierUrl(taal) { return basisUrl + (paden.formulier[taal] || paden.formulier.NL); }
   function beslissingUrl(ecli, taal) { return `${basisUrl}/content/${ecli}/${taal || 'NL'}`; }
   function pdfUrl(ecli, taal) { return `${basisUrl}/JUPORTAwork/${ecli}_${taal || 'NL'}.pdf`; }
-  function absoluut(href) {
-    try { return new URL(href, basisUrl).href; } catch (e) { return href; }
+  /**
+   * Absolute URL, alleen als ze veilig is (beveiligingsregel 14): enkel https:, en zonder
+   * extra optie alleen naar Juportal. Anders ''. Gebruik dit voor ELKE URL uit een Juportal-pagina.
+   */
+  function veiligeUrl(href, opties) {
+    if (!href || typeof href !== 'string' || !href.trim()) return '';
+    try {
+      const u = new URL(href, basisUrl);
+      if (u.protocol !== 'https:') return '';
+      if (!(opties && opties.extern) && !domeinen.includes(u.hostname)) return '';
+      return u.href;
+    } catch (e) { return ''; }
   }
+  function absoluut(href) { return veiligeUrl(href); }
 
   // ---------------------------------------------------------------- Zoekformulier
 
@@ -146,7 +157,7 @@ JE.juportal = (function () {
     const tekst = (naam, waarde) => { const el = veld(naam); if (el) el.value = waarde || ''; };
     const vink = (naam, aan) => { const el = veld(naam); if (el) el.checked = !!aan; };
     const rondje = (naam, waarde) => {
-      const el = form.querySelector(`input[name="${naam}"][value="${waarde}"]`);
+      const el = form.querySelector(`input[name="${naam}"][value="${CSS.escape(String(waarde))}"]`);
       if (!el) ontbrekend.push(`${naam}=${waarde}`); else el.checked = true;
     };
     const lijst = (naam, waarden) => {
@@ -219,7 +230,7 @@ JE.juportal = (function () {
     const pr = P().resultaten;
     const vinkjes = [...doc.querySelectorAll(sel.resultaatVink)];
     const legendes = [...doc.querySelectorAll('legend')].map((l) => JE.schoon(l.textContent));
-    const aantalLegende = legendes.map((t) => pr.aantal.exec(t)).find(Boolean);
+    const aantalLegende = legendes.map((t) => pr.aantal.exec(String(t).slice(0, 300))).find(Boolean);
 
     const uit = {
       totaal: aantalLegende ? parseInt(aantalLegende[1].replace(/\D/g, ''), 10) : 0,
@@ -292,18 +303,22 @@ JE.juportal = (function () {
 
   function leesKopRij(rij, vink) {
     const link = rij.querySelector(sel.beslissingLink);
-    if (!link) throw new JE.JuportalGewijzigd('Resultatenlijst', 'link naar beslissing niet gevonden');
-    const ecli = (JE.schoon(link.textContent).match(/ECLI:[A-Z0-9:.]+/) || [link.getAttribute('title') || ''])[0];
-    const spans = [...rij.querySelectorAll('span')].map((s) => JE.schoon(s.textContent)).filter((t) => t && !/^ECLI:/.test(t));
+    // Reserve: het ECLI staat ook in de title van het vinkje ("Selecteren ECLI:… (IubelId …)").
+    const ecliVink = ((vink.getAttribute('title') || '').match(/ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]*[A-Z0-9]/) || [])[0];
+    if (!link && !ecliVink) throw new JE.JuportalGewijzigd('Resultatenlijst', 'link naar beslissing niet gevonden');
+    const ecliPatroon = /ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]*[A-Z0-9]/;
+    const ecli = (link && ((JE.schoon(link.textContent).match(ecliPatroon) || JE.schoon(link.getAttribute('title') || '').match(ecliPatroon) || [])[0])) || ecliVink || '';
+    if (!ecli) throw new JE.JuportalGewijzigd('Resultatenlijst', 'ECLI-nummer niet gevonden');
+    const spans = [...rij.querySelectorAll('span')].map((s) => JE.schoon(s.textContent)).filter((t) => t && t.length <= 300 && !/^ECLI:/.test(t)); // lengte begrensd (review BR-13)
     const kop = spans.find((t) => P().resultaten.kop.test(t)) || '';
     const m = P().resultaten.kop.exec(kop);
     const info = ecliInfo(ecli);
-    const href = link.getAttribute('href') || '';
+    const href = link ? link.getAttribute('href') || '' : '';
     const taal = (/\/content\/[^/]+\/([A-Z]{2})/.exec(href) || [])[1] || 'NL';
     return {
       ecli,
       id: vink.value,
-      url: absoluut(href),
+      url: absoluut(href) || beslissingUrl(ecli, taal),
       taal,
       rechtscollege: m ? m[1] : '',
       datumTekst: m ? m[2] : '',
@@ -329,6 +344,60 @@ JE.juportal = (function () {
       });
     }
     return uit;
+  }
+
+  /**
+   * Resultaten nakijken voor ze doorgegeven of uit de opslag gebruikt worden (review BR-04):
+   * alleen gekende velden, juiste types, beperkte lengtes; een ongeldig ECLI = resultaat weg.
+   */
+  function schoonResultaat(r) {
+    if (!r || typeof r !== 'object') return null;
+    const tekst = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
+    const ecli = tekst(r.ecli, 80);
+    if (!/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]*[A-Z0-9]$/.test(ecli)) return null;
+    const lijst = (x, max) => (Array.isArray(x) ? x.filter((y) => typeof y === 'string').slice(0, max).map((y) => y.slice(0, 2000)) : []);
+    const taal = ['NL', 'FR', 'DE'].includes(r.taal) ? r.taal : 'NL';
+    return {
+      ecli,
+      id: tekst(r.id, 20),
+      url: veiligeUrl(tekst(r.url, 2000)) || beslissingUrl(ecli, taal),
+      taal,
+      rechtscollege: tekst(r.rechtscollege, 150),
+      datumTekst: tekst(r.datumTekst, 40),
+      datum: /^\d{4}-\d{2}-\d{2}$/.test(r.datum || '') ? r.datum : '',
+      rolnummer: tekst(r.rolnummer, 60),
+      hofCode: /^[A-Z0-9]{2,12}$/.test(r.hofCode || '') ? r.hofCode : '',
+      type: /^[A-Z]{2,8}$/.test(r.type || '') ? r.type : '',
+      jaar: /^\d{4}$/.test(r.jaar || '') ? r.jaar : '',
+      raadplegingen: Number.isFinite(r.raadplegingen) ? r.raadplegingen : null,
+      beschikbaar: r.beschikbaar !== false,
+      tekstLabel: tekst(r.tekstLabel, 120),
+      fiches: (Array.isArray(r.fiches) ? r.fiches : []).slice(0, 60).filter((f) => f && typeof f === 'object').map((f) => ({
+        nr: Number.isInteger(f.nr) ? f.nr : 0,
+        tekst: tekst(f.tekst, 6000),
+        trefwoorden: lijst(f.trefwoorden, 40),
+        vrijeWoorden: lijst(f.vrijeWoorden, 40),
+      })),
+    };
+  }
+
+  function schoonResultatenData(d) {
+    const getal = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
+    const filters = {};
+    for (const k of ['rechtscolleges', 'rechtsgebieden', 'types', 'jaren']) {
+      const l = d && d.filters && Array.isArray(d.filters[k]) ? d.filters[k] : [];
+      filters[k] = l.slice(0, 200).filter((f) => f && typeof f === 'object').map((f) => ({
+        waarde: typeof f.waarde === 'string' ? f.waarde.slice(0, 40) : '',
+        tekst: typeof f.tekst === 'string' ? f.tekst.slice(0, 150) : '',
+        aantal: Number.isFinite(f.aantal) ? f.aantal : null,
+      }));
+    }
+    return {
+      totaal: getal(d && d.totaal), van: getal(d && d.van), tot: getal(d && d.tot),
+      heeftVolgende: !!(d && d.heeftVolgende === true),
+      resultaten: (d && Array.isArray(d.resultaten) ? d.resultaten : []).slice(0, 1000).map(schoonResultaat).filter(Boolean),
+      filters,
+    };
   }
 
   // ---------------------------------------------------------------- Pagina van een beslissing
@@ -409,36 +478,60 @@ JE.juportal = (function () {
   }
 
   /**
-   * Inhoud van een knoop als veilige HTML: tekst ontsnapt, links naar beslissingen behouden,
-   * opmaak (b, i, u, sup, sub) behouden, al het andere (stijlen, spans) weggelaten.
+   * Inhoud van Juportal-knopen als VEILIGE STRUCTUUR (geen HTML-tekst):
+   *   { t: '#', v: 'tekst' } | { t: 'br' } | { t: 'a', href, extern, k: [...] } | { t: 'b'|'i'|…, k: [...] }
+   * Alleen tekst, links (naar beslissingen op Juportal, of externe https-links) en eenvoudige
+   * opmaak blijven over; al de rest (scripts, stijlen, afbeeldingen, kaders, attributen) valt weg.
+   * Weergeven gebeurt met JE.bouwInhoud (DOM, nooit innerHTML).
    */
-  function veiligeHtml(knopen) {
-    let uit = '';
+  function veiligeInhoud(knopen) {
+    const uit = [];
     for (const k of knopen) {
-      if (k.nodeType === 3) { uit += JE.html(k.textContent.replace(/ /g, ' ')); continue; }
+      if (k.nodeType === 3) { uit.push({ t: '#', v: k.textContent.replace(/ /g, ' ') }); continue; }
       if (k.nodeType !== 1) continue;
       const tag = k.tagName.toLowerCase();
-      const binnen = veiligeHtml([...k.childNodes]);
+      if (['script', 'style', 'iframe', 'object', 'embed', 'img', 'svg', 'math', 'template', 'noscript'].includes(tag)) continue;
+      if (tag === 'br') { uit.push({ t: 'br' }); continue; }
+      const binnen = veiligeInhoud([...k.childNodes]);
       if (tag === 'a') {
         const href = k.getAttribute('href') || '';
-        if (/^\/content\/ECLI:|^https?:\/\//.test(href)) {
-          uit += `<a href="${JE.html(absoluut(href))}"${/^\/content/.test(href) ? ' class="je-ecli"' : ' target="_blank" rel="noopener"'}>${binnen}</a>`;
-        } else uit += binnen;
+        const intern = /^\/content\/ECLI:/.test(href) ? veiligeUrl(href) : '';
+        const extern = !intern && /^https:\/\//i.test(href) ? veiligeUrl(href, { extern: true }) : '';
+        if (intern) uit.push({ t: 'a', href: intern, extern: false, k: binnen });
+        else if (extern) uit.push({ t: 'a', href: extern, extern: true, k: binnen });
+        else uit.push(...binnen);
       } else if (['b', 'strong', 'i', 'em', 'u', 'sup', 'sub'].includes(tag)) {
-        uit += `<${tag}>${binnen}</${tag}>`;
-      } else uit += binnen;
+        uit.push({ t: tag, k: binnen });
+      } else uit.push(...binnen);
     }
     return uit;
   }
 
-  /** Regels van de tekst (gesplitst op <br> en <p>), elk met { html, tekst }. */
+  /** Witruimte samenvoegen en aan begin/einde wegknippen (in een structuur). */
+  function schoonInhoud(inhoud) {
+    const loop = (lijst) => lijst.map((k) => (k.t === '#' ? { t: '#', v: k.v.replace(/\s+/g, ' ') } : k.k ? { ...k, k: loop(k.k) } : k));
+    const uit = loop(inhoud);
+    const randen = (kant) => {
+      const zoek = (lijst) => {
+        const idx = kant === 'begin' ? 0 : lijst.length - 1;
+        const k = lijst[idx];
+        if (!k) return;
+        if (k.t === '#') { k.v = kant === 'begin' ? k.v.replace(/^\s+/, '') : k.v.replace(/\s+$/, ''); if (!k.v) { lijst.splice(idx, 1); zoek(lijst); } } else if (k.k) zoek(k.k);
+      };
+      zoek(uit);
+    };
+    randen('begin');
+    randen('einde');
+    return uit;
+  }
+
+  /** Regels van de tekst (gesplitst op <br> en <p>), elk met { inhoud, tekst }. */
   function tekstRegels(el) {
     const regels = [];
     let huidig = [];
     const sluit = () => {
-      const html = veiligeHtml(huidig).replace(/\s+/g, ' ').trim();
       const tekst = JE.schoon(huidig.map((k) => k.textContent).join(''));
-      if (tekst) regels.push({ html, tekst });
+      if (tekst) regels.push({ inhoud: schoonInhoud(veiligeInhoud(huidig)), tekst });
       huidig = [];
     };
     const loop = (knoop) => {
@@ -450,6 +543,13 @@ JE.juportal = (function () {
     loop(el);
     sluit();
     return regels;
+  }
+
+  /** "(1) " vooraan een voetnoot weghalen (in de structuur). */
+  function zonderNotenNummer(inhoud) {
+    const eerste = inhoud.find((k) => k.t === '#');
+    if (eerste) eerste.v = eerste.v.replace(/^\s*\(\d{1,3}\)\s*/, '');
+    return inhoud;
   }
 
   /**
@@ -471,7 +571,7 @@ JE.juportal = (function () {
     let nr = null;
     for (const r of regels.slice(einde + 1)) {
       const m = pb.notenBegin.exec(r.tekst);
-      if (m) { nr = m[1]; noten[nr] = r.html.replace(/^\(\d{1,3}\)\s*/, ''); } else if (nr) noten[nr] += '<br>' + r.html;
+      if (m) { nr = m[1]; noten[nr] = zonderNotenNummer(r.inhoud); } else if (nr) noten[nr].push({ t: 'br' }, ...r.inhoud);
     }
 
     // Koppen herkennen.
@@ -482,12 +582,12 @@ JE.juportal = (function () {
       const eindLeesteken = /[.;,]$/.test(t);
       let soort = 'p';
       if (pb.sprongDictum.test(t) && t.length <= 30) { soort = 'kop1'; naSterk = true; } else if (!eindLeesteken && t.length <= 95 && pb.kop1.some((re) => re.test(t))) { soort = 'kop1'; naSterk = true; } else if (naSterk && !/[.;,]$/.test(t) && t.length <= 115 && pb.kop2.some((re) => re.test(t))) soort = 'kop2';
-      blokken.push({ soort, html: r.html, tekst: t });
+      blokken.push({ soort, inhoud: r.inhoud, tekst: t });
     }
     return { blokken, noten };
   }
 
-  /** Fiches: { titel, tekst, rijen: [{label, html}] }. */
+  /** Fiches: { titel, tekst, rijen: [{label, inhoud}] }. */
   function leesFiches(doc) {
     const uit = [];
     for (const legende of doc.querySelectorAll('legend')) {
@@ -496,7 +596,7 @@ JE.juportal = (function () {
       const veld = legende.parentElement;
       const tekstDiv = veld.querySelector(':scope > div');
       const rijen = [...veld.querySelectorAll('tr')].filter((tr) => tr.cells.length >= 2 && JE.schoon(tr.cells[0].textContent))
-        .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), html: veiligeHtml([...tr.cells[1].childNodes]).replace(/\s+/g, ' ').trim() }));
+        .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), inhoud: schoonInhoud(veiligeInhoud([...tr.cells[1].childNodes])) }));
       uit.push({ titel, tekst: tekstDiv ? JE.schoon(tekstDiv.textContent) : '', rijen });
     }
     return uit;
@@ -508,14 +608,14 @@ JE.juportal = (function () {
     if (!legende) return null;
     const veld = legende.parentElement;
     const rijen = [...veld.querySelectorAll('tr')].filter((tr) => tr.cells.length >= 2 && JE.schoon(tr.cells[0].textContent))
-      .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), html: veiligeHtml([...tr.cells[1].childNodes]).replace(/\s+/g, ' ').trim(), tekst: JE.schoon(tr.cells[1].textContent) }));
+      .map((tr) => ({ label: JE.schoon(tr.cells[0].textContent).replace(/:$/, ''), inhoud: schoonInhoud(veiligeInhoud([...tr.cells[1].childNodes])), tekst: JE.schoon(tr.cells[1].textContent) }));
     return rijen;
   }
 
   return {
     domeinen, basisUrl, paden, velden, sel,
-    isJuportal, formulierUrl, beslissingUrl, pdfUrl, absoluut,
+    isJuportal, formulierUrl, beslissingUrl, pdfUrl, absoluut, veiligeUrl,
     zoekFormulier, leesKeuzelijsten, vulFormulier, wisGeolocatie, zoekKnop, heeftCaptcha, leesFormulierMelding,
-    ecliInfo, leesResultaten, leesBeslissing, tekstElement, leesTekst, leesFiches, leesAnnotaties, veiligeHtml,
+    ecliInfo, leesResultaten, schoonResultaat, schoonResultatenData, leesBeslissing, tekstElement, leesTekst, leesFiches, leesAnnotaties, veiligeInhoud,
   };
 })();

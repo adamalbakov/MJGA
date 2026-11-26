@@ -1,0 +1,61 @@
+# Wijzigingslogboek / Journal des modifications
+
+Alle wijzigingen per versie. Versienummers volgen `MAJOR.MINOR.PATCH`; het nummer staat ook in
+`manifest.json`. Updates worden alleen verspreid via de webwinkel of de IT-dienst (geen
+automatische updates buiten die kanalen om).
+
+## 0.3.0 — 2026-11-26 (niet gepubliceerd / non publiée)
+
+### Nieuw
+- **Leesweergave van een beslissing** op Juportal: rustige opmaak, herkende koppen (Cassatie NL/FR,
+  feitenrechters), inhoudstafel, snelknoppen naar beoordeling en beslissing, voetnoten naast de
+  tekst, kernoverwegingen bij Cassatie gemarkeerd, klikbare ECLI's, rolnummers en wetsartikelen,
+  referentie in de eigen citeerwijze (met conclusie OM indien gepubliceerd), referentie bij
+  kopiëren, NL en FR naast elkaar, pdf met vaste bestandsnaam, leesinstellingen met live voorbeeld,
+  knop "Originele weergave".
+- **Kopieer voor AI** (standaard uit).
+- **Beheerinstellingen voor de IT-dienst** (managed storage): AI, notities, extra bronnen, export.
+- **Privacypagina** in de extensie; knop **Alle gegevens wissen**; tijdelijke opslag en
+  zoekgeschiedenis automatisch gewist na een instelbare termijn (standaard 30 dagen);
+  zoekgeschiedenis standaard uit, aan te zetten in de instellingen.
+
+### Beveiliging
+- Recht `clipboardWrite` verwijderd (niet nodig). Enige rechten: `storage` + host-toegang tot
+  `juportal.be` en `juportal.just.fgov.be`.
+- Strikte Content Security Policy; netwerkverkeer van extensiepagina's beperkt tot Juportal.
+- Geen `innerHTML` meer: alle schermen worden opgebouwd met DOM-elementen (`JE.el`); inhoud van
+  Juportal wordt als gestructureerde, gezuiverde gegevens verwerkt.
+- URL's uit Juportal-pagina's gecontroleerd (alleen `https:`, links naar beslissingen alleen naar
+  Juportal).
+- Berichten tussen onderdelen gecontroleerd op afzender en vorm; zoekopdrachten uit links streng
+  nagekeken.
+- Firefox: `data_collection_permissions: none`.
+- Automatische beveiligingscontrole (`tools/controle.ps1`) en reproduceerbaar bouwscript
+  (`tools/bouw.ps1`).
+
+### Opvolging van de onafhankelijke beveiligingsreview (BR-01 – BR-18)
+- Klembord-HTML bij kopiëren opnieuw opgebouwd uit een witte lijst; alleen selecties binnen de
+  tekst (BR-01). Klikken in de leesweergave alleen nog na een echte klik (`isTrusted`); openen van
+  het zoekscherm vanuit een beslissing begrensd (BR-02).
+- Strengere controle van links (BR-03) en van resultaten, ook uit de tijdelijke opslag (BR-04).
+- Zoekgeschiedenis standaard **uit**, met waarschuwing (beroepsgeheim); in incognito wordt niets
+  bewaard (BR-07).
+- Tijdelijke opslag: enkel de gelezen tekst van de anderstalige versie (geen volledige pagina's),
+  grote items worden niet bewaard, fouten bij opslaan opgevangen (BR-08).
+- Lopende zoekopdrachten alleen in `storage.session`; minimale Chrome-versie 121 (BR-09).
+- Begrensde zoekpatronen (BR-13); vreemde namen van rechtscolleges (BR-14); de taal van de
+  Juportal-pagina wordt niet meer gewijzigd (BR-15).
+- Aparte pakketten voor Chrome/Edge en Firefox (BR-17); uitgebreidere automatische controle
+  (BR-18).
+- IT-dossier: beleid fail-open toegelicht (BR-05), alleen afgedwongen beleidssleutels vermeld
+  (BR-06), aanvaarde restrisico's en verzoeken zonder klik beschreven (BR-10/11/12/16).
+
+## 0.2.0 — 2026-11-26 (niet gepubliceerd)
+- Vormgeving en gebruiksgemak: één ontwerpsysteem, licht/donker thema, vereenvoudigd zoekscherm,
+  wegklikbare labels, rondleiding, hulp, sneltoetsen, toegankelijkheid (WCAG AA), interface NL/FR.
+- Zoeken op artikel: keuzelijst "Wetboek of wet" (doorzoekbaar, gegroepeerd, favorieten),
+  herkenning van "art. 49 WIB 92", vangnet "ook in de tekst zoeken".
+
+## 0.1.0 — 2026-11-26 (niet gepubliceerd)
+- Eerste versie: eigen zoekscherm dat zoekt via het echte Juportal-formulier, resultatenlijst met
+  filters, sortering, kleurcode en referentie kopiëren; instellingen; tests op voorbeeldpagina's.

@@ -14,11 +14,13 @@
  */
 if (typeof importScripts === 'function' && typeof window === 'undefined') {
   // Chrome: service worker. Firefox laadt deze bestanden zelf via manifest "scripts".
-  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js');
+  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js', '../shared/opslag.js');
 }
 
 const api = globalThis.chrome || globalThis.browser;
-const SESSIE = api.storage.session || api.storage.local;
+// Alleen storage.session (gewist bij het sluiten van de browser); geen terugval op blijvende
+// opslag (review BR-09). Vereist Chrome ≥ 121 / Firefox ≥ 128 (zie manifest).
+const SESSIE = api.storage.session;
 
 async function opdrachten() {
   const r = await SESSIE.get('opdrachten');
@@ -69,12 +71,49 @@ async function startZoekopdracht(params, afzender, nieuweReeks) {
   return { opdrachtId: id };
 }
 
+/*
+ * Berichtcontrole (CLAUDE.md, regel 18): elk bericht moet van deze extensie komen, van het
+ * verwachte onderdeel, en de verwachte vorm hebben. Anders wordt het genegeerd.
+ *  - van het eigen zoekscherm (extensiepagina): zoek, volgende, stop, toonTab;
+ *  - van een content script op Juportal: formulierKlaar, resultatenPagina, resultaten, captcha,
+ *    fout, openZoeken.
+ */
+const VAN_PAGINA = new Set(['je:zoek', 'je:volgende', 'je:stop', 'je:toonTab']);
+const VAN_JUPORTAL = new Set(['je:formulierKlaar', 'je:resultatenPagina', 'je:resultaten', 'je:captcha', 'je:fout', 'je:openZoeken']);
+const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+function berichtToegelaten(bericht, afzender) {
+  if (!isObject(bericht) || typeof bericht.type !== 'string') return false;
+  if (!afzender || afzender.id !== api.runtime.id) return false;
+  if (VAN_PAGINA.has(bericht.type)) {
+    return typeof afzender.url === 'string' && afzender.url.startsWith(api.runtime.getURL('src/pages/'));
+  }
+  if (VAN_JUPORTAL.has(bericht.type)) {
+    return !!afzender.tab && typeof afzender.url === 'string' && JE.juportal.isJuportal(afzender.url);
+  }
+  return false;
+}
+
+/** Vorm van de inhoud nakijken en inperken. */
+function vormOk(bericht) {
+  switch (bericht.type) {
+    case 'je:zoek': return isObject(bericht.params) && typeof bericht.params.expressie === 'string' && JSON.stringify(bericht.params).length < 20000;
+    case 'je:volgende': case 'je:stop': case 'je:toonTab': return typeof bericht.opdrachtId === 'string' && bericht.opdrachtId.length < 40;
+    case 'je:resultaten': return isObject(bericht.data) && Array.isArray(bericht.data.resultaten) && bericht.data.resultaten.length <= 1000;
+    case 'je:fout': return (bericht.melding == null || typeof bericht.melding === 'string') && (bericht.code == null || typeof bericht.code === 'string');
+    case 'je:openZoeken': return bericht.z == null || (isObject(bericht.z) && JSON.stringify(bericht.z).length < 8000);
+    default: return true;
+  }
+}
+
 api.runtime.onMessage.addListener((bericht, afzender, antwoord) => {
-  if (!bericht || typeof bericht.type !== 'string' || !bericht.type.startsWith('je:')) return false;
-  if (bericht.doel === 'zoekscherm') return false; // bestemd voor de pagina, niet voor ons
-  verwerk(bericht, afzender).then(antwoord, (fout) => antwoord({ fout: String(fout && fout.message || fout) }));
+  if (isObject(bericht) && bericht.doel === 'zoekscherm') return false; // bestemd voor de pagina, niet voor ons
+  if (!berichtToegelaten(bericht, afzender) || !vormOk(bericht)) return false;
+  verwerk(bericht, afzender).then(antwoord, (fout) => antwoord({ fout: String(fout && fout.message || fout).slice(0, 300) }));
   return true; // antwoord volgt asynchroon
 });
+
+let openZoekenTijden = [];
 
 async function verwerk(bericht, afzender) {
   const tabId = afzender.tab ? afzender.tab.id : null;
@@ -111,6 +150,11 @@ async function verwerk(bericht, afzender) {
     // ---------------------------------------------------- vanuit de content scripts
     case 'je:openZoeken': {
       // Vanuit een beslissing: eigen zoekscherm openen, ingevuld (zoeken gebeurt pas na een klik).
+      // Snelheidsbegrenzing (review BR-02): hooguit 1 per 2 seconden en 5 per minuut.
+      const nu = Date.now();
+      openZoekenTijden = openZoekenTijden.filter((x) => nu - x < 60000);
+      if (openZoekenTijden.length >= 5 || (openZoekenTijden.length && nu - openZoekenTijden[openZoekenTijden.length - 1] < 2000)) return { ok: false };
+      openZoekenTijden.push(nu);
       const z = bericht.z && typeof bericht.z === 'object' ? bericht.z : {};
       const hash = Object.keys(z).length ? '#z=' + encodeURIComponent(JSON.stringify(z)) : '';
       await api.tabs.create({ url: api.runtime.getURL('src/pages/zoeken.html') + hash, index: afzender.tab ? afzender.tab.index + 1 : undefined });
@@ -137,9 +181,10 @@ async function verwerk(bericht, afzender) {
     case 'je:resultaten': {
       const op = await opdrachtVoorTab(tabId);
       if (!op) return { ok: false };
-      await wijzigOpdracht(op.id, { status: bericht.data.heeftVolgende ? 'wacht' : 'klaar' });
-      await naarZoekscherm(op, { type: 'je:resultaten', data: bericht.data, duur: Date.now() - (op.verstuurd || op.start) });
-      if (!bericht.data.heeftVolgende) {
+      const data = JE.juportal.schoonResultatenData(bericht.data); // veld per veld nagekeken (review BR-04)
+      await wijzigOpdracht(op.id, { status: data.heeftVolgende ? 'wacht' : 'klaar' });
+      await naarZoekscherm(op, { type: 'je:resultaten', data, duur: Date.now() - (op.verstuurd || op.start) });
+      if (!data.heeftVolgende) {
         // Alles binnen: het Juportal-tabblad is niet meer nodig.
         await sluitTab(op.tabId);
       }
@@ -159,7 +204,8 @@ async function verwerk(bericht, afzender) {
       const op = await opdrachtVoorTab(tabId);
       if (!op) return { ok: false };
       await wijzigOpdracht(op.id, { status: 'fout' });
-      await naarZoekscherm(op, { type: 'je:fout', melding: bericht.melding, code: bericht.code, functie: bericht.functie, detail: bericht.detail });
+      const kort = (x) => (typeof x === 'string' ? x.slice(0, 300) : '');
+      await naarZoekscherm(op, { type: 'je:fout', melding: kort(bericht.melding), code: kort(bericht.code), functie: kort(bericht.functie), detail: kort(bericht.detail) });
       return { ok: true };
     }
   }
@@ -183,6 +229,10 @@ api.tabs.onRemoved.addListener(async (tabId) => {
   }
   if (gewijzigd) await bewaarOpdrachten(o);
 });
+
+// Bij het starten van de browser en bij installatie/update: verlopen tijdelijke opslag wissen.
+api.runtime.onStartup.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
+api.runtime.onInstalled.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
 
 // Klik op het icoon: eigen zoekscherm openen.
 api.action.onClicked.addListener(() => {

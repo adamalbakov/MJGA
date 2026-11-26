@@ -1,0 +1,160 @@
+# Dossier informatique Juportal enhanced — version 0.3.0
+
+## 1. Description (en bref)
+
+**Quoi :** une extension de navigateur (Chrome, Edge, Firefox ; Manifest V3) qui rend Juportal
+(https://juportal.be, la base de données publique de jurisprudence belge du SPF Justice) plus
+convivial : un écran de recherche propre au-dessus du formulaire de recherche de Juportal, et un
+mode lecture épuré des décisions avec des références dans le style de citation de l'utilisateur.
+
+**Pour qui :** les juristes (notamment fiscalistes) qui recherchent de la jurisprudence sur Juportal.
+
+**Ce qu'elle n'est pas :** une application officielle du SPF Justice. Pas de service à distance :
+tout fonctionne dans le navigateur de l'utilisateur.
+
+**Principe de base :** l'extension n'a besoin d'aucune donnée d'utilisateur et ne collecte rien.
+
+## 2. Autorisations (permissions) et justification
+
+| Autorisation | Usage | Pourquoi nécessaire | Alternative envisagée |
+|---|---|---|---|
+| `storage` | Paramètres, recherches enregistrées, historique et mémoire temporaire dans `chrome.storage.local` (et temporairement dans `storage.session`). | Sans stockage, pas de paramètres ni de cache (le cache ménage Juportal). | — |
+| hôte `https://juportal.be/*` | Remplir le formulaire de recherche, lire les résultats et les décisions, afficher le mode lecture, charger les listes. | Fonction essentielle. | — |
+| hôte `https://juportal.just.fgov.be/*` | Idem : seconde adresse officielle de Juportal. | Les utilisateurs accèdent à Juportal par les deux adresses. | — |
+| `storage.managed` (schéma `beleid-schema.json`) | Politiques imposées de manière centralisée par le service informatique (voir §6). | Demandé par le service informatique. Aucune autorisation supplémentaire. | — |
+
+**Non demandées :** `<all_urls>`, `tabs`, `history`, `cookies`, `webRequest`, `nativeMessaging`,
+`debugger`, `management`, `scripting`, `downloads`, `clipboardRead`, `clipboardWrite`,
+`offscreen`, `declarativeNetRequest`, `identity`. Pas de `externally_connectable`, pas de
+`web_accessible_resources`, pas d'autorisations optionnelles (les sources supplémentaires ne seront
+ajoutées plus tard que via `optional_host_permissions`, après un choix de l'utilisateur, et peuvent
+être interdites par politique).
+
+**Onglets sans l'autorisation `tabs`.** L'extension utilise `chrome.tabs.create/update/remove` et
+`tabs.sendMessage` uniquement pour son propre onglet en arrière-plan (voir ci-dessous). L'autorisation
+`tabs` n'est pas nécessaire ; l'extension ne peut pas lire les adresses ni les titres des autres onglets.
+
+### Choix de la manière d'envoyer une recherche (moindres autorisations)
+
+Juportal demande à chaque recherche une confirmation « je ne suis pas un robot » via un jeton dans le
+formulaire et le clic sur le bouton « Rechercher ». L'extension ne peut pas contourner ce contrôle.
+
+| Variante | Autorisations supplémentaires | Respecte le contrôle anti-robot | Appréciation |
+|---|---|---|---|
+| **Onglet en arrière-plan** avec le vrai formulaire de Juportal (retenue) | aucune | oui : le vrai formulaire, avec le jeton et les scripts de Juportal, après un clic de l'utilisateur | retenue |
+| Document offscreen avec Juportal dans un cadre | `offscreen` | techniquement impossible : Juportal envoie `X-Frame-Options: SAMEORIGIN` (constaté le 26-11-2026) ; le contourner exigerait des autorisations supplémentaires et la désactivation d'une protection de Juportal | rejetée |
+| Requête directe (fetch POST) | aucune | non : le formulaire et les scripts de Juportal ne sont pas utilisés ; cela ressemble à un robot | rejetée |
+
+L'onglet en arrière-plan s'ouvre après le clic sur « Rechercher », est visible dans la barre
+d'onglets et se ferme dès que les résultats sont arrivés (ou reste ouvert tant que « plus de
+résultats » est possible).
+
+## 3. Déclaration de confidentialité et flux de données
+
+**L'extension ne collecte aucune donnée.** Pas de comptes, pas d'analytics, de télémétrie ni de
+rapports d'erreur, pas de configuration à distance, pas de vérification de mises à jour, pas de
+synchronisation via le compte du navigateur (`storage.sync` n'est utilisé nulle part), pas de
+polices ni de CDN externes.
+
+### Flux de données
+Le schéma figure dans la version néerlandaise (§3) ; en résumé, toutes les communications vont
+uniquement vers juportal.be / juportal.just.fgov.be :
+1. clic sur « Rechercher » → formulaire de Juportal rempli dans un onglet en arrière-plan → résultats lus et affichés localement ;
+2. au plus une fois par semaine : les listes du formulaire de recherche (GET) ;
+3. à l'ouverture d'un arrêt de cassation : une requête pour vérifier l'existence de conclusions du ministère public ;
+4. uniquement après un clic : l'autre version linguistique et le pdf.
+
+- **Ce que Juportal reçoit :** la même chose que lors d'une utilisation normale du site : les
+  critères de recherche, les cookies de Juportal et les données habituelles du navigateur. Les champs
+  de localisation cachés du formulaire (`latitude`, `longitude`, …) sont toujours laissés vides.
+- **Ce qui est conservé localement :** paramètres ; recherches enregistrées ; historique (désactivé
+  par défaut, avec un avertissement que les recherches peuvent contenir des données de
+  contribuables) ; mémoire temporaire des résultats, listes, conclusions et (du texte lu des)
+  versions linguistiques. La mémoire temporaire et l'historique sont effacés automatiquement après
+  un délai réglable (30 jours par défaut) ; les éléments de plus de ±1,5 Mo ne sont pas conservés.
+  Dans une fenêtre de navigation privée, rien n'est conservé dans l'historique ni dans la mémoire
+  temporaire. Les recherches en cours sont uniquement dans `storage.session` (effacé à la fermeture
+  du navigateur). Bouton **« Effacer toutes les données de l'extension »** dans les paramètres.
+- **Requêtes sans clic** (limitées et mises en cache) : le formulaire de recherche de Juportal
+  (listes, au plus une fois tous les 7 jours à l'ouverture de l'écran de recherche) et, à
+  l'ouverture d'un arrêt de cassation, une requête pour vérifier s'il existe des conclusions
+  publiées (cache de 7 jours). Les deux vont exclusivement vers Juportal.
+- **Notes et marquages** (pas encore développés, phase 3) : uniquement en local, avec un
+  avertissement qu'aucune donnée de contribuable ne doit y figurer (secret professionnel),
+  entièrement désactivables, y compris par politique. Export uniquement vers un fichier que
+  l'utilisateur conserve lui-même.
+- **IA :** « Copier pour l'IA » est désactivé par défaut, copie uniquement vers le presse-papiers
+  (l'extension n'envoie elle-même rien à un service d'IA) et peut être désactivé par politique.
+
+## 4. Bibliothèques externes (SBOM)
+
+Voir [sbom.md](sbom.md). État actuel : **aucune bibliothèque externe**. Tout le code est du
+JavaScript propre et lisible, ni minifié ni obfusqué.
+
+## 5. Mesures et contrôles de sécurité
+
+- **Content Security Policy** (pages de l'extension) : voir la version néerlandaise (§5) ; le
+  réseau est limité à `'self'` et à Juportal, `script-src 'self'`, `object-src 'none'`.
+- **Pas** de `eval`, `new Function`, scripts inline, attributs d'événement ni styles inline.
+- **Pas de `innerHTML`** (ni `outerHTML`, `insertAdjacentHTML`, `document.write`) : tous les écrans
+  sont construits avec des éléments DOM ; le texte est toujours inséré comme texte.
+- **Le contenu de Juportal est une donnée non fiable :** les pages sont lues avec `DOMParser`
+  (inerte, sans scripts) ou dans le script de contenu ; seuls le texte, les liens et une mise en forme
+  simple sont repris, via une forme intermédiaire structurée. Liens : uniquement `https:` ; liens
+  vers des décisions uniquement vers Juportal.
+- **Messages** entre les composants vérifiés quant à l'expéditeur et à la forme. Les données issues
+  d'URL (termes `#je=…`, recherches `#z=…`) sont strictement contrôlées et limitées.
+- **Contrôle automatique** à chaque version : `tools/controle.ps1`. Dernier résultat :
+  [beveiligingscontrole.md](beveiligingscontrole.md).
+- **Tests automatiques :** `tests/tests.html`.
+- **Revue indépendante** avant chaque publication : [beveiligingsreview.md](beveiligingsreview.md).
+- **Paquets reproductibles :** `tools/bouw.ps1` crée `…-chrome.zip` (Chrome et Edge ; manifeste
+  sans éléments propres à Firefox) et `…-firefox.zip`, chacun avec somme de contrôle SHA-256, sans
+  tests ni documentation ; aucune étape de construction ne télécharge quoi que ce soit.
+- **Version minimale du navigateur :** Chrome/Edge 121, Firefox 128 (requis pour `storage.session`).
+- **Risques résiduels acceptés** (voir la revue, BR-10/11/12) : les liens externes `https:` dans le
+  texte d'une décision (p. ex. liens ELI vers Justel) restent cliquables et s'ouvrent dans un nouvel
+  onglet sans référent ; ce que l'extension affiche dans la page Juportal est visible pour les
+  scripts de Juportal (page partagée ; aucune donnée sensible n'y est affichée) ; les résultats
+  proviennent de Juportal et sont affichés uniquement comme texte, avec des liens restant sur Juportal.
+
+## 6. Politiques de gestion (managed storage)
+
+| Clé | Type | Par défaut (sans politique) | Effet si `false` |
+|---|---|---|---|
+| `aiToegestaan` | booléen | `true` (mais la fonction elle-même est **désactivée** par défaut) | « Copier pour l'IA » et futures fonctions IA désactivées et non activables |
+| `notitiesToegestaan` | booléen | `true` | **Réservée** : les notes n'existent pas encore ; appliquée dès leur développement (phase 3) |
+| `extraBronnenToegestaan` | booléen | `true` (mais toutes les sources supplémentaires sont **désactivées** par défaut) | **Réservée** : les sources supplémentaires n'existent pas encore ; appliquée dès leur développement |
+| `exportToegestaan` | booléen | `true` | Pas de téléchargement pdf par l'extension. Copier une référence ou un lien reste possible (ce n'est pas un export de fichiers). |
+
+Ce qui est **effectivement appliqué** aujourd'hui : `aiToegestaan` et `exportToegestaan` (pdf). Pour
+chaque nouvelle fonction relevant d'une clé, le contrôle est ajouté et ce tableau mis à jour.
+
+Ce que le service informatique fixe ne peut pas être modifié par l'utilisateur ; la page des
+paramètres l'affiche. **Choix délibéré (« fail-open ») :** en l'absence de politique, ou si elle ne
+peut être lue (p. ex. une faute de frappe dans `policies.json` sous Firefox), les valeurs par défaut
+ordinaires s'appliquent ; elles sont déjà prudentes (la copie pour l'IA est désactivée par défaut).
+Après le déploiement, vérifiez sur la page des paramètres que les règles fixées apparaissent comme
+« fixé par le service informatique ». Exemples pour Chrome, Edge et Firefox : [beleid-voorbeeld.md](beleid-voorbeeld.md).
+
+## 7. Mises à jour, diffusion et contact
+
+- **Diffusion :** extension non publique (« unlisted ») sur le Chrome Web Store et/ou Edge Add-ons,
+  ou paquet (`tools/bouw.ps1`) diffusé par le service informatique lui-même. Choix selon la
+  procédure du service informatique.
+- **Mises à jour :** uniquement via la boutique en ligne ou le service informatique ; l'extension
+  ne vérifie jamais elle-même les mises à jour. Chaque version a un numéro et une entrée dans
+  `CHANGELOG.md`.
+- **Procédure pour une nouvelle version :** modifications + CHANGELOG → `tools/controle.ps1` →
+  revue indépendante → `tools/bouw.ps1` → mise à jour du dossier → publication ou remise au service
+  informatique.
+- **Personne de contact maintenance et incidents :** `[À COMPLÉTER : nom, fonction, adresse e-mail]`.
+  Voir aussi `SECURITY.md`.
+
+## 8. Recommandations au donneur d'ordre (organisation)
+
+- Authentification à deux facteurs sur tous les comptes servant à publier ou gérer l'extension
+  (GitHub, Chrome Web Store, Edge Add-ons), avec un compte distinct dédié à l'extension.
+- Ne jamais vendre ni céder l'extension à des tiers.
+- Lors de la publication, rendre le code source public afin que chacun puisse vérifier qu'elle ne
+  collecte rien.

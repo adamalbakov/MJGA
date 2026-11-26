@@ -25,7 +25,7 @@ Geen officiële toepassing van de FOD Justitie.
   worden gelezen en in het zoekscherm getoond; daarna sluit het tabblad.
 - Er wordt nooit automatisch of op de achtergrond gezocht. Een echte captcha wordt nooit omzeild:
   dan wordt het Juportal-tabblad getoond om ze zelf in te vullen.
-- Opgehaalde resultaten worden tijdelijk bewaard (standaard 24 uur): dezelfde zoekopdracht
+- Opgehaalde resultaten worden tijdelijk bewaard (standaard 30 dagen, instelbaar; daarna automatisch gewist): dezelfde zoekopdracht
   opnieuw is meteen klaar, zonder Juportal te belasten.
 - De verborgen locatievelden van het Juportal-formulier worden altijd leeg gelaten.
 
@@ -48,6 +48,19 @@ jouw citeerwijze. Met **Originele weergave** schakel je terug naar Juportal zelf
 - **Pdf downloaden** met een vaste bestandsnaam, bv. `Cass. 2023-01-09 C.22.0231.N.pdf`.
 - **NL en FR naast elkaar** bij vertaalde arresten (de andere versie wordt pas na een klik opgehaald).
 - Sneltoetsen: `n` / `Shift+n` volgende / vorige zoekterm, `+` / `-` letters groter / kleiner.
+
+## Beveiliging, pakket en IT-dossier
+
+- **Rechten:** alleen `storage` en toegang tot `juportal.be` / `juportal.just.fgov.be`.
+- **Beveiligingscontrole:** `powershell -ExecutionPolicy Bypass -File tools\controle.ps1`
+  (rechten, CSP, verboden constructies, netwerkadressen, bibliotheken en de tests; verslag in
+  `docs/it-dossier/beveiligingscontrole.md`).
+- **Pakket voor verspreiding:** `powershell -ExecutionPolicy Bypass -File tools\bouw.ps1` →
+  `dist/juportal-enhanced-<versie>-chrome.zip` (Chrome/Edge) en `…-firefox.zip`, elk met SHA-256 (reproduceerbaar; zonder tests en documentatie).
+- **IT-dossier** (NL en FR) in `docs/it-dossier/`; wijzigingen per versie in `CHANGELOG.md`;
+  beveiligingsproblemen melden: `SECURITY.md`.
+- **Beheerinstellingen** voor een IT-dienst: `beleid-schema.json` (AI, notities, extra bronnen,
+  export).
 
 ## Privacy
 

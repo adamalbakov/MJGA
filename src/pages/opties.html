@@ -50,6 +50,8 @@
       <label class="rij"><input type="checkbox" id="herstijlen"> <span data-t="opt.herstijlen">Beslissingen openen in de leesweergave (met de knop "Originele weergave" schakel je terug)</span></label>
       <label class="rij"><input type="checkbox" id="citeerConclusie"> <span data-t="opt.citeerConclusie">In de referentie de conclusie van het openbaar ministerie vermelden als die gepubliceerd is ("concl. adv.-gen. …")</span></label>
       <p class="let-op-tekst" data-t="opt.conclusieLetop">Voorstel, na te kijken: de schrijfwijze "concl. adv.-gen. H. Modelman".</p>
+      <label class="rij"><input type="checkbox" id="aiKopieren"> <span data-t="opt.aiKopieren">Knop "Kopieer voor AI" tonen bij een beslissing (standaard uit)</span></label>
+      <p class="let-op-tekst" data-t="opt.aiLetop">Wat je in een AI-dienst plakt, verlaat je computer. Plak er nooit gegevens van belastingplichtigen in (beroepsgeheim).</p>
       <label class="veld"><span data-t="opt.linkTaal">Taal van links naar Juportal (in referenties en resultaten)</span>
         <select id="linkTaal">
           <option value="origineel" data-t="opt.linkOrigineel">zoals de beslissing (origineel)</option>
@@ -72,7 +74,7 @@
         <tbody id="afkortingen"></tbody>
       </table>
       <div class="knoppen">
-        <input type="text" id="nieuweNaam" placeholder="Andere naam, bv. Hof van beroep van Luik" data-t-placeholder="opt.afkNieuw" aria-label="Andere naam" data-t-aria="opt.afkNieuw" style="flex:1">
+        <input type="text" id="nieuweNaam" placeholder="Andere naam, bv. Hof van beroep van Luik" data-t-placeholder="opt.afkNieuw" aria-label="Andere naam" data-t-aria="opt.afkNieuw" class="breed">
         <button type="button" id="knopNaamToevoegen" data-t="opt.toevoegen">Toevoegen</button>
         <button type="button" id="knopAfkBewaar" class="primair" data-t="opt.bewaren">Bewaren</button>
       </div>
@@ -85,24 +87,37 @@
         <button type="button" id="knopStandaardWissen" data-t="opt.standaardWissen">Terug naar de standaardinstellingen van de extensie</button>
         <button type="button" id="knopRondleiding" data-t="opt.rondleiding">Rondleiding opnieuw tonen bij de volgende keer</button>
       </div>
-      <h3 class="klein" style="margin-top:var(--r4)" data-t="opt.verborgen">Verborgen rechtscolleges</h3>
+      <h3 class="klein mt4" data-t="opt.verborgen">Verborgen rechtscolleges</h3>
       <p class="hint" data-t="opt.verborgenUitleg">Resultaten van deze rechtscolleges worden niet getoond.</p>
       <ul id="verborgen"></ul>
     </section>
 
     <section class="paneel" aria-labelledby="h-opslag">
-      <h2 id="h-opslag" data-t="opt.opslag">Tijdelijke opslag en gegevens</h2>
-      <label class="veld"><span data-t="opt.cacheUren">Opgehaalde resultaten bewaren gedurende (uren)</span>
-        <input type="number" id="cacheUren" min="1" max="720" style="width:8em">
+      <h2 id="h-opslag" data-t="opt.opslag">Privacy en gegevens</h2>
+      <p class="hint" data-t="opt.privacy">Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten) blijven in deze browser. De extensie verzamelt niets en stuurt niets door; ze praat alleen met Juportal, en alleen wanneer je zoekt of een beslissing opent.</p>
+      <p class="klein"><a href="privacy.html" data-t="opt.privacyLink">Lees de volledige privacyverklaring</a></p>
+      <label class="veld"><span data-t="opt.cacheDagen">Tijdelijke opslag en zoekgeschiedenis automatisch wissen na (dagen)</span>
+        <input type="number" id="cacheDagen" min="1" max="365" class="invoer-kort">
       </label>
+      <label class="rij"><input type="checkbox" id="geschiedenisBijhouden"> <span data-t="opt.geschiedenis">Zoekgeschiedenis bijhouden (alleen in deze browser)</span></label>
+      <p class="hint" data-t="opt.geschiedenisLet">Standaard uit. Zoekopdrachten kunnen namen of gegevens van belastingplichtigen bevatten (beroepsgeheim). In een incognitovenster wordt nooit iets bewaard.</p>
       <div class="knoppen">
         <button type="button" id="knopCacheBewaar" data-t="opt.bewaren">Bewaren</button>
         <button type="button" id="knopCacheWissen" data-t="opt.cacheWissen">Tijdelijke opslag wissen (resultaten en keuzelijsten)</button>
       </div>
-      <p class="hint" data-t="opt.privacy">Alle gegevens (instellingen, zoekgeschiedenis, bewaarde zoekopdrachten) blijven in deze browser. Er gaan geen gegevens naar andere servers dan Juportal zelf, en alleen wanneer je zoekt.</p>
+      <div class="knoppen">
+        <button type="button" id="knopAllesWissen" class="gevaar" data-t="opt.allesWissen">Alle gegevens van de extensie wissen</button>
+      </div>
+      <p class="hint" data-t="opt.allesWissenUitleg">Wist instellingen, bewaarde zoekopdrachten, zoekgeschiedenis en de tijdelijke opslag. Dit kan niet ongedaan gemaakt worden.</p>
     </section>
 
-    <section class="paneel" aria-labelledby="h-ontw">
+    <section class="paneel" aria-labelledby="h-beheer">
+      <h2 id="h-beheer" data-t="opt.beheer">Beheer door de IT-dienst</h2>
+      <p class="hint" data-t="opt.beheerUitleg">Een IT-dienst kan sommige functies centraal toestaan of uitschakelen. Wat zij vastlegt, kan je hier niet wijzigen.</p>
+      <ul id="beleid" class="klein"></ul>
+    </section>
+
+    <section class="paneel" aria-labelledby="h-ontw" id="secOntwikkeling">
       <h2 id="h-ontw" data-t="opt.ontwikkeling">Voor ontwikkeling</h2>
       <p class="klein"><a href="../../tests/tests.html" target="_blank" data-t="opt.testpagina">Testpagina openen</a>
         <span data-t="opt.testUitleg">— controleert de herkenning op bewaarde voorbeeldpagina's van Juportal.</span></p>

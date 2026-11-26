@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Juportal enhanced",
   "short_name": "Juportal enhanced",
-  "version": "0.1.0",
+  "version": "0.3.0",
+  "minimum_chrome_version": "121",
   "description": "Eigen zoekscherm en betere weergave voor Juportal, de openbare databank van Belgische rechtspraak. Geen officiële toepassing van de FOD Justitie.",
   "icons": {
     "16": "icons/icoon-16.png",
@@ -23,10 +24,17 @@
       "src/shared/basis.js",
       "src/shared/patronen.js",
       "src/shared/juportal-adapter.js",
+      "src/shared/opslag.js",
       "src/background/achtergrond.js"
     ]
   },
-  "permissions": ["storage", "clipboardWrite"],
+  "permissions": ["storage"],
+  "storage": {
+    "managed_schema": "beleid-schema.json"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://juportal.be https://juportal.just.fgov.be; frame-src 'none'; base-uri 'none'; form-action 'none'"
+  },
   "host_permissions": [
     "https://juportal.be/*",
     "https://juportal.just.fgov.be/*"
@@ -88,6 +96,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "juportal-enhanced@extensie.local",
+      "data_collection_permissions": { "required": ["none"] },
       "strict_min_version": "128.0"
     }
   }

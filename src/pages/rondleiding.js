@@ -44,15 +44,16 @@ JE.rondleiding = function (stappen, opties) {
   function teken() {
     const stap = stappen[i];
     const laatste = i === stappen.length - 1;
-    kader.innerHTML = `<h2 id="rondleidingTitel">${JE.html(stap.titel)}</h2><p>${JE.html(stap.tekst)}</p>
-      <div class="knoppen">
-        <span class="xs zacht">${t('tour.stap', { n: i + 1, van: stappen.length })}</span>
-        <span>
-          <button type="button" class="link" data-r="stop">${t('tour.overslaan')}</button>
-          ${i ? `<button type="button" class="klein" data-r="terug">${t('tour.vorige')}</button>` : ''}
-          <button type="button" class="klein primair" data-r="verder">${laatste ? t('tour.klaar') : t('tour.volgende')}</button>
-        </span>
-      </div>`;
+    const el = JE.el;
+    JE.vervang(kader,
+      el('h2', { id: 'rondleidingTitel' }, stap.titel),
+      el('p', null, stap.tekst),
+      el('div', { klasse: 'knoppen' },
+        el('span', { klasse: 'xs zacht' }, t('tour.stap', { n: i + 1, van: stappen.length })),
+        el('span', null,
+          el('button', { type: 'button', klasse: 'link', data: { r: 'stop' } }, t('tour.overslaan')), ' ',
+          i ? el('button', { type: 'button', klasse: 'klein', data: { r: 'terug' } }, t('tour.vorige')) : null, ' ',
+          el('button', { type: 'button', klasse: 'klein primair', data: { r: 'verder' } }, laatste ? t('tour.klaar') : t('tour.volgende')))));
     plaats();
     kader.querySelector('[data-r="verder"]').focus();
   }

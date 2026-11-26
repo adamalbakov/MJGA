@@ -32,7 +32,7 @@ JE.citaat = (function () {
   /** Afkorting voor een rechtscollege; eigen afkortingen (instellingen) gaan voor. */
   function afkorting(rechtscollege, eigen) {
     const naam = JE.schoon(rechtscollege);
-    if (eigen && eigen[naam]) return eigen[naam];
+    if (eigen && Object.prototype.hasOwnProperty.call(eigen, naam) && typeof eigen[naam] === 'string' && eigen[naam]) return eigen[naam];
     for (const r of afkortingRegels) {
       const m = r.re.exec(naam);
       if (m) return r.afk(m);
