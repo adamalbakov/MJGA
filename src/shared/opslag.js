@@ -42,11 +42,14 @@ JE.opslag = (function () {
       letter: 'sys-georgia', // id uit src/data/lettertypes.js (K 101)
       grootte: 18, // px
       regel: 1.6,
-      breedte: 72, // tekens per regel (ch)
+      breedte: 72, // tekens per regel (ch); 0 = volledige breedte (R 5)
+      margeLinks: 2, margeRechts: 2, // marges van het blad in rem (R 5)
+      alineaRuimte: 0.65, // ruimte tussen alinea's in em (R 5)
       uitlijning: 'left', // 'left' of 'justify'
       thema: 'licht', // 'licht', 'sepia' of 'donker'
       noten: 'naast', // 'naast' of 'onderaan'
-      autoMarkeringen: true, // kernoverwegingen bij Cassatie markeren
+      autoMarkeringen: true,
+      citaten: 'cursief', // citaten: 'cursief', 'kleur' (cursief met lichte kleur) of 'uit' (R 7) // kernoverwegingen bij Cassatie markeren
     },
     aiKopieren: false, // "Kopieer voor AI": standaard UIT (beveiligingsregel 12)
     aiOpdrachten: [

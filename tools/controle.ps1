@@ -141,6 +141,23 @@ if (-not $pakket -and $extLibs.Count -eq 0) {
 }
 
 # ------------------------------------------------------------------ 4. tests
+# Syntaxcontrole: elk script apart laden in Microsoft Edge zonder venster en fouten met bestand
+# en regel melden (zo wordt een vergeten \' in een tekst meteen gevonden).
+if (-not $ZonderTests) {
+  $edgeS = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+  if (-not (Test-Path $edgeS)) { $edgeS = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" }
+  if (Test-Path $edgeS) {
+    $syn = Join-Path $env:TEMP 'je-syntax.html'
+    $tags = ($js | ForEach-Object { '<script src="file:///' + (($_.FullName -replace '\\', '/') -replace ' ', '%20') + '"></script>' }) -join "`n"
+    $html = "<!doctype html><html><head><meta charset=`"utf-8`"></head><body><pre id=`"u`"></pre><script>var f=[];window.onerror=function(m,b,l){if(/SyntaxError/.test(m))f.push(b.split('/').pop()+':'+l+' '+m);};window.chrome={runtime:{},storage:{}};</script>`n$tags`n<script>document.getElementById('u').textContent='SYNTAX:'+(f.length?f.join(' | '):'OK');</script></body></html>"
+    [IO.File]::WriteAllText($syn, $html, (New-Object Text.UTF8Encoding $false))
+    $uitS = Join-Path $env:TEMP 'je-syntax-dom.html'
+    Start-Process -FilePath $edgeS -ArgumentList @('--headless=new','--disable-gpu','--no-first-run',"--user-data-dir=$(Join-Path $env:TEMP 'je-syntax-profiel')",'--allow-file-access-from-files','--virtual-time-budget=5000','--dump-dom',('file:///' + ($syn -replace '\\', '/'))) -RedirectStandardOutput $uitS -Wait -NoNewWindow
+    $m3 = [regex]::Match((Get-Content $uitS -Raw -Encoding UTF8), 'SYNTAX:([^<]*)')
+    Uitkomst 'Tests' 'Alle scripts zonder syntaxfout' ($m3.Success -and $m3.Groups[1].Value -eq 'OK') ($(if ($m3.Success) { $m3.Groups[1].Value } else { 'geen uitslag' }))
+  }
+}
+
 if (-not $ZonderTests) {
   $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
   if (-not (Test-Path $edge)) { $edge = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" }

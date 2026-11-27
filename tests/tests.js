@@ -244,6 +244,35 @@
     const tFr = JE.juportal.leesTekst(await pagina('beslissing-cassatie-fr.html'));
     gelijk('cassatie FR: koppen', koppen(tFr), [
       'kop1:I. La procédure devant la Cour', 'kop1:II. Le moyen de cassation', 'kop1:III. La décision de la Cour', 'kop2:Sur le moyen :', 'kop1:Par ces motifs,']);
+    // ------------------------------------------------------------ R 19: preciezer citeren
+    gelijk('citaat: Grondwettelijk Hof met nr. en B-paragraaf', JE.citaat.maak({ rechtscollege: 'Grondwettelijk Hof', hofCode: 'GHCC', datum: '2021-12-16', rolnummer: '184/2021', nummer: 'B.5.2' }), 'GwH 16 december 2021, nr. 184/2021, B.5.2.');
+    gelijk('citaat: Cassatie met punt', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', hofCode: 'CASS', datum: '2023-01-09', rolnummer: 'C.22.0231.N', nummer: 'punt 5' }), 'Cass. 9 januari 2023, C.22.0231.N, punt 5.');
+    gelijk('citaat: punt vóór de conclusie', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', hofCode: 'CASS', datum: '2023-01-09', rolnummer: 'C.22.0231.N', nummer: 'punt 5', conclusie: 'adv.-gen. H. Modelman' }), 'Cass. 9 januari 2023, C.22.0231.N, punt 5, concl. adv.-gen. H. Modelman.');
+
+    // ------------------------------------------------------------ R 7: citaten
+    const CIT = JE.citaten;
+    const cit = (x) => CIT.inAlinea(x).bereiken.map(([b, e]) => x.slice(b, e));
+    gelijk('citaten: “…”', cit('Het Hof zegt: “de sanctie geldt [de eiseres] niet”. Daarna.'), ['“de sanctie geldt [de eiseres] niet”']);
+    gelijk('citaten: « … » met spaties', cit('L\'arrêt considère que « la confiance […] est factice », et rejette.'), ['« la confiance […] est factice »']);
+    gelijk('citaten: „…“', cit('Er staat „onverminderd de kosten“ in de wet.'), ['„onverminderd de kosten“']);
+    gelijk('citaten: "…" en \'…\'', cit('Hij zegt "niet juist" en \'te laat\' te zijn.'), ['"niet juist"', '\'te laat\'']);
+    gelijk('citaten: apostroffen zijn geen citaat', cit('l’arrêt d’une société, zo\'n zaak, \'s avonds en aujourd’hui'), []);
+    gelijk('citaten: geneste citaten → alleen het buitenste', cit('« il dit “oui” puis “non” » fin'), ['« il dit “oui” puis “non” »']);
+    gelijk('citaten: niet gesloten → niets', cit('Het Hof zegt: “de sanctie geldt niet.'), []);
+    gelijk('citaten: citaatblok over alinea\'s', CIT.inAlineas(['“Eerste regel', 'tweede regel', 'derde regel”.', 'Gewone tekst.']).map((x) => x.length), [1, 1, 1, 0]);
+    gelijk('citaten: open zonder slot → geen blok', CIT.inAlineas(['“Eerste regel', 'tweede regel.']).map((x) => x.length), [0, 0]);
+    const citatenIn = async (bestand) => {
+      const tk = JE.juportal.leesTekst(await pagina(bestand));
+      return CIT.inAlineas(tk.blokken.map((b) => b.tekst)).flatMap((r, i) => r.map(([b, e]) => tk.blokken[i].tekst.slice(b, e)));
+    };
+    const citFr = await citatenIn('beslissing-cassatie-fr.html');
+    waar('citaten FR: « la condition de cessation de paiement […] est admise par [la demanderesse] »', citFr.some((c) => /^« la condition de cessation de paiement \[…\] est admise par \[la demanderesse\] »$/.test(c)), JSON.stringify(citFr.slice(0, 4)));
+    waar('citaten FR: geen apostroffen (l’arrêt) als citaat', !citFr.some((c) => /^’|^l’/.test(c)));
+    const citNl = await citatenIn('beslissing-cassatie-nl.html');
+    waar('citaten NL: “onverminderd de kosten …”', citNl.some((c) => /^“onverminderd de kosten van de tegen hem ingestelde rechtspleging/.test(c)), JSON.stringify(citNl));
+    const citFeit = await citatenIn('beslissing-feitenrechter.html');
+    waar('citaten feitenrechter: "de afgifte van een afschrift van de akte …"', citFeit.some((c) => /^"de afgifte van een afschrift van de akte/.test(c)), JSON.stringify(citFeit));
+
     // ------------------------------------------------------------ B 51 / B 147: taalversies en uitlijning
     const tVert = JE.juportal.leesTekst(await pagina('beslissing-cassatie-nl-vertaling.html'));
     const tv = (bestand, taal) => pagina(bestand).then((d) => JE.juportal.taalversies(JE.juportal.leesBeslissing(d), taal));

@@ -20,6 +20,8 @@
   const api = JE.api;
   const t = (k, v) => JE.t(k, v);
   const P = JE.patronen;
+  // Nummering van overwegingen (R 19): "1.", "5.2.", "A.1.1.", "B.5.2." (bovenaan: wordt al bij het opbouwen gebruikt).
+  const NUMMER_RE = /^\s*((?:[AB]\.)?\d{1,3}(?:\.\d{1,3}){0,4})\.\s+(?=\S)/;
   const el = JE.el;
 
   let inst;
@@ -90,7 +92,11 @@
   }
 
   function referentieItem() {
-    const item = { rechtscollege: rechtscollegeNL(), datum: meta.datum, datumTekst: meta.datumTekst, rolnummer: meta.rolnummer, ecli: meta.ecli };
+    const item = { rechtscollege: rechtscollegeNL(), hofCode: meta.hofCode, datum: meta.datum, datumTekst: meta.datumTekst, rolnummer: meta.rolnummer, ecli: meta.ecli };
+    // Grondwettelijk Hof zonder rolnummer: het arrestnummer staat in het ECLI
+    // (ECLI:BE:GHCC:2025:ARR.114 → "114/2025").
+    const gwhNr = !item.rolnummer && meta.hofCode === 'GHCC' && /^ECLI:BE:GHCC:(\d{4}):ARR\.0*(\d{1,4})$/.exec(meta.ecli || '');
+    if (gwhNr) item.rolnummer = `${gwhNr[2]}/${gwhNr[1]}`;
     const ag = s.conclusie && s.conclusie.bestaat ? (s.conclusie.ag || meta.advocaatGeneraal) : (meta.type === 'CONC' ? meta.advocaatGeneraal : '');
     const titel = s.conclusie && s.conclusie.bestaat ? (s.conclusie.agTitel || meta.advocaatGeneraalTitel) : meta.advocaatGeneraalTitel;
     if (ag) item.conclusie = JE.citaat.conclusieNaam(ag, titel);
@@ -101,8 +107,11 @@
     if (meta.hofCode === 'CASS') return P.hofNamen.CASS;
     return meta.rechtscollege;
   }
-  function referentie() {
-    return JE.citaat.maak(referentieItem(), { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL', metConclusie: inst.citeerConclusie });
+  /** Referentie; met nummer (randnummer, B-paragraaf) als dat gekend is (R 19). */
+  function referentie(nr) {
+    const item = referentieItem();
+    if (nr) item.nummer = /^[AB]\./.test(nr) ? nr : t('cit.punt', { nr });
+    return JE.citaat.maak(item, { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL', metConclusie: inst.citeerConclusie });
   }
   function referentieUrl() { return linkUrl(JE.juportal.beslissingUrl(meta.ecli, paginaTaal)); }
 
@@ -244,13 +253,23 @@
     const v = root.querySelector('.lees-verwant');
     const knoppen = [];
     const arrestUrl = meta.type === 'CONC' && (meta.arrestLinks || []).length ? linkUrl(meta.arrestLinks[0].url) : '';
-    if (arrestUrl) knoppen.push(el('a', { klasse: 'knoplink', href: arrestUrl }, t('b.naarArrest')));
+    if (arrestUrl) {
+      knoppen.push(el('a', { klasse: 'knoplink', href: arrestUrl }, t('b.naarArrest')));
+      knoppen.push(knop('duoConclusie', t('b.duoConclusie'), { 'aria-pressed': String(!!root.querySelector('.lees-duo')) }));
+    }
+    const cassArrest = meta.hofCode === 'CASS' && meta.type === 'ARR';
+    if (cassArrest && !s.conclusie) knoppen.push(el('span', { klasse: 'knoplink uit' }, t('b.conclusieZoeken')));
     if (s.conclusie && s.conclusie.bestaat) {
       const naam = s.conclusie.ag || meta.advocaatGeneraal;
       const url = linkUrl(s.conclusie.url);
-      if (url) knoppen.push(el('a', { klasse: 'knoplink', href: url }, naam ? t('b.naarConclusieAg', { ag: naam }) : t('b.naarConclusie')));
+      const wie = naam ? JE.citaat.conclusieNaam(naam, s.conclusie.agTitel || meta.advocaatGeneraalTitel) : '';
+      if (url) knoppen.push(el('a', { klasse: 'knoplink', href: url }, wie ? t('b.naarConclusieAg', { ag: wie }) : t('b.naarConclusie')));
+      knoppen.push(knop('duoConclusie', t('b.duoConclusie'), { 'aria-pressed': String(!!root.querySelector('.lees-duo')) }));
       if (s.conclusie.pdf && inst.beleid.exportToegestaan) knoppen.push(knop('pdfConclusie', t('b.pdfConclusie')));
+    } else if (cassArrest && s.conclusie) {
+      knoppen.push(el('span', { klasse: 'knoplink uit', titel: t('b.geenConclusie.uitleg') }, t('b.geenConclusie')));
     }
+    knoppen.push(knop('duoAnder', t('b.duoAnder'), { titel: t('b.duoAnder.uitleg') }));
     knoppen.push(knop('wieCiteert', t('b.wieCiteert'), { titel: t('b.wieCiteert.uitleg') }));
     JE.vervang(v, knoppen);
   }
@@ -264,13 +283,74 @@
     const teller = { n: 0 };
     JE.vervang(doel, inhoud.blokken.map((b) => blokEl(b, teller)));
     verrijk(doel, inhoud.noten || {});
+    cursiveer(doel);
+    nummer(doel);
+  }
+
+  /**
+   * Nummering herkennen (R 19): "1.", "5.2.", en bij het Grondwettelijk Hof "A.1.1." en "B.5.2.".
+   * Alinea's zonder nummer krijgen het laatste nummer (ze horen bij die overweging); een hoofdstuk
+   * (h2) begint opnieuw. Grondwettelijk Hof: A = standpunten van de partijen, B = beoordeling.
+   */
+  function nummer(doel) {
+    let laatste = '';
+    const gwh = meta.hofCode === 'GHCC';
+    for (const n of doel.children) {
+      if (n.tagName === 'H2') { laatste = ''; continue; }
+      if (n.tagName !== 'P') continue;
+      const m = NUMMER_RE.exec(n.textContent);
+      if (m) laatste = m[1];
+      if (!laatste) continue;
+      n.dataset.nr = laatste;
+      if (gwh && /^[AB]\./.test(laatste)) {
+        n.classList.add(laatste[0] === 'A' ? 'gwh-a' : 'gwh-b');
+        if (m && laatste[0] === 'A') n.dataset.label = t('b.gwhA.label');
+      }
+    }
+  }
+
+  /**
+   * Bereiken (tekenposities in de tekst van `houder`) omhullen met een element, zonder de tekst te
+   * wijzigen. Werkt over links, voetnootnummers en andere inline-elementen heen.
+   * maak() geeft het omhullende element terug (bv. span.citaat of mark.je-markering).
+   */
+  function omhulBereiken(houder, bereiken, maak) {
+    if (!bereiken.length) return;
+    const knopen = [];
+    const loper = document.createTreeWalker(houder, NodeFilter.SHOW_TEXT);
+    let pos = 0;
+    while (loper.nextNode()) { const n = loper.currentNode; knopen.push([n, pos, pos + n.data.length]); pos += n.data.length; }
+    const perKnoop = new Map();
+    bereiken.forEach(([b, e], i) => {
+      for (const [n, s0, e0] of knopen) {
+        const lo = Math.max(b, s0); const hi = Math.min(e, e0);
+        if (lo < hi) { if (!perKnoop.has(n)) perKnoop.set(n, []); perKnoop.get(n).push([lo - s0, hi - s0, i]); }
+      }
+    });
+    for (const [n, stukken] of perKnoop) {
+      stukken.sort((a, b) => b[0] - a[0]); // van achter naar voor: eerdere posities blijven geldig
+      for (const [lo, hi, i] of stukken) {
+        const midden = lo > 0 ? n.splitText(lo) : n;
+        if (hi - lo < midden.data.length) midden.splitText(hi - lo);
+        const omhulsel = maak(i);
+        midden.replaceWith(omhulsel);
+        omhulsel.append(midden);
+      }
+    }
+  }
+
+  /** Citaten cursief (R 7): per alinea, citaatblokken over meerdere alinea's. */
+  function cursiveer(doel) {
+    const alineas = [...doel.children].filter((x) => x.tagName === 'P');
+    const bereiken = JE.citaten.inAlineas(alineas.map((p) => p.textContent));
+    alineas.forEach((p, i) => omhulBereiken(p, bereiken[i], () => el('span', { klasse: 'citaat' })));
   }
 
   function isKop(b) { return !!b && (b.soort === 'kop1' || b.soort === 'kop2'); }
 
   /** Eén blok (kop of alinea) als DOM. Met teller: koppen krijgen een id voor de inhoudstafel. */
   function blokEl(b, teller) {
-    if (isKop(b)) return el(b.soort === 'kop1' ? 'h2' : 'h3', teller ? { id: `je-k${teller.n++}` } : null, JE.bouwInhoud(b.inhoud));
+    if (isKop(b)) return el(b.soort === 'kop1' ? 'h2' : 'h3', teller ? { id: `${teller.voor || 'je-k'}${teller.n++}` } : null, JE.bouwInhoud(b.inhoud));
     const cass = meta.hofCode === 'CASS' && meta.type === 'ARR';
     const kern = cass && P.beslissing.kern.some((re) => re.test(String(b.tekst || '')));
     return el('p', kern ? { klasse: 'kern', titel: t('b.kern.uitleg') } : null, JE.bouwInhoud(b.inhoud));
@@ -441,9 +521,22 @@
         el('span', { klasse: 'xs', id: 'je-termteller' }, String(marks.length)),
         el('button', { type: 'button', klasse: 'klein', data: { term: '1' }, 'aria-label': t('b.volgendeTerm') }, '›'))] : null,
       koppen.length ? [el('h2', null, t('b.inhoud')), el('ol', null, koppen.map((k) => el('li', { klasse: k.tagName === 'H3' ? 'n2' : '' }, el('a', { href: `#${k.id}` }, k.textContent.trim()))))] : null,
+      gwhInhoud(),
       el('h2', null, t('b.legende')),
       el('p', { klasse: 'xs zacht' }, meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks'))));
     volgLezen();
+  }
+
+  /** Grondwettelijk Hof: inhoudstafel "In rechte" gesplitst in A (standpunten) en B (beoordeling). */
+  function gwhInhoud() {
+    const a = root.querySelector('.lees-blad .lees-tekst p.gwh-a');
+    const b = root.querySelector('.lees-blad .lees-tekst p.gwh-b');
+    if (!a && !b) return null;
+    if (a) a.id = 'je-gwh-a';
+    if (b) b.id = 'je-gwh-b';
+    return [el('h2', null, t('b.gwh.rechte')), el('ol', null,
+      a ? el('li', null, el('a', { href: '#je-gwh-a' }, t('b.gwh.A'))) : null,
+      b ? el('li', null, el('a', { href: '#je-gwh-b' }, t('b.gwh.B'))) : null)];
   }
 
   /** Het onderdeel dat je leest: de laatste kop boven ±35 % van het venster (bij scrollen, geen polling). */
@@ -502,9 +595,16 @@
     JE.lettertypes.laad(l.letter).then(() => requestAnimationFrame(plaatsZijnoten), () => {});
     root.style.setProperty('--lees-grootte', `${Math.max(14, Math.min(28, Number(l.grootte) || 18))}px`);
     root.style.setProperty('--lees-regel', String(Math.max(1.2, Math.min(2.2, Number(l.regel) || 1.6))));
-    root.style.setProperty('--lees-breedte', `${Math.max(40, Math.min(120, Number(l.breedte) || 72))}ch`);
+    // Tekstbreedte (R 5): 0 = volledige breedte; anders 40–160 tekens per regel.
+    const breedte = Number(l.breedte);
+    root.style.setProperty('--lees-breedte', breedte === 0 ? 'none' : `${Math.max(40, Math.min(160, breedte || 72))}ch`);
+    const getalOf = (x, std, min, max) => { const n = Number(x); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : std; };
+    root.style.setProperty('--lees-marge-l', `${getalOf(l.margeLinks, 2, 0, 12)}rem`);
+    root.style.setProperty('--lees-marge-r', `${getalOf(l.margeRechts, 2, 0, 12)}rem`);
+    root.style.setProperty('--lees-alinea', `${getalOf(l.alineaRuimte, 0.65, 0, 2)}em`);
     root.style.setProperty('--lees-uitlijning', l.uitlijning === 'justify' ? 'justify' : 'left');
     root.querySelectorAll('.lees-tekst').forEach((x) => x.classList.toggle('geen-auto', !l.autoMarkeringen));
+    root.dataset.citaten = ['cursief', 'kleur', 'uit'].includes(l.citaten) ? l.citaten : 'cursief';
   }
   function bewaarLezen() {
     clearTimeout(bewaarTimer);
@@ -530,10 +630,16 @@
           letterKeuze(),
           rij(t('li.grootte'), 'grootte', schuif('grootte', 14, 28, 1)),
           rij(t('li.regel'), 'regel', schuif('regel', 1.3, 2.1, 0.1)),
-          rij(t('li.breedte'), 'breedte', schuif('breedte', 50, 110, 2)),
+          rij(t('li.breedte'), 'breedte', schuif('breedte', 40, 160, 2)),
+          el('div', { klasse: 'rij2' }, el('span'), el('div', { klasse: 'li-snel', role: 'group', 'aria-label': t('li.breedte') },
+            [['smal', 60], ['normaal', 72], ['breed', 100], ['vol', 0]].map(([k, w]) => el('button', { type: 'button', klasse: 'klein', data: { li: 'breedte', w: String(w) } }, t('li.breedte.' + k))))),
+          rij(t('li.margeLinks'), 'margeLinks', schuif('margeLinks', 0, 12, 0.5)),
+          rij(t('li.margeRechts'), 'margeRechts', schuif('margeRechts', 0, 12, 0.5)),
+          rij(t('li.alinea'), 'alineaRuimte', schuif('alineaRuimte', 0, 2, 0.05)),
           rij(t('li.uitlijning'), null, keuze('uitlijning', [['left', t('li.links')], ['justify', t('li.uitgevuld')]])),
           rij(t('li.thema'), null, keuze('thema', [['licht', t('li.licht')], ['sepia', t('li.sepia')], ['donker', t('li.donker')]])),
           rij(t('li.noten'), null, keuze('noten', [['naast', t('li.naast')], ['onderaan', t('li.onderaan')]])),
+          rij(t('li.citaten'), null, keuze('citaten', [['cursief', t('li.citCursief')], ['kleur', t('li.citKleur')], ['uit', t('li.citUit')]])),
           el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', data: { l: 'autoMarkeringen' } }), ' ', el('span', null, t('li.auto'))),
           el('p', { klasse: 'hint' }, t('li.hint'))),
         el('div', { klasse: 'onderaan' },
@@ -555,6 +661,7 @@
         const b = e.target.closest('[data-li]');
         if (!b) return;
         if (b.dataset.li === 'sluit') d.close();
+        else if (b.dataset.li === 'breedte') { wijzigLezen({ breedte: Number(b.dataset.w) }); vulInstellingen(d); }
         else { wijzigLezen({ ...JE.opslag.STANDAARD_INSTELLINGEN.lezen }); vulInstellingen(d); }
       });
     }
@@ -599,7 +706,13 @@
     }
     d.querySelector('[data-o="grootte"]').textContent = `${s.lezen.grootte} px`;
     d.querySelector('[data-o="regel"]').textContent = String(s.lezen.regel);
-    d.querySelector('[data-o="breedte"]').textContent = `${s.lezen.breedte}`;
+    const vol = Number(s.lezen.breedte) === 0;
+    d.querySelector('[data-o="breedte"]').textContent = vol ? t('li.breedte.vol') : `${s.lezen.breedte}`;
+    if (vol) d.querySelector('[data-l="breedte"]').value = 160;
+    d.querySelector('[data-o="margeLinks"]').textContent = `${s.lezen.margeLinks ?? 2}`;
+    d.querySelector('[data-o="margeRechts"]').textContent = `${s.lezen.margeRechts ?? 2}`;
+    d.querySelector('[data-o="alineaRuimte"]').textContent = `${s.lezen.alineaRuimte ?? 0.65}`;
+    d.querySelectorAll('[data-li="breedte"]').forEach((k) => k.setAttribute('aria-pressed', String(Number(k.dataset.w) === Number(s.lezen.breedte))));
   }
 
   // ------------------------------------------------------------------ Kopieer voor AI (M 114; standaard uit, regel 12)
@@ -677,8 +790,8 @@
       await JE.opslag.cacheSchrijf(sleutel, info, 7 * 24 * 3600 * 1000).catch(() => {});
     }
     s.conclusie = info;
+    tekenVerwant();
     if (info.bestaat) {
-      tekenVerwant();
       const ref = root.querySelector('.lees-ref a.ref');
       if (ref) ref.textContent = referentie();
     }
@@ -769,6 +882,7 @@
     for (const c of sectie.querySelectorAll('.tt-cel[data-kant]')) {
       c.classList.add('lees-tekst');
       verrijk(c, c.dataset.kant === 'eigen' ? eigen.noten : {});
+      cursiveer(c);
     }
     pasLezenToe();
   }
@@ -802,6 +916,128 @@
     }
     knopEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { knopEl.textContent = t('b.kopieerTweetalig'); }, 2500);
+  }
+
+  // ------------------------------------------------------------------ twee beslissingen naast elkaar (R 12, R 17e)
+  /** Een beslissing van Juportal lezen (één verzoek na een klik; gelezen structuur 7 dagen bewaard). */
+  async function laadBeslissing(url) {
+    const veilig = JE.juportal.veiligeUrl(url);
+    if (!veilig || !/\/content\/ECLI:/.test(veilig)) throw new Error('ongeldig adres');
+    const sleutel = 'duo:' + veilig;
+    const c = await JE.opslag.cacheLees(sleutel).catch(() => null);
+    if (c && c.data && Array.isArray(c.data.blokken)) return c.data;
+    const r = await fetch(veilig, { credentials: 'include' });
+    if (!r.ok) throw new Error(String(r.status));
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const m = JE.juportal.leesBeslissing(doc);
+    const tk = JE.juportal.leesTekst(doc);
+    const tp = P.ecliType[m.type];
+    const v = {
+      ecli: m.ecli, hof: m.rechtscollege || '', type: m.type || '', rolnummer: m.rolnummer || '',
+      titel: `${m.type === 'CONC' ? t('b.conclusie') : tp ? (tp[JE.taal] || tp.NL) : (m.soortTitel || '')} ${m.datum ? JE.isoNaarTekst(m.datum, JE.taal) : (m.datumTekst || '')}`.trim(),
+      blokken: tk ? tk.blokken : [], noten: tk ? tk.noten : {}, url: veilig,
+    };
+    await JE.opslag.cacheSchrijf(sleutel, v, 7 * 24 * 3600 * 1000).catch(() => {});
+    return v;
+  }
+
+  /** Eén paneel: kop met eigen inhoudstafel, tekst die apart scrolt, voetnoten onderaan. */
+  function tekenPaneel(v, kant) {
+    const teller = { n: 0, voor: `je-${kant}-k` };
+    const tekstEl = el('div', { klasse: 'lees-tekst' }, (v.blokken || []).map((b) => blokEl(b, teller)));
+    verrijk(tekstEl, v.noten || {});
+    cursiveer(tekstEl);
+    const koppen = [...tekstEl.querySelectorAll('h2, h3')];
+    const nrs = Object.keys(v.noten || {}).sort((a, b) => a - b);
+    const noten = nrs.length ? el('div', { klasse: 'lees-noten onderaan' }, nrs.map((n) => el('div', { klasse: 'lees-noot', id: `je-${kant}-noot-${n}`, data: { noot: n } }, el('b', null, n), JE.bouwInhoud(v.noten[n])))) : null;
+    return el('section', { klasse: 'duo-paneel', data: { kant, ecli: v.ecli || '' }, 'aria-label': `${v.hof} — ${v.titel}` },
+      el('div', { klasse: 'duo-kop' },
+        el('p', { klasse: 'hof' }, v.hof),
+        el('h2', { klasse: 'duo-titel' }, v.titel),
+        koppen.length ? el('details', { klasse: 'duo-inhoud' }, el('summary', null, t('b.inhoud')),
+          el('ol', null, koppen.map((k) => el('li', { klasse: k.tagName === 'H3' ? 'n2' : '' }, el('a', { href: `#${k.id}` }, k.textContent.trim()))))) : null),
+      el('div', { klasse: 'duo-scroll', tabindex: '0' }, tekstEl, noten));
+  }
+
+  /** Markeringen in de panelen tonen (wordt ingevuld door R 3, markeren). */
+  function toonMarkeringenIn() { /* zie markeren */ }
+
+  async function openDuo(url, knopEl) {
+    const raster = root.querySelector('.lees-raster');
+    const normaal = root.querySelector('.lees-tekst-sectie');
+    if (root.querySelector('.lees-tweetalig')) { const k = root.querySelector('[data-b="naast"]'); if (k) await wisselNaast(k); }
+    sluitDuo();
+    if (knopEl) knopEl.disabled = true;
+    const sectie = el('section', { klasse: 'lees-duo', 'aria-label': t('b.duoTitel') }, el('p', { klasse: 'zacht' }, t('b.laden')));
+    normaal.after(sectie);
+    try {
+      const ander = await laadBeslissing(url);
+      const eigen = { ecli: meta.ecli, hof: meta.rechtscollege, titel: soortTitel(), type: meta.type, blokken: (tekst && tekst.blokken) || [], noten: (tekst && tekst.noten) || {} };
+      // Arrest links, conclusie rechts; anders: deze beslissing links.
+      const [a, b] = eigen.type === 'CONC' && ander.type === 'ARR' ? [ander, eigen] : [eigen, ander];
+      normaal.hidden = true;
+      raster.classList.add('naast');
+      JE.vervang(sectie,
+        el('div', { klasse: 'duo-balk' },
+          el('div', { klasse: 'duo-tabs', role: 'tablist' },
+            el('button', { type: 'button', role: 'tab', klasse: 'klein', data: { b: 'duoTab', kant: 'a' }, 'aria-selected': 'true' }, a.titel),
+            el('button', { type: 'button', role: 'tab', klasse: 'klein', data: { b: 'duoTab', kant: 'b' }, 'aria-selected': 'false' }, b.titel)),
+          knop('duoWissel', t('b.duoWissel')),
+          knop('duoSluit', t('b.duoSluit'))),
+        el('div', { klasse: 'duo-panelen' }, tekenPaneel(a, 'a'), tekenPaneel(b, 'b')));
+      sectie.dataset.tab = 'a';
+      toonMarkeringenIn(sectie);
+      tekenVerwant();
+      tekenInhoud();
+    } catch (e) {
+      JE.vervang(sectie, el('p', { klasse: 'zacht' }, t('b.duoFout')));
+      setTimeout(() => sectie.remove(), 6000);
+    }
+    if (knopEl) knopEl.disabled = false;
+  }
+
+  function sluitDuo() {
+    const duo = root.querySelector('.lees-duo');
+    if (!duo) return;
+    duo.remove();
+    root.querySelector('.lees-tekst-sectie').hidden = false;
+    if (!root.querySelector('.lees-tweetalig')) root.querySelector('.lees-raster').classList.remove('naast');
+    tekenVerwant();
+    tekenInhoud();
+    requestAnimationFrame(plaatsZijnoten);
+  }
+
+  /** Andere beslissing kiezen om ernaast te tonen (R 17e): ECLI typen of uit de bewaarde kiezen. */
+  async function kiesAndereBeslissing() {
+    root.querySelectorAll('dialog.lees-kies').forEach((x) => x.remove());
+    const bewaard = (await JE.opslag.bewaardeBeslissingen()).filter((b) => b.ecli !== meta.ecli).slice(0, 30);
+    const invoer = el('input', { type: 'text', placeholder: 'ECLI:BE:…', 'aria-label': t('b.duoEcli') });
+    const fout = el('p', { klasse: 'fout-tekst', role: 'alert' });
+    const d = el('dialog', { klasse: 'lees-kies', 'aria-labelledby': 'je-kies-titel' },
+      el('h2', { id: 'je-kies-titel' }, t('b.duoKies')),
+      el('label', { klasse: 'veld' }, el('span', null, t('b.duoEcli')), invoer), fout,
+      el('h3', null, t('b.duoBewaard')),
+      bewaard.length ? el('ul', { klasse: 'lijst' }, bewaard.map((b) => el('li', null,
+        el('span', { klasse: 'wat' }, el('strong', null, b.naam || `${b.rechtscollege} ${b.datumTekst || (b.datum ? JE.isoNaarTekst(b.datum, JE.taal) : '')}`), el('small', null, b.ecli)),
+        el('button', { type: 'button', klasse: 'klein', data: { kiesEcli: b.ecli } }, t('b.duoOpen'))))) : el('p', { klasse: 'zacht' }, t('b.duoGeenBewaard')),
+      el('div', { klasse: 'onderaan' }, el('button', { type: 'button', data: { kies: 'sluit' } }, t('sluiten')),
+        el('button', { type: 'button', klasse: 'primair', data: { kies: 'open' } }, t('b.duoOpen'))));
+    root.append(d);
+    const open = (ecli) => {
+      const e = String(ecli || '').trim().toUpperCase();
+      if (!/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(e)) { fout.textContent = t('b.duoEcliFout'); return; }
+      d.close(); d.remove();
+      openDuo(JE.juportal.beslissingUrl(e, paginaTaal));
+    };
+    d.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.kies === 'sluit') { d.close(); d.remove(); } else if (b.dataset.kies === 'open') open(invoer.value); else if (b.dataset.kiesEcli) open(b.dataset.kiesEcli);
+    });
+    invoer.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(invoer.value); } });
+    d.showModal();
+    invoer.focus();
   }
 
   // ------------------------------------------------------------------ pdf (D 63)
@@ -940,6 +1176,19 @@
       }
       else if (d.b === 'naast') wisselNaast(doelEl);
       else if (d.b === 'kopieerTweetalig') kopieerTweetalig(doelEl);
+      else if (d.b === 'duoConclusie') {
+        if (root.querySelector('.lees-duo')) sluitDuo();
+        else {
+          const url = meta.type === 'CONC' ? linkUrl((meta.arrestLinks || [])[0] && meta.arrestLinks[0].url) : (s.conclusie && s.conclusie.url);
+          if (url) openDuo(url, doelEl);
+        }
+      } else if (d.b === 'duoAnder') kiesAndereBeslissing();
+      else if (d.b === 'duoSluit') sluitDuo();
+      else if (d.b === 'duoWissel') { const duo = root.querySelector('.lees-duo'); if (duo) duo.classList.toggle('omgewisseld'); }
+      else if (d.b === 'duoTab') {
+        const duo = root.querySelector('.lees-duo');
+        if (duo) { duo.dataset.tab = d.kant; duo.querySelectorAll('[data-b="duoTab"]').forEach((k) => k.setAttribute('aria-selected', String(k.dataset.kant === d.kant))); }
+      }
       else if (d.b === 'toc') {
         const nav = root.querySelector('.lees-toc');
         const open = nav.classList.toggle('open');
@@ -1001,8 +1250,13 @@
       const bereik = sel.getRangeAt(0);
       const gemeen = bereik.commonAncestorContainer.nodeType === 1 ? bereik.commonAncestorContainer : bereik.commonAncestorContainer.parentElement;
       if (!gemeen || !gemeen.closest('.lees-tekst, .lees-noten, .lees-tweetalig') || !root.contains(gemeen)) return;
-      const ref = referentie();
+      // Nummer van de alinea waar de selectie begint (R 19).
+      const start = bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement;
+      const alinea = start && start.closest('p[data-nr]');
+      const ref = referentie(alinea && !alinea.closest('.duo-paneel, .tt-cel[data-kant="ander"]') ? alinea.dataset.nr : '');
       const url = referentieUrl();
+      // Grondwettelijk Hof: waarschuwen bij een A-paragraaf (standpunt van een partij).
+      if (alinea && alinea.classList.contains('gwh-a')) meldKort(t('b.gwhA.let'));
       // Klembord-HTML opnieuw opbouwen uit een witte lijst (geen gekloonde knopen rechtstreeks).
       const houder = el('div', null, veiligeKopie(bereik.cloneContents()), el('p', null, url ? el('a', { href: url }, ref) : ref));
       e.clipboardData.setData('text/plain', `${sel.toString()}\n\n${ref}`);
@@ -1045,14 +1299,15 @@
 
   /** Voetnoot tonen: naast de tekst (oplichten) of als venstertje (smal scherm / onderaan). */
   function toonNoot(nr, bron) {
-    const zij = root.querySelector(`.lees-noten.naast:not([hidden]) [data-noot="${CSS.escape(nr)}"]`);
+    const bereik = bron.closest('.duo-paneel') || root; // naast elkaar: de noten van dat paneel
+    const zij = bereik.querySelector(`.lees-noten.naast:not([hidden]) [data-noot="${CSS.escape(nr)}"]`);
     if (zij && zij.offsetParent) {
       zij.classList.add('licht');
       setTimeout(() => zij.classList.remove('licht'), 1600);
       return;
     }
     root.querySelectorAll('.lees-popnoot').forEach((p) => p.remove());
-    const bronNoot = root.querySelector(`.lees-noten.onderaan [data-noot="${CSS.escape(nr)}"]`);
+    const bronNoot = bereik.querySelector(`.lees-noten.onderaan [data-noot="${CSS.escape(nr)}"]`);
     if (!bronNoot) return;
     const pop = el('div', { klasse: 'lees-popnoot', role: 'note' }, [...bronNoot.childNodes].map((k) => k.cloneNode(true)));
     const r = bron.getBoundingClientRect();

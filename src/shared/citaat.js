@@ -55,10 +55,14 @@ JE.citaat = (function () {
   function maak(item, opties) {
     const o = opties || {};
     const sjabloon = o.sjabloon || STANDAARD_SJABLOON;
+    // Grondwettelijk Hof en Raad van State: "nr." voor het arrestnummer ("GwH 16 december 2021,
+    // nr. 184/2021"), zoals in het citeervoorbeeld van de gebruiker (R 19).
+    let rol = JE.schoon(item.rolnummer);
+    if (['GHCC', 'RVSCE'].includes(item.hofCode) && /^\d/.test(rol)) rol = `${o.taal === 'FR' ? 'n°' : 'nr.'} ${rol}`;
     const waarden = {
       rechtscollege: afkorting(item.rechtscollege, o.afkortingen),
       datum: datumVoorCitaat(item, o.taal),
-      rolnummer: JE.schoon(item.rolnummer),
+      rolnummer: rol,
       ecli: item.ecli || '',
     };
     let tekst = sjabloon.replace(/\{(\w+)\}/g, (_, k) => (k in waarden ? waarden[k] : ''));
@@ -66,6 +70,8 @@ JE.citaat = (function () {
     tekst = tekst.replace(/,\s*(?=[.,]|$)/g, '').replace(/\s+([.,])/g, '$1').replace(/\.\.+$/, '.').replace(/\s{2,}/g, ' ').trim();
     // Rolnummer eindigt soms zelf op een punt? Dan geen dubbele punt.
     tekst = tekst.replace(/\.\.$/, '.');
+    // Randnummer of overweging (R 19), bv. "B.5.2" of "punt 5": vóór het slotpunt.
+    if (item.nummer) tekst = tekst.replace(/\.?$/, `, ${JE.schoon(item.nummer)}.`);
     // Conclusie van het openbaar ministerie (alleen als die gepubliceerd is): vóór het slotpunt.
     if (item.conclusie && o.metConclusie !== false) {
       tekst = tekst.replace(/\.?$/, `, concl. ${item.conclusie}.`);
