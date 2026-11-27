@@ -1,6 +1,6 @@
 # MJGA
 
-*Make Juportal Great Again\* — \*voor het eerst*
+*Make Juportal Great Again*
 
 Browserextensie (Chrome, Edge en Firefox, Manifest V3) die Juportal, de openbare databank van
 Belgische rechtspraak, gebruiksvriendelijker maakt, met een eigen zoekscherm.
@@ -36,7 +36,7 @@ MJGA is een onafhankelijke extensie die werkt met Juportal. Het is geen officië
 Open je een beslissing op Juportal (`/content/ECLI…`), dan toont de extensie ze in een
 **leesweergave**: grote, rustige letters, duidelijke koppen, een inhoudstafel met snelknoppen
 naar de beoordeling en de beslissing, voetnoten naast de tekst, en bovenaan de referentie in
-jouw citeerwijze. Met **Originele weergave** schakel je terug naar Juportal zelf.
+jouw citeerwijze. Met **Origineel op Juportal** schakel je terug naar Juportal zelf.
 
 - **Leesinstellingen**: lettertype, grootte, regelafstand, regelbreedte, uitlijning, kleur
   (licht, sepia, donker), voetnoten naast de tekst of onderaan. Elke wijziging zie je meteen.

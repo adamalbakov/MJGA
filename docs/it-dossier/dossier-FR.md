@@ -1,8 +1,8 @@
-# Dossier informatique MJGA — version 0.4.0
+# Dossier informatique MJGA — version 0.5.0 (en cours)
 
 ## 1. Description (en bref)
 
-**Nom :** MJGA (« Make Juportal Great Again* — *pour la première fois »).
+**Nom :** MJGA (« Make Juportal Great Again »).
 
 **Quoi :** une extension de navigateur (Chrome, Edge, Firefox ; Manifest V3) qui rend Juportal
 (https://juportal.be, la base de données publique de jurisprudence belge du SPF Justice) plus
@@ -115,7 +115,7 @@ JavaScript propre et lisible, ni minifié ni obfusqué.
   simple sont repris, via une forme intermédiaire structurée. Liens : uniquement `https:` ; liens
   vers des décisions uniquement vers Juportal.
 - **Messages** entre les composants vérifiés quant à l'expéditeur et à la forme. Les données issues
-  d'URL (termes `#je=…`, recherches `#z=…`) sont strictement contrôlées et limitées.
+  d'URL (termes `#je=…`, recherches `#z=…`) sont strictement contrôlées et limitées. Le lien « Original sur Juportal » utilise l'indicateur fixe `#je-origineel` : il est seulement comparé tel quel et affiche la page de Juportal sans mode lecture.
 - **Contrôle automatique** à chaque version : `tools/controle.ps1`. Dernier résultat :
   [beveiligingscontrole.md](beveiligingscontrole.md).
 - **Tests automatiques :** `tests/tests.html`.

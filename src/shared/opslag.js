@@ -34,6 +34,7 @@ JE.opslag = (function () {
     geschiedenisBijhouden: false, // laatste zoekopdrachten lokaal bijhouden: standaard UIT (review BR-07)
     citeerConclusie: true, // "concl. adv.-gen. …" toevoegen als er een gepubliceerde conclusie is
     linkTaal: 'origineel', // taal van links naar Juportal: 'origineel', 'NL' of 'FR'
+    fichesWeergave: 'alle', // fiches in de zoekresultaten: 'alle', 'eerste' of 'ingeklapt'
     herstijlen: true, // beslissingen standaard in de leesweergave tonen
     meldingGeenVertaling: true, // melding bovenaan als Juportal geen vertaling heeft (B 147)
     samenScrollen: true, // tweetalige weergave: alinea's uitgelijnd en samen scrollen (B 51)

@@ -258,7 +258,7 @@ table.toetsen td { padding: var(--r1) var(--r3) var(--r1) 0; vertical-align: top
 }
 .indeling > *, .zoekpaneel, .resultatenpaneel { min-width: 0; }
 .r-ecli, .controle code, .voorbeeld { overflow-wrap: anywhere; }
-.r-kop h3, .r-fiche, .r-details { overflow-wrap: anywhere; }
+.r-kop h3, .r-fiches { overflow-wrap: anywhere; }
 .zoekpaneel { position: sticky; top: var(--r3); max-height: calc(100vh - 1.5rem); overflow: auto; }
 @media (max-width: 900px) { .zoekpaneel { position: static; max-height: none; } }
 
@@ -316,23 +316,34 @@ ol.resultaten { list-style: none; margin: 0; padding: 0; }
 .resultaat.soort-D { border-left-color: var(--soort-D); }
 .r-kop { display: flex; flex-wrap: wrap; gap: 0.15rem var(--r3); align-items: baseline; }
 .r-kop h3 { font-size: var(--t-m); }
+/* De kopregel is de link naar de leesweergave (punt 9). */
+.r-titel, .r-titel:is(:link, :visited) { color: var(--tekst); text-decoration: none; display: inline-flex; flex-wrap: wrap; gap: 0.15rem var(--r3); align-items: baseline; }
+.r-titel .r-naam { font-weight: 700; }
+.r-titel .r-datum, .r-titel .r-rol { font-weight: 400; font-size: var(--t-s); }
+.r-titel:hover .r-naam, .r-titel:focus-visible .r-naam { text-decoration: underline; text-underline-offset: 3px; color: var(--accent); }
+.r-acties a.r-origineel, .r-acties a.r-origineel:is(:link, :visited) { border: 0; padding: 0.2em 0.3em; color: var(--zacht); text-decoration: underline; text-underline-offset: 2px; margin-left: auto; }
 .r-rol { font-family: var(--letter-mono); font-size: var(--t-s); }
 .r-type { font-size: var(--t-xs); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
 .r-taal { font-size: var(--t-xs); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
 .r-taal.alleen { color: var(--let-op); border-color: currentColor; font-weight: 600; }
 .r-raadpl { font-size: var(--t-xs); color: var(--zacht); margin-left: auto; }
-.r-fiche { margin: var(--r1) 0 var(--r2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .r-geenfiche { margin: var(--r1) 0 var(--r2); color: var(--zacht); font-style: italic; font-size: var(--t-s); }
 .r-acties { display: flex; flex-wrap: wrap; gap: var(--r1); align-items: center; font-size: var(--t-s); }
 .r-acties a, .r-acties a:is(:link, :visited) { text-decoration: none; border: 1px solid var(--lijn); border-radius: var(--radius); padding: 0.2em 0.6em; }
 .r-acties a:hover { border-color: var(--accent); }
 .r-acties button { font-size: 1em; padding: 0.2em 0.6em; }
 .r-ecli { font-size: var(--t-xs); color: var(--zacht); font-family: var(--letter-mono); margin-top: var(--r1); }
-.r-details { margin-top: var(--r2); border-top: 1px dashed var(--lijn); padding-top: var(--r2); font-size: var(--t-s); }
-.r-details .fiche { margin: var(--r2) 0 var(--r3); }
-.r-details .fiche h4 { font-size: var(--t-xs); color: var(--zacht); margin-bottom: 0.15rem; }
+/* Fiches in de resultaten (punt 8): kleiner, zachter, lichte tint; lang = na ±4 regels afgekapt. */
+.r-fiches { display: grid; gap: var(--r2); margin: var(--r2) 0; }
+.r-fiches > .link { justify-self: start; font-size: var(--t-s); }
+.fiche { background: var(--vlak); border-radius: var(--radius); padding: var(--r2) var(--r3); font-size: var(--t-s); color: var(--zacht); }
+.fiche-label { display: block; font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--zacht); margin-bottom: 0.15rem; }
+.fiche-tekst { margin: 0 0 var(--r1); color: var(--tekst); opacity: 0.88; line-height: 1.45; }
+.fiche.lang:not(.vol) .fiche-tekst { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.fiche-meer { font-size: var(--t-xs); margin-bottom: var(--r1); }
+.fiche .trefwoorden { margin-top: var(--r1); }
 .trefwoorden { display: flex; flex-wrap: wrap; gap: var(--r1); }
-.trefwoorden span { font-size: var(--t-xs); background: var(--vlak); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
+.trefwoorden span { font-size: var(--t-xs); background: var(--wit); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 3px; padding: 0 0.35em; }
 .trefwoorden span.vrij { background: transparent; font-style: italic; }
 .niet-beschikbaar { color: var(--let-op); font-size: var(--t-xs); }
 .meerladen-rij { display: flex; flex-wrap: wrap; gap: var(--r2); justify-content: center; margin: var(--r3) 0; }

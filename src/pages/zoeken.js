@@ -34,7 +34,7 @@
     filter: { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() },
     talenBekend: {}, // ECLI → beschikbare talen, gekend van eerder geopende beslissingen (B 147)
     sorteren: 'juportal',
-    open: new Set(),
+    fichesStand: new Map(),
     actief: -1, // index van het resultaat met de toetsenbordfocus
   };
   const widgets = {};
@@ -696,7 +696,7 @@
 
   function resetFilters() {
     s.filter = { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() };
-    s.open = new Set();
+    s.fichesStand = new Map(); // ECLI -> 'open' / 'dicht' (per resultaat in- of uitgeklapt)
     s.actief = -1;
   }
 
@@ -845,6 +845,19 @@
       el('button', { type: 'button', data: { meer: d.id }, disabled: !!s.bezig },
         meerdere ? t('res.meerVia', { via: t('via.' + d.id) }) : t('res.meer'),
         d.uitCache ? [' ', el('span', { klasse: 'zacht xs' }, t('res.meerCacheKort'))] : null)));
+    requestAnimationFrame(kapFichesAf);
+  }
+
+  /** "Meer lezen" alleen laten staan waar de tekst echt langer is dan ±4 regels. */
+  function kapFichesAf() {
+    for (const f of $$('#lijst .fiche.lang:not(.vol)')) {
+      const p = f.querySelector('.fiche-tekst');
+      if (p && p.scrollHeight <= p.clientHeight + 2) {
+        f.classList.remove('lang');
+        const knop = f.querySelector('.fiche-meer');
+        if (knop) knop.remove();
+      }
+    }
   }
 
   /** Tekst met gemarkeerde zoektermen, als DOM-knopen (geen HTML). */
@@ -871,42 +884,64 @@
     return url.replace(/#.*$/, '') + (termen.length ? '#je=' + encodeURIComponent(JSON.stringify(termen)) : '');
   }
 
+  /**
+   * Fiches in de resultaten (A2 28): standaard alle uitgeklapt; instelling "alle" / "eerste" /
+   * "ingeklapt"; per resultaat in- of uitklappen (onthouden tot de volgende zoekopdracht).
+   */
+  function fichesStand(r) {
+    const modus = ['alle', 'eerste', 'ingeklapt'].includes(s.inst.fichesWeergave) ? s.inst.fichesWeergave : 'alle';
+    const eigen = s.fichesStand.get(r.ecli);
+    if (eigen === 'dicht' || (!eigen && modus === 'ingeklapt')) return { open: false, aantal: 0 };
+    return { open: true, aantal: !eigen && modus === 'eerste' ? 1 : r.fiches.length };
+  }
+
   function tekenItem(r, termen, i, metVia) {
     const soort = soortVan(r);
-    const eerste = r.fiches.find((f) => f.tekst) || null;
-    const trefwoord = !eerste && r.fiches.length && r.fiches[0].trefwoorden[0];
-    const open = s.open.has(r.ecli);
+    const stand = fichesStand(r);
     const datum = r.datum ? JE.isoNaarTekst(r.datum, JE.taal) : r.datumTekst;
     const naam = r.rechtscollege || r.hofCode;
+    const zichtbaar = stand.open ? r.fiches.slice(0, stand.aantal) : [];
     return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
       'aria-label': `${naam}, ${datum}${r.rolnummer ? ', ' + r.rolnummer : ''}` },
       el('div', { klasse: 'r-kop' },
-        el('h3', null, naam),
-        el('span', null, datum),
-        r.rolnummer ? el('span', { klasse: 'r-rol' }, r.rolnummer) : null,
+        // De kopregel is de link naar de leesweergave van MJGA (punt 9).
+        el('h3', null, el('a', { klasse: 'r-titel', href: beslissingLink(r, termen), target: '_blank', rel: 'noopener noreferrer', data: { open: '1' }, titel: t('r.titel.uitleg') },
+          el('span', { klasse: 'r-naam' }, naam),
+          el('span', { klasse: 'r-datum' }, datum),
+          r.rolnummer ? el('span', { klasse: 'r-rol' }, r.rolnummer) : null)),
         el('span', { klasse: 'r-type' }, typeNaam(r), soort ? [' · ', el('span', { titel: soortNaam(soort) }, soort)] : null),
         taalLabel(r),
         metVia ? (r.via || []).map((v) => el('span', { klasse: 'r-via' }, t('via.' + v))) : null,
         r.beschikbaar ? null : el('span', { klasse: 'niet-beschikbaar' }, t('r.nietBeschikbaar')),
         r.raadplegingen != null ? el('span', { klasse: 'r-raadpl' }, t('r.raadpl', { n: getal(r.raadplegingen) })) : null),
-      eerste ? el('p', { klasse: 'r-fiche' }, markeer(eerste.tekst, termen))
-        : el('p', { klasse: 'r-geenfiche' }, trefwoord ? markeer(trefwoord, termen) : t('r.geenFiche')),
+      !r.fiches.length ? el('p', { klasse: 'r-geenfiche' }, t('r.geenFiche')) : null,
+      zichtbaar.length ? el('div', { klasse: 'r-fiches' }, zichtbaar.map((f, k) => tekenFiche(f, termen, k)),
+        zichtbaar.length < r.fiches.length
+          ? el('button', { type: 'button', klasse: 'link', data: { actie: 'alleFiches' } }, t('r.alleFiches', { n: r.fiches.length })) : null) : null,
       el('div', { klasse: 'r-acties' },
-        el('a', { href: beslissingLink(r, termen), target: '_blank', rel: 'noopener noreferrer', data: { open: '1' } }, t('r.open')),
         el('button', { type: 'button', data: { actie: 'kopieer' }, titel: t('r.kopieer.uitleg') }, t('r.kopieer')),
         r.hofCode === 'CASS' && s.inst.beleid.exportToegestaan
           ? el('a', { href: JE.juportal.pdfUrl(r.ecli, r.taal), target: '_blank', rel: 'noopener noreferrer', titel: t('r.pdf.uitleg') }, t('r.pdf')) : null,
-        r.fiches.length ? el('button', { type: 'button', data: { actie: 'open' }, 'aria-expanded': String(open) }, open ? t('r.fichesDicht') : t('r.fichesOpen', { n: r.fiches.length })) : null,
-        el('button', { type: 'button', data: { actie: 'verberg' }, titel: t('r.verberg.uitleg') }, t('r.verberg', { rc: naam }))),
-      open ? el('div', { klasse: 'r-details' }, r.fiches.length ? r.fiches.map((f) => tekenFiche(f, termen)) : el('p', { klasse: 'zacht' }, t('r.geenFiches'))) : null,
+        r.fiches.length ? el('button', { type: 'button', data: { actie: 'open' }, 'aria-expanded': String(stand.open) },
+          stand.open ? t('r.fichesInklappen') : t('r.fichesTonen', { n: r.fiches.length })) : null,
+        el('button', { type: 'button', data: { actie: 'verberg' }, titel: t('r.verberg.uitleg') }, t('r.verberg', { rc: naam })),
+        el('a', { klasse: 'r-origineel', href: origineelLink(r), target: '_blank', rel: 'noopener noreferrer', titel: t('r.origineel.uitleg') }, t('r.origineel'))),
       el('div', { klasse: 'r-ecli' }, r.ecli));
   }
 
-  function tekenFiche(f, termen) {
+  /** Link naar de originele Juportal-pagina, zonder leesweergave (#je-origineel). */
+  function origineelLink(r) {
+    return beslissingLink(r, []).replace(/#.*$/, '') + '#je-origineel';
+  }
+
+  /** Eén fiche: label, tekst (lang: na ±4 regels afgekapt met "Meer lezen"), trefwoorden als labels. */
+  function tekenFiche(f, termen, k) {
     const tw = [...f.trefwoorden.map((x) => el('span', null, markeer(x, termen))), ...f.vrijeWoorden.map((x) => el('span', { klasse: 'vrij' }, markeer(x, termen)))];
-    return el('div', { klasse: 'fiche' },
-      f.nr ? el('h4', null, t('r.fiche', { n: f.nr })) : null,
-      f.tekst ? el('p', null, markeer(f.tekst, termen)) : null,
+    const lang = !!f.tekst && f.tekst.length > 320;
+    return el('div', { klasse: lang ? 'fiche lang' : 'fiche' },
+      el('span', { klasse: 'fiche-label' }, f.nr ? t('r.fiche', { n: f.nr }) : t('r.ficheZonderNr', { n: k + 1 })),
+      f.tekst ? el('p', { klasse: 'fiche-tekst' }, markeer(f.tekst, termen)) : null,
+      lang ? el('button', { type: 'button', klasse: 'link fiche-meer', data: { actie: 'meer' }, 'aria-expanded': 'false' }, t('r.meerLezen')) : null,
       tw.length ? el('div', { klasse: 'trefwoorden' }, tw) : null);
   }
   async function verbergHof(naam, verbergen) {
@@ -929,7 +964,7 @@
   }
 
   function wisselFiches(r) {
-    if (s.open.has(r.ecli)) s.open.delete(r.ecli); else s.open.add(r.ecli);
+    s.fichesStand.set(r.ecli, fichesStand(r).open ? 'dicht' : 'open');
     tekenResultaten();
     focusResultaat(s.actief);
   }
@@ -1168,6 +1203,14 @@
         if (!r) return;
         s.actief = parseInt(li.dataset.i, 10);
         if (d.actie === 'open') wisselFiches(r);
+        else if (d.actie === 'alleFiches') { s.fichesStand.set(r.ecli, 'open'); tekenResultaten(); focusResultaat(s.actief); }
+        else if (d.actie === 'meer') {
+          // Alleen deze fiche voluit tonen; de lijst hoeft niet opnieuw opgebouwd te worden.
+          const fiche = el.closest('.fiche');
+          const vol = fiche.classList.toggle('vol');
+          el.setAttribute('aria-expanded', String(vol));
+          el.textContent = vol ? t('r.minderLezen') : t('r.meerLezen');
+        }
         else if (d.actie === 'verberg') {
           verbergHof(r.rechtscollege, true);
           toonMelding(t('m.verborgen', { rc: r.rechtscollege }), 'ok', { duur: 5000 });

@@ -494,6 +494,63 @@ Na te gaan bij het bouwen: dezelfde titelopbouw voor WIB 92 zelf (niet alleen KB
 W.Reg., W.Succ., WDRT, zegelrechten; hoe ver de versies teruggaan; of "inkomsten X" altijd
 overeenstemt met aanslagjaar X+1; de Franse titels.
 
+## R. Uitbreidingen van 27-11-2026 (reeks van 24 punten)
+
+Uitgevoerd in deze volgorde: stap 1 = R 23, 14, 9, 8 · stap 2 = R 11, 2, 1, 15, 16 · stap 3 = R 7, 5,
+12, 19, 17, 3 · stap 4 = R 4, 6 · stap 5 = R 10, 18, 20, 13 · stap 6 = R 21, 22 · stap 7 = R 24.
+Vormgeving volgens het stijlvoorstel (punt 89). Nieuwe rechten alleen als echt nodig, verantwoord in
+het IT-dossier; iets ophalen van een andere site alleen via een optionele host-permissie (standaard
+uit). Status: ✔ = gebouwd.
+
+- R 1. Resultatensamenvatting (variant B): grote kop met aantal, één samenvattende zin uit de
+  cijfers (alleen feiten, weglaten zonder duidelijke meerderheid), duur klein rechts; filterbalk met
+  uitklaplijsten (Rechtscollege, Soort, Cassatiezaken, Jaar, Taal, Rechtsgebied, Sorteren), knoppen
+  zonder bruikbare keuze verborgen; jaar met snelknoppen en per decennium; rechtsgebied met "Opnieuw
+  zoeken met dit rechtsgebied"; rij actieve filters met ×, "Alle filters wissen", "45 van 60 getoond".
+- R 2. Booleaanse operatoren en zoekhulp: EN/OF/NIET (ook ET/OU/SAUF, AND/OR/NOT) omgezet naar de
+  Juportal-syntaxis (eerst live testen), uitleg in gewone taal tijdens het typen, zoekhulp met
+  invulvakken, controle met verbetervoorstel, gewicht per woord (> <), zoeken binnen de resultaten;
+  NL↔FR-woordenlijst (A1 10) naar voren gehaald.
+- R 3. Markeren met kleuren en eigen betekenis, notitie per markering, per ECLI bewaard en robuust
+  verankerd, ook in tweetalige weergave en naast de conclusie, overzicht, export als citaten (C 55–60).
+- R 4. Offline bibliotheek (IndexedDB) met volledige tekst, automatisch geordend met vaste regels,
+  zelf herschikken ("handmatig" wordt onthouden), doorzoekbaar, export/back-up, ongedaan maken (F 73–74).
+- R 5. Marges en tekstbreedte in de leesweergave (schuifregelaar + snelkeuzes, marges, ruimte tussen
+  alinea's), overal toegepast.
+- R 6. Meerdere resultaten selecteren en downloaden (zip met vaste namen of één gebundelde pdf met
+  inhoudstafel), volgens de regels van L 107–112.
+- R 7. Citaten cursiveren in beslissingen (alle soorten aanhalingstekens, geneste citaten,
+  citaatblokken; apostroffen uitgesloten), uitschakelbaar.
+- R 8. ✔ Fiches uitgeklapt in de resultaten: kleinere, zachtere tekst met lichte tint, label
+  "Fiche n", trefwoorden als grijze labels, lange fiches na ±4 regels afgekapt met "Meer lezen",
+  zoekterm gemarkeerd; instelling alle / eerste / ingeklapt; per resultaat "Fiches inklappen".
+- R 9. ✔ De kopregel van een resultaat is de link naar de leesweergave (Enter op een geselecteerd
+  resultaat); "Openen op Juportal" verdwijnt; kleine link "Origineel op Juportal" (zonder leesweergave).
+- R 10. Fiscale wetsartikelen naar Fisconetplus (sectie Q) via een klein menu, optionele bron.
+- R 11. Zoekpaneel volgens variant A (meegroeiend zoekveld, knoppen voor operatoren, uitleg, ster
+  om te bewaren, periode als schakelaar, actieve filters als labels, onderdelen met samenvatting).
+- R 12. Conclusie van het OM: knop bovenaan, één keer nagaan of ze bestaat, "Arrest en conclusie
+  naast elkaar" (eigen inhoudstafels, apart scrollen, omwisselbaar, op smal scherm tabbladen).
+- R 13. Frans even volwaardig: Franse citeerwijze en afkortingen (voorstel, na te kijken),
+  herkenning van alle Franstalige rechtscolleges, alles getest op Franse fixtures.
+- R 14. ✔ Privacyverklaring: zin over plakken in AI-diensten geschrapt (NL en FR).
+- R 15. "Bewaard en geschiedenis" met drie tabbladen (Zoekopdrachten, Beslissingen, Geschiedenis);
+  geschiedenis blijft standaard uit, met melding en knop "Geschiedenis aanzetten".
+- R 16. Sneller zoeken: contextmenu "Zoek in MJGA", trefwoord in de adresbalk, "Meer zoals dit",
+  sneltoets.
+- R 17. Lezen: verwijzingen klikbaar (rechtstreekse link of zoeklink, nooit een gok), afkortingen
+  uitgelegd, leesplaats en "Lees later", focusmodus, twee beslissingen naast elkaar.
+- R 18. Rechtsleer naar het open-access-archief van KU Leuven (optionele bron, gecachet), anders
+  zoeklink.
+- R 19. Preciezer citeren: randnummers en overwegingen; Grondwettelijk Hof A- en B-paragrafen.
+- R 20. "Nieuw op Juportal" (vervangt E 71): laatst ingevoerde beslissingen, filters, gelezen
+  markeren, één zoekopdracht per dag, gecachet.
+- R 21. Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.
+- R 22. Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
+  exporteren, ongedaan maken, "Wat is nieuw".
+- R 23. ✔ Slogan overal gewoon "Make Juportal Great Again".
+- R 24. Daarna de overige fasen 4, 5 en 6 afwerken.
+
 ---
 
 ## Fasen (voorstel)

@@ -30,3 +30,6 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# Lege repository die GitHub Desktop in deze map aanmaakte (niet mee publiceren)
+MJGA/

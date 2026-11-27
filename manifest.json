@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MJGA",
   "short_name": "MJGA",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "minimum_chrome_version": "121",
   "description": "Zoeken en lezen in Juportal, beter. Onafhankelijke extensie die werkt met Juportal; geen officiële dienst van de FOD Justitie.",
   "icons": {

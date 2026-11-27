@@ -15,7 +15,7 @@ van Juportal of de FOD Justitie.
 
 **Uitgebreide beschrijving:**
 
-MJGA — *Make Juportal Great Again\* — \*voor het eerst*
+MJGA — *Make Juportal Great Again*
 
 MJGA maakt Juportal, de openbare databank van Belgische rechtspraak, eenvoudiger in gebruik.
 
@@ -48,7 +48,7 @@ robotcontrole van Juportal wordt nooit omzeild.
 
 **Description détaillée :**
 
-MJGA — *Make Juportal Great Again\* — \*pour la première fois*
+MJGA — *Make Juportal Great Again*
 
 MJGA rend Juportal, la base de données publique de jurisprudence belge, plus simple à utiliser.
 

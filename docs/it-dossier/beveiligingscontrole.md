@@ -1,6 +1,6 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.4.0** · Datum / date: 2026-11-26 23:21 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.5.0** · Datum / date: 2026-11-27 11:30 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
 **Resultaat: alle 35 controles geslaagd. / Tous les contrôles réussis.**
 
@@ -17,7 +17,7 @@ Versie / version: **0.4.0** · Datum / date: 2026-11-26 23:21 · Uitgevoerd met 
 | Manifest | Netwerk (connect-src) alleen eigen bestanden en Juportal | OK | 'self' https://juportal.be https://juportal.just.fgov.be |
 | Manifest | Firefox: data_collection_permissions = none | OK | none |
 | Manifest | Manifest V3 | OK |  |
-| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:815, src\content\beslissing.js:930 |
+| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:818, src\content\beslissing.js:933 |
 | Broncode | Geen eval / new Function | OK | geen treffers |
 | Broncode | Geen setTimeout/setInterval met tekst | OK | geen treffers |
 | Broncode | Geen innerHTML / outerHTML / insertAdjacentHTML / document.write | OK | geen treffers |

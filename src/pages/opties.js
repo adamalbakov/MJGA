@@ -71,6 +71,7 @@
     $('#meldingGeenVertaling').checked = inst.meldingGeenVertaling !== false;
     $('#citeerConclusie').checked = inst.citeerConclusie !== false;
     $('#linkTaal').value = inst.linkTaal || 'origineel';
+    $('#fichesWeergave').value = ['alle', 'eerste', 'ingeklapt'].includes(inst.fichesWeergave) ? inst.fichesWeergave : 'alle';
     $('#aiOpdrachten').value = (inst.aiOpdrachten || []).join('\n');
     $('#aiKopieren').checked = !!inst.aiKopieren;
     const b = inst.beleid;
@@ -95,6 +96,7 @@
         meldingGeenVertaling: $('#meldingGeenVertaling').checked,
         citeerConclusie: $('#citeerConclusie').checked,
         linkTaal: $('#linkTaal').value,
+        fichesWeergave: $('#fichesWeergave').value,
         aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),
         aiKopieren: inst.beleid.aiToegestaan ? $('#aiKopieren').checked : false,
       });

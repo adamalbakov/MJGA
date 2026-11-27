@@ -4,6 +4,18 @@ Alle wijzigingen per versie. Versienummers volgen `MAJOR.MINOR.PATCH`; het numme
 `manifest.json`. Updates worden alleen verspreid via de webwinkel of de IT-dienst (geen
 automatische updates buiten die kanalen om).
 
+## 0.5.0 — in opbouw (niet gepubliceerd / non publiée)
+
+### Stap 1 (R 23, 14, 9, 8)
+- Slogan overal gewoon "Make Juportal Great Again".
+- Privacyverklaring: zin over plakken in AI-diensten geschrapt (NL en FR).
+- Resultaten: de kopregel (rechtscollege · datum · rolnummer) opent de leesweergave; de knop
+  "Openen op Juportal" is weg; kleine link "Origineel op Juportal" (pagina zonder leesweergave).
+  In de leesweergave heet de knop nu ook "Origineel op Juportal".
+- Fiches meteen uitgeklapt in de resultaten (kleiner, zachter, lichte tint, label "Fiche n",
+  trefwoorden als labels, lange fiches afgekapt met "Meer lezen"); instelling alle / eerste /
+  ingeklapt; per resultaat "Fiches inklappen".
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid

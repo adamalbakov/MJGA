@@ -5,7 +5,7 @@
  *
  * FUNCTIES.md: B 42–53, D 61–64, K 90 en 101–106, M 113–114.
  * - De originele Juportal-pagina blijft in de pagina staan (verborgen); één klik op
- *   "Originele weergave" toont ze opnieuw.
+ *   "Origineel op Juportal" toont ze opnieuw.
  * - Alleen bij een cassatiearrest wordt één extra pagina opgevraagd: de conclusie van het
  *   openbaar ministerie (bestaat ze?), en het resultaat wordt bewaard. De andere taalversie
  *   wordt alleen opgehaald na een klik op "NL en FR naast elkaar".
@@ -48,7 +48,10 @@
   let volgGepland = false; // inhoudstafel: bijwerken gepland bij het scrollen
   let bewaarTimer; // leesinstellingen bewaren (vertraagd)
 
-  if (!inst.herstijlen) { toonTerugknop(); return; }
+  // "Origineel op Juportal" (link uit de resultaten): de pagina zoals Juportal ze toont, met de
+  // knop om alsnog naar de leesweergave te gaan. Alleen deze vaste vlag; verder niets uit de URL.
+  const origineelGevraagd = location.hash === '#je-origineel';
+  if (!inst.herstijlen || origineelGevraagd) { toonTerugknop(); return; }
   bouw();
 
   // ------------------------------------------------------------------ hulpfuncties
