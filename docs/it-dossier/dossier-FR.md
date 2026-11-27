@@ -2,7 +2,7 @@
 
 ## 1. Description (en bref)
 
-**Nom :** MJGA (« Make Juportal Great Again »).
+**Nom :** MJGA.
 
 **Quoi :** une extension de navigateur (Chrome, Edge, Firefox ; Manifest V3) qui rend Juportal
 (https://juportal.be, la base de données publique de jurisprudence belge du SPF Justice) plus

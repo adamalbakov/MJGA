@@ -1298,8 +1298,8 @@
   function startRondleiding() {
     const sluitDetails = () => $$('details[open]').forEach((d) => { if (!d.closest('#dlgHulp')) d.open = false; });
     JE.rondleiding([
-      // Welkomstscherm: naam, ondertitel en vermelding dat MJGA onafhankelijk is.
-      { doel: null, titel: t('tour.0.titel'), ondertitel: t('naam.ondertitel'), tekst: t('tour.0.tekst'), extra: t('naam.onafhankelijk') },
+      // Welkomstscherm: naam en vermelding dat MJGA onafhankelijk is (de volledige naam staat enkel in Hulp).
+      { doel: null, titel: t('tour.0.titel'), tekst: t('tour.0.tekst'), extra: t('naam.onafhankelijk') },
       { doel: '.zoekveld', titel: t('tour.1.titel'), tekst: t('tour.1.tekst'), voor: sluitDetails },
       { doel: '#snel', titel: t('tour.2.titel'), tekst: t('tour.2.tekst') },
       { doel: '#secZoekwijze', titel: t('tour.3.titel'), tekst: t('tour.3.tekst') },

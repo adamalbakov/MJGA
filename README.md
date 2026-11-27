@@ -1,7 +1,5 @@
 # MJGA
 
-*Make Juportal Great Again*
-
 Browserextensie (Chrome, Edge en Firefox, Manifest V3) die Juportal, de openbare databank van
 Belgische rechtspraak, gebruiksvriendelijker maakt, met een eigen zoekscherm.
 MJGA is een onafhankelijke extensie die werkt met Juportal. Het is geen officiële dienst van de FOD Justitie.

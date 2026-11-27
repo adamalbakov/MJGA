@@ -2,7 +2,7 @@
 
 ## 1. Beschrijving (in het kort)
 
-**Naam:** MJGA ("Make Juportal Great Again").
+**Naam:** MJGA.
 
 **Wat:** een browserextensie (Chrome, Edge, Firefox; Manifest V3) die Juportal
 (https://juportal.be, de openbare databank van Belgische rechtspraak van de FOD Justitie)

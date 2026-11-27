@@ -7,7 +7,7 @@ automatische updates buiten die kanalen om).
 ## 0.5.0 — in opbouw (niet gepubliceerd / non publiée)
 
 ### Stap 1 (R 23, 14, 9, 8)
-- Slogan overal gewoon "Make Juportal Great Again".
+- Naam: overal alleen MJGA; de volledige naam staat enkel nog in het venster Hulp.
 - Privacyverklaring: zin over plakken in AI-diensten geschrapt (NL en FR).
 - Resultaten: de kopregel (rechtscollege · datum · rolnummer) opent de leesweergave; de knop
   "Openen op Juportal" is weg; kleine link "Origineel op Juportal" (pagina zonder leesweergave).
@@ -45,7 +45,7 @@ automatische updates buiten die kanalen om).
   meer in git; `.gitignore` uitgebreid; neutrale verwijzing naar `de IT-dienst van de organisatie`.
 
 ### Naam
-- De extensie heet nu **MJGA** ("Make Juportal Great Again* — *voor het eerst"): manifest,
+- De extensie heet nu **MJGA**: manifest,
   nieuw eigen icoon (`tools/icoon.ps1`), interface, welkomstscherm, hulpvenster ("Over MJGA",
   met versie), README, IT-dossier en beschrijvingen voor de webwinkels (`docs/webwinkel.md`).
   Overal de vermelding: onafhankelijke extensie die werkt met Juportal, geen officiële dienst van

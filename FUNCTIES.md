@@ -548,7 +548,7 @@ uit). Status: ✔ = gebouwd.
 - R 21. Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.
 - R 22. Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
   exporteren, ongedaan maken, "Wat is nieuw".
-- R 23. ✔ Slogan overal gewoon "Make Juportal Great Again".
+- R 23. ✔ Naam overal alleen MJGA; de volledige naam enkel in het venster Hulp.
 - R 24. Daarna de overige fasen 4, 5 en 6 afwerken.
 
 ---

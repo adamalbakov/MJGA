@@ -15,8 +15,6 @@ van Juportal of de FOD Justitie.
 
 **Uitgebreide beschrijving:**
 
-MJGA — *Make Juportal Great Again*
-
 MJGA maakt Juportal, de openbare databank van Belgische rechtspraak, eenvoudiger in gebruik.
 
 - Eigen zoekscherm: zoekterm, wetsartikel ("art. 49 WIB 92") of rolnummer; filters en sorteren
@@ -47,8 +45,6 @@ robotcontrole van Juportal wordt nooit omzeild.
 > Rechercher et lire dans Juportal, en mieux. Extension indépendante qui fonctionne avec Juportal ; pas un service du SPF Justice.
 
 **Description détaillée :**
-
-MJGA — *Make Juportal Great Again*
 
 MJGA rend Juportal, la base de données publique de jurisprudence belge, plus simple à utiliser.
 
