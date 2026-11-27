@@ -33,56 +33,84 @@
     <section class="zoekpaneel paneel" aria-labelledby="zoekTitel">
       <h2 id="zoekTitel" class="sr" data-t="zoek.titel">Zoekopdracht</h2>
       <form id="zoekForm" autocomplete="off" novalidate>
-        <div class="zoekbalk">
-          <input id="expressie" type="search" aria-label="Zoekterm" data-t-aria="zoek.term"
-                 placeholder="Zoekterm, bv. derdenbeslag" data-t-placeholder="zoek.plaatshouder">
+        <label for="expressie" class="zoek-label" data-t="zoek.termen">Zoektermen</label>
+        <div class="zoekveld">
+          <svg class="zoek-icoon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <textarea id="expressie" rows="1" spellcheck="false" aria-label="Zoekterm" data-t-aria="zoek.term"
+                    placeholder="Zoekterm, bv. derdenbeslag" data-t-placeholder="zoek.plaatshouder"></textarea>
+          <button type="button" id="knopLeeg" class="zoek-leeg" aria-label="Zoekveld leegmaken" data-t-aria="zoek.leeg" title="Zoekveld leegmaken" data-t-title="zoek.leeg" hidden>×</button>
+        </div>
+        <div class="invoegen" role="toolbar" aria-label="Invoegen in de zoekbalk" data-t-aria="op.aria">
+          <span class="xs zacht" data-t="op.invoegen">Invoegen:</span>
+          <button type="button" data-op="en" title="Beide woorden moeten voorkomen" data-t-title="op.en.uitleg" data-t="op.en">EN</button>
+          <button type="button" data-op="of" title="Minstens één van beide woorden" data-t-title="op.of.uitleg" data-t="op.of">OF</button>
+          <button type="button" data-op="nietw" title="Het volgende woord mag niet voorkomen" data-t-title="op.nietw.uitleg" data-t="op.nietw">NIET</button>
+          <button type="button" data-op="zin" title="Exacte woordgroep: selecteer eerst de woorden" data-t-title="op.zin.uitleg">"<span data-t="op.exact">exact</span>"</button>
+          <button type="button" data-op="joker" title="Jokerteken achteraan: derdenbesla* vindt ook derdenbeslagen" data-t-title="op.joker.uitleg"><span data-t="op.woord">woord</span>*</button>
+          <button type="button" data-op="meer" title="Dit woord weegt zwaarder in de rangschikking" data-t-title="op.meer.uitleg" data-t="op.belangrijker">belangrijker</button>
+          <button type="button" data-op="minder" title="Dit woord weegt minder zwaar in de rangschikking" data-t-title="op.minder.uitleg" data-t="op.minderBel">minder belangrijk</button>
+          <button type="button" class="link" id="knopHoe" aria-expanded="false" aria-controls="hulpZoek" data-t="op.hoe">Hoe werkt dit?</button>
+        </div>
+        <div id="uitleg" class="zoek-uitleg" role="status" aria-live="polite" hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>
+          <div id="uitlegTekst"></div>
+        </div>
+        <div id="controle" class="controle" aria-live="polite"></div>
+
+        <div id="hulpZoek" class="zoek-hulp" hidden>
+          <h3 data-t="hulp.zoek.titel">Zo zoek je</h3>
+          <table class="syntaxis">
+            <tr><td>derdenbeslag faillissement</td><td data-t="syn.en2">alle woorden (zoals EN)</td></tr>
+            <tr><td>a EN b</td><td data-t="syn.en3">beide woorden</td></tr>
+            <tr><td>a OF b</td><td data-t="syn.of">minstens één van beide</td></tr>
+            <tr><td>a NIET b</td><td data-t="syn.niet">a, maar zonder b</td></tr>
+            <tr><td>a EN (b OF c)</td><td data-t="syn.groep2">haakjes groeperen</td></tr>
+            <tr><td>"bericht van beslag"</td><td data-t="syn.zin">precies deze woordgroep</td></tr>
+            <tr><td>derdenbesla*</td><td data-t="syn.joker">alles wat zo begint (Juportal zoekt geen meervouden)</td></tr>
+            <tr><td>&gt;woord / &lt;woord</td><td data-t="syn.gewicht">belangrijker / minder belangrijk in de rangschikking</td></tr>
+          </table>
+          <p class="hint" data-t="syn.hoofdletters">Typ EN, OF en NIET in hoofdletters (ook ET, OU, SAUF of AND, OR, NOT). Woorden met een koppelteken (proces-verbaal) zet de extensie zelf tussen aanhalingstekens.</p>
+          <p class="hint" data-t="syn.extra">Accenten maken niet uit. Gebruik minstens één woord van 5 letters, of meerdere woorden van 3 letters.</p>
+          <p class="hint" data-t="syn.kanNiet">Niet mogelijk bij Juportal: zoeken op woorden die dicht bij elkaar staan ("binnen 5 woorden"), en een jokerteken vooraan of in het midden van een woord.</p>
+          <h3 data-t="hulp.bouw.titel">Zoekopdracht samenstellen</h3>
+          <div class="bouw">
+            <label class="veld"><span data-t="bouw.alle">Met al deze woorden</span><input type="text" id="bouwAlle"></label>
+            <label class="veld"><span data-t="bouw.zin">Met deze exacte woordgroep</span><input type="text" id="bouwZin"></label>
+            <label class="veld"><span data-t="bouw.eenVan">Met minstens één van deze woorden</span><input type="text" id="bouwEenVan"></label>
+            <label class="veld"><span data-t="bouw.geen">Met geen van deze woorden</span><input type="text" id="bouwGeen"></label>
+          </div>
+          <button type="button" id="knopBouw" class="klein" data-t="bouw.knop">In de zoekbalk zetten</button>
+        </div>
+
+        <div class="zoekknoppen">
           <button type="submit" class="primair" id="knopZoeken" data-t="zoek.knop">Zoeken</button>
+          <button type="button" id="knopBewaar" class="ster" aria-label="Zoekopdracht bewaren" data-t-aria="knop.bewaar" title="Zoekopdracht bewaren" data-t-title="knop.bewaar">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+          </button>
         </div>
 
         <!-- Wat de extensie automatisch aanpast: labels die je met × wegklikt -->
         <div id="labels" class="labels" aria-live="polite"></div>
 
-        <!-- Belangrijkste filters meteen zichtbaar -->
         <div class="snel" id="snel">
-          <label><span data-t="snel.periode">Periode</span>
-            <select id="periode">
-              <option value="" data-t="periode.alle">alle jaren</option>
-              <option value="5" data-t="periode.5">laatste 5 jaar</option>
-              <option value="10" data-t="periode.10">laatste 10 jaar</option>
-              <option value="2000" data-t="periode.2000">sinds 2000</option>
-              <option value="eigen" data-t="periode.eigen">zelf kiezen…</option>
-            </select>
-          </label>
+          <span class="veldnaam" data-t="snel.periode">Periode</span>
+          <div class="segment" id="periodeKnoppen" role="group" aria-label="Periode" data-t-aria="snel.periode">
+            <button type="button" data-periode="" aria-pressed="true" data-t="periode.alleKort">Alle jaren</button>
+            <button type="button" data-periode="5" aria-pressed="false" data-t="periode.5kort">5 jaar</button>
+            <button type="button" data-periode="10" aria-pressed="false" data-t="periode.10kort">10 jaar</button>
+            <button type="button" data-periode="eigen" aria-pressed="false" data-t="periode.kies">Kies…</button>
+          </div>
+          <select id="periode" hidden aria-hidden="true" tabindex="-1">
+            <option value=""></option><option value="5"></option><option value="10"></option><option value="2000"></option><option value="eigen"></option>
+          </select>
           <span id="snelknoppen" class="snel" role="group" aria-label="Snelfilters" data-t-aria="snel.aria"></span>
         </div>
 
-        <div id="controle" class="controle" aria-live="polite"></div>
-
-        <details class="klein-uitklap" id="secHulpZoek">
-          <summary data-t="zoek.hulp">Hulp bij zoektermen (+, −, "…", *)</summary>
-          <div class="operatoren" role="toolbar" aria-label="Zoekoperatoren" data-t-aria="op.aria">
-            <button type="button" data-op="moet" title="Woord moet aanwezig zijn" data-t-title="op.moet.uitleg"><code>+</code> <span data-t="op.moet">moet</span></button>
-            <button type="button" data-op="niet" title="Woord mag niet aanwezig zijn" data-t-title="op.niet.uitleg"><code>−</code> <span data-t="op.niet">mag niet</span></button>
-            <button type="button" data-op="zin" title="Exacte woordgroep: selecteer eerst de woorden" data-t-title="op.zin.uitleg"><code>"…"</code> <span data-t="op.zin">exacte zin</span></button>
-            <button type="button" data-op="joker" title="Jokerteken achteraan: derdenbesla* vindt ook derdenbeslagen" data-t-title="op.joker.uitleg"><code>*</code> <span data-t="op.joker">jokerteken</span></button>
-            <button type="button" data-op="groep" title="Groep: selecteer eerst de woorden" data-t-title="op.groep.uitleg"><code>( )</code> <span data-t="op.groep">groep</span></button>
-            <button type="button" data-op="meer" title="Weegt zwaarder in de rangschikking" data-t-title="op.meer.uitleg"><code>&gt;</code> <span data-t="op.meer">belangrijker</span></button>
-            <button type="button" data-op="minder" title="Weegt minder zwaar in de rangschikking" data-t-title="op.minder.uitleg"><code>&lt;</code> <span data-t="op.minder">minder belangrijk</span></button>
-            <button type="button" data-op="negatief" title="Wel gevonden, maar lager gerangschikt" data-t-title="op.negatief.uitleg"><code>~</code> <span data-t="op.negatief">lager rangschikken</span></button>
-          </div>
-          <table class="syntaxis">
-            <tr><td>woord1 woord2</td><td data-t="syn.en">beide woorden (kies bij "Zoekwijze" voor één van beide)</td></tr>
-            <tr><td>+woord / -woord</td><td data-t="syn.moet">moet / mag niet voorkomen</td></tr>
-            <tr><td>"bericht van beslag"</td><td data-t="syn.zin">precies deze woordgroep</td></tr>
-            <tr><td>derdenbesla*</td><td data-t="syn.joker">alles wat zo begint (Juportal zoekt geen meervouden)</td></tr>
-            <tr><td>(a b) (c d)</td><td data-t="syn.groep">a én b, óf c én d</td></tr>
-          </table>
-          <p class="hint" data-t="syn.extra">Accenten maken niet uit. Gebruik minstens één woord van 5 letters, of meerdere woorden van 3 letters.</p>
-        </details>
+        <div id="actief" class="actief-rij" hidden></div>
 
         <!-- Geavanceerde opties, ingeklapt -->
-        <details class="sectie" id="secZoekwijze">
-          <summary><span data-t="sec.zoekwijze">Zoekwijze, plaats en taal</span> <span class="samenvatting" data-samenvatting="zoekwijze"></span></summary>
+        <details class="sectie s2" id="secZoekwijze">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.zoekwijze">Zoekwijze, plaats en taal</span><span class="samenvatting" data-samenvatting="zoekwijze"></span></span><span class="s-badge" data-badge="zoekwijze" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <div class="rij" role="radiogroup" aria-label="Zoekwijze" data-t-aria="zw.aria">
             <label title="Zoekt precies de woorden die je typt, met + - &quot;…&quot; *" data-t-title="zw.exact.uitleg"><input type="radio" name="modus" value="BOOLEAN"> <span data-t="zw.exact">precies deze woorden</span></label>
             <label title="Typ een gewone zin; Juportal zoekt de best passende beslissingen" data-t-title="zw.natuurlijk.uitleg"><input type="radio" name="modus" value="NATURAL"> <span data-t="zw.natuurlijk">gewone zin</span></label>
@@ -109,8 +137,8 @@
           </div>
         </details>
 
-        <details class="sectie" id="secEcli">
-          <summary><span data-t="sec.ecli">ECLI en rolnummer</span> <span class="samenvatting" data-samenvatting="ecli"></span></summary>
+        <details class="sectie s2" id="secEcli">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L7 20M17 4l-2 16M4 9h17M3 15h17"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.ecli">ECLI en rolnummer</span><span class="samenvatting" data-samenvatting="ecli"></span></span><span class="s-badge" data-badge="ecli" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <label class="veld"><span><span data-t="ecli.label">ECLI-nummer (volledig of een deel)</span>
             <span class="uitleg-term" tabindex="0" title="Europees identificatienummer van een beslissing, bv. ECLI:BE:CASS:2020:ARR.20200605.1F.3" data-t-title="ecli.uitleg">wat is dat?</span></span>
             <input type="text" id="ecli" placeholder="bv. CASS:2020:ARR.20200605" data-t-placeholder="ecli.plaatshouder">
@@ -125,8 +153,8 @@
             <span data-t="rol.uitleg">% = om het even welke tekens, _ = één teken.</span></div>
         </details>
 
-        <details class="sectie" id="secDatum">
-          <summary><span data-t="sec.datum">Datum</span> <span class="samenvatting" data-samenvatting="datum"></span></summary>
+        <details class="sectie s2" id="secDatum">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.datum">Datum</span><span class="samenvatting" data-samenvatting="datum"></span></span><span class="s-badge" data-badge="datum" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <div class="hint" data-t="datum.beslissing">Datum van de beslissing (voor één dag: twee keer dezelfde datum)</div>
           <div class="twee">
             <label class="veld"><span data-t="datum.van">van</span><input type="date" id="datumVan"></label>
@@ -139,8 +167,8 @@
           </div>
         </details>
 
-        <details class="sectie" id="secWet">
-          <summary><span data-t="sec.wet">Wetsartikel</span> <span class="samenvatting" data-samenvatting="wet"></span></summary>
+        <details class="sectie s2" id="secWet">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.wet">Wetsartikel</span><span class="samenvatting" data-samenvatting="wet"></span></span><span class="s-badge" data-badge="wet" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <label class="veld"><span data-t="wet.label">Schrijf het artikel zoals je het zou citeren</span>
             <input type="text" id="wetsartikel" placeholder="bv. art. 49 WIB 92" data-t-placeholder="wet.plaatshouder">
           </label>
@@ -163,8 +191,8 @@
           <p class="hint" id="ookInTekstUitleg" data-t="wet.ookInTekstUitleg">De extensie doet dan twee zoekopdrachten na elkaar (eerst op het gegeven, dan in de tekst) en voegt de resultaten samen zonder dubbels. Dat duurt langer.</p>
         </details>
 
-        <details class="sectie" id="secThesaurus">
-          <summary><span data-t="sec.thesaurus">Trefwoorden van Juportal</span> <span class="samenvatting" data-samenvatting="thesaurus"></span></summary>
+        <details class="sectie s2" id="secThesaurus">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9h7v7l-9 9zM15 7.5v.01"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.thesaurus">Trefwoorden van Juportal</span><span class="samenvatting" data-samenvatting="thesaurus"></span></span><span class="s-badge" data-badge="thesaurus" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <p class="hint" data-t="thes.intro">Juportal geeft beslissingen vaste trefwoorden. Er zijn twee lijsten: CAS (van het Hof van Cassatie) en UTU (van de andere rechtscolleges).</p>
           <div class="rij" role="group" aria-label="Trefwoordenlijst" data-t-aria="thes.aria">
             <button type="button" class="klein" data-thes="thesCas1" aria-pressed="true" data-t="thes.cas1">CAS – hoofdwoorden</button>
@@ -177,8 +205,8 @@
           <p class="hint" id="thesAdvies"></p>
         </details>
 
-        <details class="sectie" id="secBeperken">
-          <summary><span data-t="sec.beperken">Rechtscollege, rechtsgebied, type, jaar</span> <span class="samenvatting" data-samenvatting="beperken"></span></summary>
+        <details class="sectie s2" id="secBeperken">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.beperken">Rechtscollege, rechtsgebied, type, jaar</span><span class="samenvatting" data-samenvatting="beperken"></span></span><span class="s-badge" data-badge="beperken" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <div class="hint" data-t="bep.rc">Rechtscollege — klik ★ om er een snelfilter onder de zoekbalk van te maken</div>
           <div id="lijstRechtscolleges"></div>
           <div class="hint" data-t="bep.rg">Rechtsgebied</div>
@@ -189,8 +217,8 @@
           <div id="lijstJaren"></div>
         </details>
 
-        <details class="sectie" id="secWeergave">
-          <summary><span data-t="sec.weergave">Aantal en volgorde</span> <span class="samenvatting" data-samenvatting="weergave"></span></summary>
+        <details class="sectie s2" id="secWeergave">
+          <summary><span class="s-icoon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span><span class="s-tekst"><span class="s-titel" data-t="sec.weergave">Aantal en volgorde</span><span class="samenvatting" data-samenvatting="weergave"></span></span><span class="s-badge" data-badge="weergave" hidden></span><span class="s-pijl" aria-hidden="true"></span></summary>
           <div class="twee">
             <label class="veld"><span data-t="wg.per">Per keer ophalen</span>
               <select id="perPagina"><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option><option>1000</option></select></label>
@@ -214,10 +242,11 @@
           <p class="hint" data-t="wg.hint">Meer per keer = langer wachten op Juportal, maar minder vaak "meer laden". Sorteren en filteren kan daarna ook hier, zonder opnieuw te zoeken.</p>
         </details>
 
-        <div class="knoppenrij">
-          <button type="button" id="knopWissen" data-t="knop.wissen">Wissen</button>
-          <button type="button" id="knopBewaar" data-t="knop.bewaar">Zoekopdracht bewaren</button>
-          <details>
+        <div class="onderlinks">
+          <button type="button" id="knopWissen" class="link" data-t="knop.allesWissen">Alles wissen</button>
+          <button type="button" id="knopGeschiedenis" class="link" data-t="knop.geschiedenis">Geschiedenis</button>
+          <button type="button" id="knopBewaardeZoek" class="link" data-t="knop.bewaarde">Bewaarde zoekopdrachten</button>
+          <details class="meer-menu">
             <summary data-t="knop.meer">Meer…</summary>
             <div class="menu">
               <button type="button" id="knopStandaard" data-t="knop.standaard">Standaardinstellingen herstellen</button>
@@ -240,8 +269,16 @@
 
       <div id="resultatenKop" class="resultatenkop paneel" hidden>
         <div class="bovenrij">
-          <h2 id="resTitel" tabindex="-1">—</h2>
-          <label class="klein"><span data-t="lokaal.sort">Sorteren:</span>
+          <div class="res-titels">
+            <h2 id="resTitel" tabindex="-1">—</h2>
+            <p id="resZin" class="res-zin"></p>
+          </div>
+          <span id="resDuur" class="xs zacht"></span>
+        </div>
+        <div id="resBron" class="klein zacht"></div>
+        <div class="filterbalk" role="toolbar" aria-label="Filters" data-t-aria="f.balk">
+          <span id="filterKnoppen" class="filterknoppen"></span>
+          <label class="sorteren"><span data-t="lokaal.sort">Sorteren:</span>
             <select id="lokaalSorteren">
               <option value="juportal" data-t="lokaal.juportal">zoals Juportal</option>
               <option value="datum-af" data-t="lokaal.datumaf">nieuwste eerst</option>
@@ -251,15 +288,13 @@
             </select>
           </label>
         </div>
-        <div id="resBron" class="klein zacht"></div>
-        <div id="filtersRechtscollege" class="filtergroep"></div>
-        <div id="filtersType" class="filtergroep"></div>
-        <div id="filtersSoort" class="filtergroep"></div>
-        <div id="filtersJaar" class="filtergroep"></div>
-        <div id="filtersVia" class="filtergroep"></div>
-        <div id="filtersTaal" class="filtergroep"></div>
+        <div id="filterMenu" class="filtermenu" hidden></div>
+        <div id="actieveFilters" class="actieve-filters" hidden></div>
+        <div class="binnen-rij">
+          <label class="binnen"><span class="sr" data-t="binnen.label">Zoeken binnen de resultaten</span>
+            <input type="search" id="binnenResultaten" placeholder="Zoeken binnen de resultaten (fiches, rechtscollege, rolnummer)" data-t-placeholder="binnen.plaatshouder"></label>
+        </div>
         <div id="filtersVerborgen" class="filtergroep"></div>
-        <div id="filtersJuportal" class="xs zacht"></div>
       </div>
 
       <ol id="lijst" class="resultaten" aria-labelledby="resTitel"></ol>
@@ -284,11 +319,16 @@
     </section>
   </main>
 
-  <dialog id="dlgBewaard" aria-labelledby="dlgBewaardTitel">
-    <h2 id="dlgBewaardTitel" data-t="bewaard.titel">Bewaarde zoekopdrachten</h2>
-    <ul id="lijstBewaard" class="lijst"></ul>
-    <h3 data-t="bewaard.recent">Recente zoekopdrachten</h3>
-    <ul id="lijstGeschiedenis" class="lijst"></ul>
+  <dialog id="dlgBewaard" class="bewaard-dlg" aria-labelledby="dlgBewaardTitel">
+    <h2 id="dlgBewaardTitel" data-t="bw.titel">Bewaard en geschiedenis</h2>
+    <div class="tabs" role="tablist" aria-labelledby="dlgBewaardTitel">
+      <button type="button" role="tab" id="tabZoek" data-tab="zoek" aria-controls="paneelZoek" aria-selected="true" data-t="bw.tab.zoek">Zoekopdrachten</button>
+      <button type="button" role="tab" id="tabBesl" data-tab="besl" aria-controls="paneelBesl" aria-selected="false" tabindex="-1" data-t="bw.tab.besl">Beslissingen</button>
+      <button type="button" role="tab" id="tabGesch" data-tab="gesch" aria-controls="paneelGesch" aria-selected="false" tabindex="-1" data-t="bw.tab.gesch">Geschiedenis</button>
+    </div>
+    <div role="tabpanel" id="paneelZoek" class="tabpaneel" aria-labelledby="tabZoek" tabindex="0"></div>
+    <div role="tabpanel" id="paneelBesl" class="tabpaneel" aria-labelledby="tabBesl" tabindex="0" hidden></div>
+    <div role="tabpanel" id="paneelGesch" class="tabpaneel" aria-labelledby="tabGesch" tabindex="0" hidden></div>
     <form method="dialog" class="onderaan"><button data-t="sluiten">Sluiten</button></form>
   </dialog>
 
@@ -325,6 +365,8 @@
   <script src="../shared/patronen.js"></script>
   <script src="../data/wetboeken.js"></script>
   <script src="../shared/juportal-adapter.js"></script>
+  <script src="../shared/operatoren.js"></script>
+  <script src="../data/woordenlijst.js"></script>
   <script src="../shared/zoekvraag.js"></script>
   <script src="../shared/citaat.js"></script>
   <script src="../shared/opslag.js"></script>

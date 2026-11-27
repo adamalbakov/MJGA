@@ -23,6 +23,8 @@ draait in de browser van de gebruiker.
 | `storage` | Instellingen, bewaarde zoekopdrachten, zoekgeschiedenis en tijdelijke opslag in `chrome.storage.local` (en tijdelijk in `storage.session`). | Zonder opslag geen instellingen en geen cache (de cache ontziet Juportal). | — |
 | host `https://juportal.be/*` | Zoekformulier invullen, resultaten en beslissingen lezen, leesweergave tonen, keuzelijsten ophalen. | Kernfunctie. | — |
 | host `https://juportal.just.fgov.be/*` | Idem: tweede officieel adres van Juportal. | Gebruikers komen via beide adressen op Juportal. | — |
+| `contextMenus` | Menu "Zoek in MJGA" bij rechtsklik op geselecteerde tekst, op elke website (R 16). | De browser geeft de extensie alleen de geselecteerde tekst, en alleen wanneer de gebruiker zelf op het menu klikt. Het zoekscherm wordt dan ingevuld; zoeken gebeurt pas na een klik op "Zoeken". | Host-toegang tot alle sites: geweigerd (veel meer rechten). Dit recht geeft **geen** toegang tot de inhoud of het adres van andere pagina's. |
+| `omnibox` (trefwoord `mj`) en `commands` (sneltoets Alt+Shift+M) | Zoeken via de adresbalk ("mj C.19.0550.F") en een sneltoets om het zoekscherm te openen (R 16). | Geen recht in de zin van de browser: de extensie ontvangt alleen wat na "mj" getypt wordt. | — |
 | `storage.managed` (schema `beleid-schema.json`) | Beheerinstellingen die de IT-dienst centraal oplegt (zie §6). | Gevraagd door de IT-dienst. Geen extra recht nodig. | — |
 
 **Niet gevraagd:** `<all_urls>`, `tabs`, `history`, `cookies`, `webRequest`, `nativeMessaging`,
@@ -97,6 +99,7 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
   niets in de geschiedenis of de tijdelijke opslag bewaard. Lopende zoekopdrachten staan enkel in
   `storage.session` (gewist bij het sluiten van de browser). Knop **"Alle gegevens van de extensie
   wissen"** in de instellingen.
+- **Bewaarde beslissingen** (R 15): alleen de gegevens om ze terug te vinden (ECLI, rechtscollege, datum, rolnummer, eigen naam), lokaal, tot de gebruiker ze verwijdert.
 - **Verzoeken zonder klik** (beperkt en gecachet): het Juportal-zoekformulier (keuzelijsten,
   hoogstens eens per 7 dagen bij het openen van het zoekscherm) en, bij het openen van een
   cassatiearrest, één verzoek om na te gaan of er een gepubliceerde conclusie is (7 dagen

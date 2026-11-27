@@ -23,6 +23,8 @@ tout fonctionne dans le navigateur de l'utilisateur.
 | `storage` | Paramètres, recherches enregistrées, historique et mémoire temporaire dans `chrome.storage.local` (et temporairement dans `storage.session`). | Sans stockage, pas de paramètres ni de cache (le cache ménage Juportal). | — |
 | hôte `https://juportal.be/*` | Remplir le formulaire de recherche, lire les résultats et les décisions, afficher le mode lecture, charger les listes. | Fonction essentielle. | — |
 | hôte `https://juportal.just.fgov.be/*` | Idem : seconde adresse officielle de Juportal. | Les utilisateurs accèdent à Juportal par les deux adresses. | — |
+| `contextMenus` | Menu « Rechercher dans MJGA » au clic droit sur un texte sélectionné, sur tout site (R 16). | Le navigateur ne transmet que le texte sélectionné, et seulement lorsque l'utilisateur clique lui-même sur le menu. L'écran de recherche est alors rempli ; la recherche n'a lieu qu'après un clic sur « Rechercher ». | Accès hôte à tous les sites : refusé (bien plus de droits). Cette autorisation ne donne **aucun** accès au contenu ni à l'adresse des autres pages. |
+| `omnibox` (mot-clé `mj`) et `commands` (raccourci Alt+Maj+M) | Recherche via la barre d'adresse (« mj C.19.0550.F ») et raccourci pour ouvrir l'écran de recherche (R 16). | Pas une autorisation au sens du navigateur : l'extension reçoit seulement ce qui est tapé après « mj ». | — |
 | `storage.managed` (schéma `beleid-schema.json`) | Politiques imposées de manière centralisée par le service informatique (voir §6). | Demandé par le service informatique. Aucune autorisation supplémentaire. | — |
 
 **Non demandées :** `<all_urls>`, `tabs`, `history`, `cookies`, `webRequest`, `nativeMessaging`,
@@ -84,6 +86,7 @@ uniquement vers juportal.be / juportal.just.fgov.be :
   Dans une fenêtre de navigation privée, rien n'est conservé dans l'historique ni dans la mémoire
   temporaire. Les recherches en cours sont uniquement dans `storage.session` (effacé à la fermeture
   du navigateur). Bouton **« Effacer toutes les données de l'extension »** dans les paramètres.
+- **Décisions enregistrées** (R 15) : uniquement les données pour les retrouver (ECLI, juridiction, date, numéro de rôle, nom choisi), en local, jusqu'à leur suppression par l'utilisateur.
 - **Requêtes sans clic** (limitées et mises en cache) : le formulaire de recherche de Juportal
   (listes, au plus une fois tous les 7 jours à l'ouverture de l'écran de recherche) et, à
   l'ouverture d'un arrêt de cassation, une requête pour vérifier s'il existe des conclusions

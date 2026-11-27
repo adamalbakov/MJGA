@@ -197,9 +197,54 @@ JE.opslag = (function () {
     const lijst = await lees('bewaard', []);
     await schrijf('bewaard', lijst.filter((x) => x.sleutel !== sleutel));
   }
+  async function hernoemBewaard(sleutel, naam) {
+    const lijst = await lees('bewaard', []);
+    await schrijf('bewaard', lijst.map((x) => (x.sleutel === sleutel ? { ...x, naam: String(naam).slice(0, 200) } : x)));
+  }
+  async function verwijderGeschiedenis(sleutel) {
+    const lijst = await lees('geschiedenis', []);
+    await schrijf('geschiedenis', lijst.filter((x) => x.sleutel !== sleutel));
+  }
+  /** Eén lijst volledig leegmaken ("Alles wissen" per tabblad); alleen deze vaste sleutels. */
+  async function wisLijst(sleutel) {
+    if (!['bewaard', 'geschiedenis', 'bewaardeBeslissingen'].includes(sleutel)) return;
+    await schrijf(sleutel, []);
+  }
+
+  // ------------------------------------------------------------ bewaarde beslissingen (R 15)
+  // Alleen de gegevens om ze terug te vinden (geen tekst). De offline bibliotheek (R 4) bouwt
+  // hierop verder.
+  const ECLI_RE = /^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/;
+  function schoonBeslissing(b) {
+    if (!b || typeof b !== 'object' || !ECLI_RE.test(b.ecli || '')) return null;
+    const tekst = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    return {
+      ecli: b.ecli, naam: tekst(b.naam, 200), rechtscollege: tekst(b.rechtscollege, 150), datum: /^\d{4}-\d{2}-\d{2}$/.test(b.datum || '') ? b.datum : '',
+      datumTekst: tekst(b.datumTekst, 60), rolnummer: tekst(b.rolnummer, 60), taal: ['NL', 'FR', 'DE'].includes(b.taal) ? b.taal : 'NL',
+      url: tekst(b.url, 500), tijd: Number(b.tijd) || Date.now(),
+    };
+  }
+  async function bewaardeBeslissingen() {
+    const lijst = await lees('bewaardeBeslissingen', []);
+    return Array.isArray(lijst) ? lijst.map(schoonBeslissing).filter(Boolean) : [];
+  }
+  async function bewaarBeslissing(b) {
+    const nieuw = schoonBeslissing({ ...b, tijd: Date.now() });
+    if (!nieuw) return false;
+    const lijst = (await bewaardeBeslissingen()).filter((x) => x.ecli !== nieuw.ecli);
+    await schrijf('bewaardeBeslissingen', [nieuw, ...lijst].slice(0, 5000));
+    return true;
+  }
+  async function verwijderBeslissing(ecli) {
+    await schrijf('bewaardeBeslissingen', (await bewaardeBeslissingen()).filter((x) => x.ecli !== ecli));
+  }
+  async function hernoemBeslissing(ecli, naam) {
+    await schrijf('bewaardeBeslissingen', (await bewaardeBeslissingen()).map((x) => (x.ecli === ecli ? { ...x, naam: String(naam).slice(0, 200) } : x)));
+  }
 
   return {
     STANDAARD_INSTELLINGEN, STANDAARD_BELEID, beleid, lees, schrijf, instellingen, bewaarInstellingen,
     cacheLees, cacheSchrijf, cacheWissen, opruimen, allesWissen, voegToeAanGeschiedenis, bewaarZoekopdracht, verwijderBewaard,
+    hernoemBewaard, verwijderGeschiedenis, wisLijst, bewaardeBeslissingen, bewaarBeslissing, verwijderBeslissing, hernoemBeslissing,
   };
 })();

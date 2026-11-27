@@ -68,17 +68,23 @@ JE.zoekvraag = (function () {
 
   /** Losse woorden (zonder operatoren) voor controle en markering. */
   function woorden(expr) {
+    const ops = (JE.operatoren && JE.operatoren.OPS) || {};
     return (expr || '')
       .replace(/[+~<>()"]/g, ' ')
       .split(/\s+/)
+      .filter((w) => !ops[w])
       .map((w) => w.replace(/^-+/, '').replace(/\*$/, ''))
       .filter(Boolean);
   }
 
-  /** Zoektermen om te markeren in resultaten (geen uitgesloten woorden). */
+  /** Zoektermen om te markeren in resultaten (geen uitgesloten woorden, geen EN/OF/NIET). */
   function zoektermen(expr) {
     const uit = [];
+    const ops = (JE.operatoren && JE.operatoren.OPS) || {};
+    let overslaan = false;
     for (const s of stukken(expr || '')) {
+      if (ops[s]) { overslaan = ops[s] === 'NIET'; continue; }
+      if (overslaan) { overslaan = false; continue; }
       if (/^-/.test(s)) continue;
       const t = s.replace(/^[+~<>(]+/, '').replace(/[)]+$/, '').replace(/"/g, '').trim();
       if (t.length >= 3) uit.push(t);
@@ -117,7 +123,12 @@ JE.zoekvraag = (function () {
       for (const w of stukken(expr)) {
         if (!w.startsWith('"') && /\*./.test(w.replace(/[)]+$/, ''))) waarschuwingen.push(t('ctl.joker', { w }));
       }
-      if (/\b(EN|OF|NIET|AND|OR|NOT|ET|OU|SAUF)\b/.test(expr)) waarschuwingen.push(t('ctl.woordoperator'));
+      // EN / OF / NIET: fouten in de opbouw (R 2d); valkuil "+ naast woorden zonder teken".
+      if (JE.operatoren) {
+        if (JE.operatoren.heeftWoordOperatoren(expr)) {
+          for (const k of JE.operatoren.lees(expr).fouten) fouten.push(t(k));
+        } else if (JE.operatoren.voorstelPlus(expr)) waarschuwingen.push(t('ctl.valkuilPlus'));
+      }
     }
     if (z.rolnummer && z.rolnummer.replace(/[%_\s]/g, '').length < 4) fouten.push(t('ctl.rolnummer'));
     if (z.basisWetArt && !(z.basisWet || []).length) waarschuwingen.push(t('ctl.artikelZonderWet'));
@@ -293,6 +304,8 @@ JE.zoekvraag = (function () {
   function naarJuportal(z) {
     const uit = { ...leeg(), ...z };
     uit.expressie = koppeltekensAfschermen(z.expressie || '', z.geenAanhalingstekens).expressie;
+    // EN / OF / NIET → volledig expliciete Juportal-syntaxis (R 2a; zie operatoren.js).
+    if (JE.operatoren) uit.expressie = JE.operatoren.naarJuportal(uit.expressie).expressie;
     uit.basisWetArt = artikelNormaal(z.basisWetArt || '');
     uit.rolnummer = rolnummerPatroon(z.rolnummer || '');
     uit.ecli = ecliPatroon(z.ecli || '');

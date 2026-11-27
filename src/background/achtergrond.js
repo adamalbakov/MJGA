@@ -266,7 +266,54 @@ api.tabs.onRemoved.addListener(async (tabId) => {
 api.runtime.onStartup.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
 api.runtime.onInstalled.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
 
-// Klik op het icoon: eigen zoekscherm openen.
+// Klik op het icoon (of de sneltoets Alt+Shift+M): eigen zoekscherm openen.
 api.action.onClicked.addListener(() => {
   api.tabs.create({ url: api.runtime.getURL('src/pages/zoeken.html') });
 });
+
+/*
+ * Sneller zoeken vanuit elke plek (R 16). Geen host-toegang tot andere sites nodig:
+ *  - contextmenu "Zoek in MJGA" bij geselecteerde tekst: de browser geeft ons alleen de
+ *    selectie, en alleen wanneer de gebruiker zelf op het menu klikt;
+ *  - adresbalk met het trefwoord "mj" (omnibox).
+ * Het zoekscherm wordt alleen INGEVULD; zoeken gebeurt pas na een klik op "Zoeken" (regel 2).
+ */
+function zoekschermUrl(z) {
+  return api.runtime.getURL('src/pages/zoeken.html') + '#z=' + encodeURIComponent(JSON.stringify(z));
+}
+/** Losse tekst → zoekopdracht: rolnummer, ECLI, wetsartikel of gewone zoektermen. */
+function tekstNaarZoekopdracht(tekst) {
+  const x = String(tekst || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/i.test(x)) return { ecli: x.toUpperCase() };
+  if (/^[CPFSD]\.?\d{2}\.?\d{4}\.?[NFD]$/i.test(x) || /^\d{4}\/[A-Z]{1,3}\/\d+$/i.test(x)) return { rolnummer: x };
+  if (/^(art\.?|artikel|article)\s*\d/i.test(x)) return { wetsartikelTekst: x };
+  return { expressie: x };
+}
+const MENU_TEKST = { NL: 'Zoek in MJGA: "%s"', FR: 'Rechercher dans MJGA : « %s »' };
+async function maakMenu() {
+  if (!api.contextMenus) return;
+  let taal = 'NL';
+  try { taal = (await JE.opslag.instellingen()).taal === 'FR' ? 'FR' : 'NL'; } catch (e) { /* standaard NL */ }
+  try {
+    await api.contextMenus.removeAll();
+    api.contextMenus.create({ id: 'mjga-zoek', title: MENU_TEKST[taal], contexts: ['selection'] });
+  } catch (e) { /* menu niet beschikbaar */ }
+}
+api.runtime.onInstalled.addListener(maakMenu);
+api.runtime.onStartup.addListener(maakMenu);
+if (api.contextMenus) {
+  api.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== 'mjga-zoek' || !info.selectionText) return;
+    api.tabs.create({ url: zoekschermUrl(tekstNaarZoekopdracht(info.selectionText)), index: tab && tab.index != null ? tab.index + 1 : undefined });
+  });
+}
+if (api.omnibox) {
+  api.omnibox.setDefaultSuggestion({ description: 'MJGA: zoeken in Juportal (rolnummer, ECLI, art. 49 WIB of zoektermen)' });
+  api.omnibox.onInputEntered.addListener((tekst, plaats) => {
+    const url = zoekschermUrl(tekstNaarZoekopdracht(tekst));
+    if (plaats === 'currentTab') api.tabs.update({ url });
+    else api.tabs.create({ url, active: plaats !== 'newBackgroundTab' });
+  });
+}
+// Taal van de interface gewijzigd: menutekst aanpassen.
+api.storage.onChanged.addListener((wijz, gebied) => { if (gebied === 'local' && wijz.instellingen) maakMenu(); });

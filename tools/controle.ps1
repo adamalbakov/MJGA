@@ -26,7 +26,7 @@ function Uitkomst($groep, $naam, $ok, $detail) { $uitkomsten.Add([pscustomobject
 
 # ------------------------------------------------------------------ 1. manifest
 $m = Get-Content manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
-$toegelatenRechten = @('storage')
+$toegelatenRechten = @('storage', 'contextMenus')
 $verboden = @('tabs','history','cookies','webRequest','webRequestBlocking','nativeMessaging','debugger','management','scripting','<all_urls>','downloads','bookmarks','topSites','webNavigation','declarativeNetRequest','proxy','privacy','identity','offscreen','clipboardRead')
 $rechten = @($m.permissions)
 Uitkomst 'Manifest' 'Alleen toegelaten rechten' (@($rechten | Where-Object { $_ -notin $toegelatenRechten }).Count -eq 0) ("permissions: " + ($rechten -join ', '))

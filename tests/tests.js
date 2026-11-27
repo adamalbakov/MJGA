@@ -110,6 +110,41 @@
     gelijk('wetsartikel decies', ZV.wetsartikel('art. 1385decies Ger.W.').artikel, '1385decies');
     gelijk('wetsartikel FR', ZV.wetsartikel('art. 49 CIR 92').juportal, 'Wetboek van Inkomstenbelastingen');
 
+    // ------------------------------------------------------------ R 2: EN / OF / NIET (zie operatoren.js voor de live tests)
+    const OP = JE.operatoren;
+    const vj = (x) => OP.naarJuportal(x).expressie;
+    gelijk('operatoren: a EN b', vj('derdenbeslag EN faillissement'), '+derdenbeslag +faillissement');
+    gelijk('operatoren: a OF b (elk alternatief tussen haakjes)', vj('derdenbeslag OF faillissement'), '(derdenbeslag) (faillissement)');
+    gelijk('operatoren: a NIET b', vj('derdenbeslag NIET faillissement'), '+derdenbeslag -faillissement');
+    gelijk('operatoren: samengesteld', vj('abnormale EN (vennootschap OF bedrijf) NIET btw'), '+abnormale +(vennootschap bedrijf) -btw');
+    gelijk('operatoren: naast elkaar = EN', vj('abnormale voordelen NIET btw'), '+abnormale +voordelen -btw');
+    gelijk('operatoren: groep OF woord', vj('(derdenbeslag EN curator) OF faillissement'), '(+derdenbeslag +curator) (faillissement)');
+    gelijk('operatoren: woordgroep en jokerteken', vj('"bericht van beslag" OF derdenbesla*'), '("bericht van beslag") (derdenbesla*)');
+    gelijk('operatoren: Frans ET / SAUF', vj('saisie ET faillite SAUF TVA'), '+saisie +faillite -TVA');
+    gelijk('operatoren: gewicht blijft rangschikking', vj('>derdenbeslag EN curator'), '>derdenbeslag +curator');
+    gelijk('operatoren: zonder operatoren ongewijzigd', OP.naarJuportal('derdenbeslag faillissement'), { expressie: 'derdenbeslag faillissement', vertaald: false, fouten: [] });
+    gelijk('operatoren: kleine letters "en/of" zijn gewone woorden', OP.heeftWoordOperatoren('lonen en of vergoedingen'), false);
+    const fout = (x) => OP.lees(x).fouten;
+    waar('fout: OF aan het begin', fout('OF derdenbeslag').includes('op.fout.ofBegin'));
+    waar('fout: EN aan het einde', fout('derdenbeslag EN').includes('op.fout.enEinde'));
+    waar('fout: alleen NIET', fout('NIET btw').includes('op.fout.alleenNiet'));
+    waar('fout: tegenstrijdig', fout('btw NIET btw').includes('op.fout.tegenstrijdig'));
+    waar('fout: NIET in OF-groep', fout('a EN (b OF NIET c)').includes('op.fout.nietInOf'));
+    waar('fout: haakje niet gesloten', fout('a EN (b OF c').includes('op.fout.haakje'));
+    gelijk('zoekvraag: vertaling bij het versturen', ZV.naarJuportal({ ...ZV.leeg(), expressie: 'derdenbeslag OF faillissement' }).expressie, '(derdenbeslag) (faillissement)');
+    gelijk('zoekvraag: koppelteken + operator', ZV.naarJuportal({ ...ZV.leeg(), expressie: 'proces-verbaal NIET btw' }).expressie, '+"proces-verbaal" -btw');
+    gelijk('zoektermen: NIET-woord niet markeren', ZV.zoektermen('abnormale NIET vennootschap'), ['abnormale']);
+    waar('controle: fout bij foute operator', ZV.controleer({ ...ZV.leeg(), expressie: 'derdenbeslag EN' }).fouten.length === 1);
+    waar('controle: valkuil + naast woord zonder teken', ZV.controleer({ ...ZV.leeg(), expressie: 'derdenbeslag +faillissement' }).waarschuwingen.length === 1);
+    gelijk('voorstel: + voor elk woord', OP.voorstelPlus('derdenbeslag +faillissement'), '+derdenbeslag +faillissement');
+    gelijk('uitleg: EN en NIET', OP.uitleg('derdenbeslag NIET faillissement', JE.t, 'AND'), 'Beslissingen met ‘derdenbeslag’, maar zonder ‘faillissement’.');
+    gelijk('uitleg: OF', OP.uitleg('derdenbeslag OF faillissement', JE.t, 'AND'), 'Beslissingen met ‘derdenbeslag’ of ‘faillissement’.');
+    gelijk('uitleg: valkuil zonder operatoren', OP.uitleg('derdenbeslag +faillissement', JE.t, 'AND'), 'Beslissingen met ‘faillissement’, bij voorkeur ook met ‘derdenbeslag’.');
+    gelijk('zoekhulp: invulvakken', OP.bouw({ alle: 'abnormale voordelen', zin: 'goede trouw', eenVan: 'vennootschap bedrijf', geen: 'btw' }),
+      'abnormale EN voordelen EN "goede trouw" EN (vennootschap OF bedrijf) NIET btw');
+    gelijk('woordenlijst: NL → FR (voorstel)', JE.woordenlijst.inExpressie('"abnormale of goedgunstige voordelen"').map((x) => x.vertaling), ['avantages anormaux ou bénévoles']);
+    gelijk('woordenlijst: al aanwezig → geen voorstel', JE.woordenlijst.inExpressie('beroepskosten OF "frais professionnels"').length, 0);
+
     const leeg = ZV.leeg();
     const ctl = (extra) => ZV.controleer({ ...leeg, ...extra });
     waar('controle: korte woorden geweigerd', ctl({ expressie: 'btw' }).fouten.length === 1);

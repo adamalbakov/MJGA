@@ -29,7 +29,14 @@
       "src/background/achtergrond.js"
     ]
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "contextMenus"],
+  "omnibox": { "keyword": "mj" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "MJGA-zoekscherm openen"
+    }
+  },
   "storage": {
     "managed_schema": "beleid-schema.json"
   },

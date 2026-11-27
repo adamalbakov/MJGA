@@ -127,6 +127,7 @@
         inst.aiKopieren && inst.beleid.aiToegestaan ? knop('ai', t('b.ai'), { titel: t('b.ai.uitleg') }) : null,
         meta.pdf && inst.beleid.exportToegestaan ? knop('pdf', t('b.pdf'), { titel: t('b.pdf.uitleg') }) : null,
         knop('print', t('b.print')),
+        knop('bewaar', t('b.bewaar'), { 'aria-pressed': 'false' }),
         taalGroep(),
         knop('zoeken', t('b.zoekscherm')),
         knop('origineel', t('b.origineel'))),
@@ -839,6 +840,60 @@
   }
 
   // ------------------------------------------------------------------ gebeurtenissen
+  // ------------------------------------------------------------------ bewaren (R 15)
+  function bewaarItem() {
+    return { ecli: meta.ecli, rechtscollege: meta.rechtscollege, datum: meta.datum, datumTekst: meta.datumTekst,
+      rolnummer: meta.rolnummer, taal: paginaTaal, url: JE.juportal.beslissingUrl(meta.ecli, paginaTaal) };
+  }
+  async function toonBewaarStand() {
+    const k = root && root.querySelector('[data-b="bewaar"]');
+    if (!k) return;
+    const bewaard = (await JE.opslag.bewaardeBeslissingen()).some((b) => b.ecli === meta.ecli);
+    k.textContent = bewaard ? t('b.bewaard') : t('b.bewaar');
+    k.setAttribute('aria-pressed', String(bewaard));
+  }
+
+  // ------------------------------------------------------------------ "Meer zoals dit" (R 16)
+  const VULWOORDEN = new Set(('artikel article wetboek code eiseres eiser verweerster verweerder demanderesse demandeur defenderesse defendeur ' +
+    'middel moyen arrest arret beslissing decision overweging grond gronden zaak affaire partij partie partijen parties hetgeen ' +
+    'worden werden wordt heeft hebben zijn deze dient kunnen moeten tussen omdat zodat waarbij welke zoals echter alleen ' +
+    'cette celle ceux dont lorsque ainsi selon entre aussi meme leurs avoir etait etre sont dans pour avec sans faire peut doit').split(' '));
+  /** Kernbegrippen uit een passage: woorden van minstens 5 letters, zonder vulwoorden, meest voorkomend en langst eerst. */
+  function kernwoorden(tekst) {
+    const tel = new Map();
+    for (const m of String(tekst).toLowerCase().matchAll(/[\p{L}][\p{L}'’-]{4,}/gu)) {
+      const w = m[0].replace(/^[a-z]['’]/, '');
+      if (w.length < 5 || VULWOORDEN.has(JE.zonderAccenten(w))) continue;
+      tel.set(w, (tel.get(w) || 0) + 1);
+    }
+    return [...tel.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 6).map(([w]) => w);
+  }
+  /** Kleine balk bij een selectie in de tekst (stap 3 voegt hier de markeerkleuren aan toe). */
+  function toonSelectieBalk() {
+    const sel = window.getSelection();
+    let balk = root.querySelector('.lees-selectiebalk');
+    const tekst = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+    const bereik = tekst && sel.rangeCount ? sel.getRangeAt(0) : null;
+    const binnen = bereik && (bereik.commonAncestorContainer.nodeType === 1 ? bereik.commonAncestorContainer : bereik.commonAncestorContainer.parentElement);
+    if (!bereik || !binnen || !binnen.closest('.lees-tekst, .lees-tweetalig') || !root.contains(binnen) || tekst.split(/\s+/).length < 3) {
+      if (balk) balk.hidden = true;
+      return;
+    }
+    if (!balk) {
+      balk = el('div', { klasse: 'lees-selectiebalk', role: 'toolbar', 'aria-label': t('b.selectie') },
+        knop('meerZoals', t('b.meerZoals'), { titel: t('b.meerZoals.uitleg') }));
+      // Klikken in de balk mag de selectie niet opheffen.
+      balk.addEventListener('mousedown', (e) => e.preventDefault());
+      root.append(balk);
+    }
+    s.selectieTekst = tekst.slice(0, 3000);
+    const r = bereik.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    balk.style.top = `${r.bottom - rr.top + 8}px`;
+    balk.style.left = `${Math.max(8, Math.min(r.left - rr.left, rr.width - 260))}px`;
+    balk.hidden = false;
+  }
+
   function openZoeken(z) {
     api.runtime.sendMessage({ type: 'je:openZoeken', z }).catch(() => {});
   }
@@ -871,6 +926,18 @@
       else if (d.b === 'pdf' && inst.beleid.exportToegestaan) downloadPdf(meta.pdf, bestandsnaam(), doelEl);
       else if (d.b === 'pdfConclusie' && inst.beleid.exportToegestaan && s.conclusie) downloadPdf(s.conclusie.pdf, bestandsnaam('concl'), doelEl);
       else if (d.b === 'print') window.print();
+      else if (d.b === 'bewaar') {
+        (async () => {
+          const bewaard = (await JE.opslag.bewaardeBeslissingen()).some((b) => b.ecli === meta.ecli);
+          if (bewaard) await JE.opslag.verwijderBeslissing(meta.ecli); else await JE.opslag.bewaarBeslissing(bewaarItem());
+          toonBewaarStand();
+        })();
+      } else if (d.b === 'meerZoals') {
+        const w = kernwoorden(s.selectieTekst || '');
+        if (w.length) openZoeken({ expressie: w.join(' '), modus: 'NATURAL' });
+        const balk = root.querySelector('.lees-selectiebalk');
+        if (balk) balk.hidden = true;
+      }
       else if (d.b === 'naast') wisselNaast(doelEl);
       else if (d.b === 'kopieerTweetalig') kopieerTweetalig(doelEl);
       else if (d.b === 'toc') {
@@ -918,6 +985,15 @@
 
     // Bij kopiëren van tekst de referentie toevoegen (D 62). De HTML-versie voor het klembord
     // wordt opgebouwd uit gekloonde DOM-knopen (geen pagina-HTML als tekst).
+    root.addEventListener('mouseup', () => setTimeout(toonSelectieBalk, 0));
+    root.addEventListener('keyup', (e) => { if (e.shiftKey) toonSelectieBalk(); });
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      const balk = root.querySelector('.lees-selectiebalk');
+      if (balk && (!sel || sel.isCollapsed)) balk.hidden = true;
+    });
+    toonBewaarStand();
+
     document.addEventListener('copy', (e) => {
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.rangeCount !== 1 || !document.body.classList.contains('je-herstijld')) return;

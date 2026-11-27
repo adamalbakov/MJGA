@@ -31,10 +31,12 @@
     thesTab: 'thesCas1',
     opdracht: null,
     res: null,
-    filter: { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() },
+    filter: { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set(), tekst: '' },
     talenBekend: {}, // ECLI → beschikbare talen, gekend van eerder geopende beslissingen (B 147)
     sorteren: 'juportal',
     fichesStand: new Map(),
+    bewaardeEcli: new Set(), // beslissingen in "Bewaard" (R 15)
+    menuOpen: null, // open filtermenu (R 1)
     actief: -1, // index van het resultaat met de toetsenbordfocus
   };
   const widgets = {};
@@ -47,6 +49,7 @@
     JE.zetTaal(s.inst.taal);
     JE.pasThemaToe(s.inst.thema);
     await laadTalenBekend();
+    s.bewaardeEcli = new Set((await JE.opslag.bewaardeBeslissingen()).map((b) => b.ecli));
     JE.vertaalPagina(document);
     if (JE.taal === 'FR') {
       // Voorbeelden om aan te klikken, in het Frans.
@@ -291,8 +294,17 @@
     return z;
   }
 
+  /** Het zoekveld groeit mee met de tekst (R 11); × alleen als er iets staat. */
+  function groeiVeld() {
+    const veld = $('#expressie');
+    veld.style.height = 'auto';
+    veld.style.height = `${veld.scrollHeight}px`;
+    $('#knopLeeg').hidden = !veld.value;
+  }
+
   function zetFormulier(z) {
     $('#expressie').value = z.expressie || '';
+    groeiVeld();
     $$('input[name="modus"]').forEach((r) => { r.checked = r.value === z.modus; });
     $$('input[name="operator"]').forEach((r) => { r.checked = r.value === z.operator; });
     $$('[data-zoekin]').forEach((c) => { c.checked = !!(z.zoekIn && z.zoekIn[c.dataset.zoekin]); });
@@ -332,18 +344,96 @@
     let w = '';
     if (van || tot) w = ['5', '10', '2000'].find((p) => !tot && periodeDatum(p) === van) || 'eigen';
     $('#periode').value = w;
+    // Schakelaar (R 11): "Kies…" staat aan voor elke andere periode.
+    $$('#periodeKnoppen [data-periode]').forEach((b) => {
+      const p = b.dataset.periode;
+      b.setAttribute('aria-pressed', String(p === w || (p === 'eigen' && (w === '2000' || w === 'eigen'))));
+    });
   }
 
   // ================================================================ labels, controle, uitleg
 
   function werkAllesBij(bijVersturen) {
     werkWetVeldenBij(leesFormulier());
+    groeiVeld();
     tekenLabels();
     const c = werkControleBij(bijVersturen);
+    tekenUitleg();
     tekenThesGekozen();
     tekenSnelknoppen();
+    tekenActief();
     werkSamenvattingenBij();
     return c;
+  }
+
+  /**
+   * Uitleg in gewone taal onder de zoekbalk (R 2b), met wat er naar Juportal gaat en een
+   * voorstel uit de woordenlijst NL ↔ FR (nooit automatisch toegevoegd).
+   */
+  function tekenUitleg() {
+    const z = leesFormulier();
+    const regels = [];
+    const tekst = z.expressie && z.modus !== 'NATURAL' ? JE.operatoren.uitleg(z.expressie, t, z.operator) : '';
+    if (tekst) regels.push(el('p', null, tekst));
+    if (z.expressie && z.modus !== 'NATURAL') {
+      const v = JE.operatoren.naarJuportal(ZV.koppeltekensAfschermen(z.expressie, z.geenAanhalingstekens).expressie);
+      if (v.vertaald) regels.push(el('p', { klasse: 'xs zacht' }, t('uit.verstuurd'), ' ', el('code', null, v.expressie)));
+    }
+    JE.woordenlijst.inExpressie(z.expressie).slice(0, 3).forEach((x, i) => {
+      regels.push(el('p', { klasse: 'xs' }, t(x.taal === 'FR' ? 'uit.ookFrans' : 'uit.ookNL', { w: x.vertaling }), ' ',
+        el('span', { klasse: 'zacht' }, t('uit.bron', { bron: x.bron })), ' ',
+        el('button', { type: 'button', klasse: 'link', data: { voegVertaling: String(i) } }, t('uit.toevoegen'))));
+    });
+    $('#uitleg').hidden = !regels.length;
+    vervangAlsAnders($('#uitlegTekst'), regels);
+  }
+
+  /**
+   * Alleen opnieuw opbouwen als de inhoud echt verandert. Anders verdwijnt een knop tussen het
+   * indrukken en loslaten van de muis (het zoekveld verliest dan de focus en alles wordt herberekend).
+   */
+  function vervangAlsAnders(houder, inhoud) {
+    const tijdelijk = el('div', null, inhoud);
+    if (tijdelijk.textContent === houder.textContent && tijdelijk.childElementCount === houder.childElementCount) return;
+    JE.vervang(houder, [...tijdelijk.childNodes]);
+  }
+
+  /** Actieve criteria als donkere labels met × (R 11). */
+  function tekenActief() {
+    const z = leesFormulier();
+    const chips = [];
+    const voeg = (tekst, soort, waarde) => chips.push(el('button', { type: 'button', klasse: 'actief-label', data: { wegActief: soort, waarde: String(waarde) }, 'aria-label': `${t('weghalen')}: ${tekst}` },
+      tekst, el('span', { 'aria-hidden': 'true' }, ' ×')));
+    for (const [soort, naam] of [['rechtscolleges', 'rechtscolleges'], ['rechtsgebieden', 'rechtsgebieden'], ['types', 'types']]) {
+      for (const w of z[soort] || []) voeg(naamInLijst(naam, w), soort, w);
+    }
+    for (const w of z.jaren || []) voeg(String(w), 'jaren', w);
+    const thes = ['thesCas1', 'thesCas', 'thesUtu1', 'thesUtu'].reduce((n, k) => n + (z[k] || []).length, 0);
+    if (thes) voeg(t('sv.gekozen', { n: thes }), 'thes', '');
+    if (z.ecli) voeg(`ECLI ${z.ecli}`, 'ecli', '');
+    if (z.rolnummer) voeg(z.rolnummer, 'rolnummer', '');
+    if (z.datumVan || z.datumTot) {
+      const fmt = (iso) => (iso ? iso.split('-').reverse().join('/') : '…');
+      voeg(`${fmt(z.datumVan)} – ${fmt(z.datumTot)}`, 'datum', '');
+    }
+    if (chips.length) chips.push(el('button', { type: 'button', klasse: 'link', data: { actiefWissen: '1' } }, t('actief.wissen')));
+    $('#actief').hidden = !chips.length;
+    JE.vervang($('#actief'), chips.length ? [el('span', { klasse: 'veldnaam' }, t('actief.titel')), chips] : null);
+  }
+
+  /** Eén actief criterium weghalen (label met ×). */
+  function verwijderCriterium(soort, waarde) {
+    if (['rechtscolleges', 'rechtsgebieden', 'types', 'jaren'].includes(soort)) {
+      s.z[soort] = (s.z[soort] || []).filter((w) => String(w) !== waarde);
+      if (widgets[soort]) widgets[soort].zetGekozen(s.z[soort]);
+    } else if (soort === 'thes') {
+      for (const k of ['thesCas1', 'thesCas', 'thesUtu1', 'thesUtu']) s.z[k] = [];
+      if (widgets.thesaurus) widgets.thesaurus.zetGekozen([]);
+    } else if (soort === 'ecli') $('#ecli').value = '';
+    else if (soort === 'rolnummer') $('#rolnummer').value = '';
+    else if (soort === 'datum') { $('#datumVan').value = ''; $('#datumTot').value = ''; werkPeriodeBij(); }
+    werkPatronenBij();
+    werkAllesBij();
   }
 
   /** Wat de extensie automatisch aanpast, als labels die je met één klik weghaalt (K 94). */
@@ -400,7 +490,15 @@
       regels.push([bijVersturen ? 'fout' : 'let-op', f]);
     }
     for (const w of c.waarschuwingen) regels.push(['let-op', w]);
-    JE.vervang($('#controle'), regels.map(([soort, tekst]) => el('p', { klasse: soort }, tekst)));
+    // Verbetervoorstellen met één klik (R 2d).
+    const expr = z.expressie || '';
+    const knoppen = [];
+    if ((expr.match(/"/g) || []).length % 2) knoppen.push(el('button', { type: 'button', klasse: 'klein', data: { fix: 'aanh' } }, t('fix.aanh')));
+    const open = (expr.match(/\(/g) || []).length - (expr.match(/\)/g) || []).length;
+    if (open > 0) knoppen.push(el('button', { type: 'button', klasse: 'klein', data: { fix: 'haak' } }, t('fix.haak')));
+    if (JE.operatoren.voorstelPlus(expr)) knoppen.push(el('button', { type: 'button', klasse: 'klein', data: { fix: 'plus' } }, t('fix.plus')));
+    vervangAlsAnders($('#controle'), [regels.map(([soort, tekst]) => el('p', { klasse: soort }, tekst)),
+      knoppen.length ? el('div', { klasse: 'fix-knoppen' }, knoppen) : null]);
     return c;
   }
 
@@ -426,25 +524,34 @@
     else if (w.rest) uitleg.textContent = t('wet.afkOnbekend', { art: w.artikel, afk: w.rest });
     else uitleg.textContent = t('wet.geenWetboek', { art: w.artikel });  }
 
+  /** Per onderdeel: samenvatting van wat ingevuld is en een bolletje met het aantal criteria (R 11). */
   function werkSamenvattingenBij() {
     const z = leesFormulier();
-    const zet = (sleutel, tekst) => { const el = $(`[data-samenvatting="${sleutel}"]`); if (el) el.textContent = tekst ? `· ${tekst}` : ''; };
-    const talen = Object.entries(z.talen || {}).filter(([, v]) => v).map(([k]) => k).join('/');
-    zet('zoekwijze', `${z.modus === 'NATURAL' ? t('sv.zin') : t('sv.exact')}, ${z.operator === 'OR' ? t('sv.of') : t('sv.en')}, ${talen}`);
-    zet('ecli', [z.ecli && 'ECLI', z.rolnummer && t('sv.rol'), z.ecliAangehaald && t('sv.wie')].filter(Boolean).join(', '));
+    const zet = (sleutel, tekst, aantal) => {
+      const sv = $(`[data-samenvatting="${sleutel}"]`);
+      if (sv) { sv.textContent = tekst || t('sec.leeg'); sv.classList.toggle('leeg', !tekst); }
+      const b = $(`[data-badge="${sleutel}"]`);
+      if (b) { b.textContent = String(aantal || ''); b.hidden = !aantal; }
+    };
+    const talen = Object.entries(z.talen || {}).filter(([, v]) => v).map(([k]) => k).join(', ');
+    zet('zoekwijze', `${z.modus === 'NATURAL' ? t('sv.zin') : t('sv.exact')} · ${z.operator === 'OR' ? t('sv.of') : t('sv.en')} · ${talen}`, 0);
+    const ecli = [z.ecli && 'ECLI', z.rolnummer && t('sv.rol'), z.ecliAangehaald && t('sv.wie')].filter(Boolean);
+    zet('ecli', ecli.join(' · '), ecli.length);
     const fmt = (iso) => (iso ? iso.split('-').reverse().join('/') : '…');
-    zet('datum', [(z.datumVan || z.datumTot) && `${fmt(z.datumVan)} – ${fmt(z.datumTot)}`,
-      (z.invoerVan || z.invoerTot) && `${t('sv.invoer')} ${fmt(z.invoerVan)} – ${fmt(z.invoerTot)}`].filter(Boolean).join(', '));
-    zet('wet', z.basisWetArt || z.basisWet.length ? `art. ${z.basisWetArt || '…'}` : '');
+    const datum = [(z.datumVan || z.datumTot) && `${fmt(z.datumVan)} – ${fmt(z.datumTot)}`,
+      (z.invoerVan || z.invoerTot) && `${t('sv.invoer')} ${fmt(z.invoerVan)} – ${fmt(z.invoerTot)}`].filter(Boolean);
+    zet('datum', datum.join(' · '), datum.length);
+    const wet = z.basisWetArt || z.basisWet.length;
+    zet('wet', wet ? `art. ${z.basisWetArt || '…'}${z.ookInTekst !== false ? ` · ${t('sv.ookTekst')}` : ''}` : '', wet ? 1 : 0);
     const thes = ['thesCas1', 'thesCas', 'thesUtu1', 'thesUtu'].reduce((n, k) => n + (z[k] || []).length, 0);
-    zet('thesaurus', thes ? t('sv.gekozen', { n: thes }) : '');
+    zet('thesaurus', thes ? t('sv.gekozen', { n: thes }) : '', thes);
     const beperk = [];
     if (z.rechtscolleges.length) beperk.push(z.rechtscolleges.length === 1 ? naamInLijst('rechtscolleges', z.rechtscolleges[0]) : t('sv.rc', { n: z.rechtscolleges.length }));
     if (z.rechtsgebieden.length) beperk.push(z.rechtsgebieden.length === 1 ? naamInLijst('rechtsgebieden', z.rechtsgebieden[0]) : t('sv.rg', { n: z.rechtsgebieden.length }));
     if (z.types.length) beperk.push(t('sv.types', { n: z.types.length }));
     if (z.jaren.length) beperk.push(z.jaren.length === 1 ? z.jaren[0] : t('sv.jaren', { n: z.jaren.length }));
-    zet('beperken', beperk.join(', '));
-    zet('weergave', t('sv.weergave', { n: z.perPagina, sort: t('sort.kort.' + z.sortering) }));
+    zet('beperken', beperk.join(' · '), z.rechtscolleges.length + z.rechtsgebieden.length + z.types.length + z.jaren.length);
+    zet('weergave', t('sv.weergave', { n: z.perPagina, sort: t('sort.kort.' + z.sortering) }), 0);
   }
 
   // ================================================================ operatorknoppen
@@ -455,7 +562,15 @@
     const selectie = v.slice(b, e);
     let nieuw; let cursor;
     const voorvoegsel = { moet: '+', niet: '-', meer: '>', minder: '<', negatief: '~' }[op];
-    if (voorvoegsel) {
+    const woordOp = { en: t('op.en'), of: t('op.of'), nietw: t('op.nietw') }[op];
+    if (woordOp) {
+      // EN / OF / NIET op de cursor, met spaties eromheen (R 11, R 2a).
+      const voor = v.slice(0, b).replace(/\s+$/, '');
+      const na = v.slice(e).replace(/^\s+/, '');
+      const midden = `${voor ? ' ' : ''}${woordOp} `;
+      nieuw = voor + midden + (selectie ? selectie + (na ? ' ' : '') : '') + na;
+      cursor = (voor + midden).length + (selectie ? selectie.length : 0);
+    } else if (voorvoegsel) {
       if (selectie.trim()) {
         const vervangen = selectie.split(/(\s+)/).map((w) => (w.trim() ? voorvoegsel + w.replace(/^[+\-<>~]/, '') : w)).join('');
         nieuw = v.slice(0, b) + vervangen + v.slice(e); cursor = b + vervangen.length;
@@ -695,7 +810,9 @@
   // ================================================================ resultaten
 
   function resetFilters() {
-    s.filter = { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set() };
+    s.filter = { hof: new Set(), type: new Set(), soort: new Set(), jaar: new Set(), via: new Set(), taal: new Set(), tekst: '' };
+    s.menuOpen = null;
+    if ($('#binnenResultaten')) $('#binnenResultaten').value = '';
     s.fichesStand = new Map(); // ECLI -> 'open' / 'dicht' (per resultaat in- of uitgeklapt)
     s.actief = -1;
   }
@@ -755,7 +872,8 @@
       (!f.soort.size || f.soort.has(soortVan(r))) &&
       (!f.jaar.size || f.jaar.has(jaarVan(r))) &&
       (!f.taal.size || talenVan(r).talen.some((x) => f.taal.has(x))) &&
-      (!f.via.size || (r.via || []).some((v) => f.via.has(v))));
+      (!f.via.size || (r.via || []).some((v) => f.via.has(v))) &&
+      (!f.tekst || normaal(f.tekst).split(/\s+/).filter(Boolean).every((w) => hooiberg(r).includes(w))));
     const so = s.sorteren;
     if (so !== 'juportal') {
       items = items.slice().sort((a, b) => {
@@ -775,10 +893,188 @@
     return [...m.entries()];
   }
 
-  function filterKnoppen(houder, label, soort, telling, naamFn) {
-    JE.vervang($(houder), telling.length ? [el('span', null, label), telling.map(([k, n]) =>
-      el('button', { type: 'button', data: { filter: soort, waarde: k }, 'aria-pressed': String(s.filter[soort].has(k)) },
-        naamFn ? naamFn(k) : k, ' ', el('span', { klasse: 'badge' }, String(n))))] : null);
+  /** Normaliseren voor "zoeken binnen de resultaten". */
+  const normaal = (x) => JE.zonderAccenten(String(x || ''));
+  function hooiberg(r) {
+    return normaal([r.rechtscollege, r.rolnummer, r.ecli, r.datumTekst,
+      ...r.fiches.flatMap((f) => [f.tekst, ...(f.trefwoorden || []), ...(f.vrijeWoorden || [])])].join(' '));
+  }
+
+  /** Meervoud van een soort beslissing (voor de samenvattende zin). */
+  const MEERVOUD = {
+    NL: { arrest: 'arresten', conclusie: 'conclusies', vonnis: 'vonnissen', beschikking: 'beschikkingen', advies: 'adviezen', aanbeveling: 'aanbevelingen', 'rechterlijke beslissing': 'rechterlijke beslissingen', beslissing: 'beslissingen' },
+    FR: { arrêt: 'arrêts', conclusions: 'conclusions', jugement: 'jugements', ordonnance: 'ordonnances', avis: 'avis', recommandation: 'recommandations', 'décision judiciaire': 'décisions judiciaires', décision: 'décisions' },
+  };
+  function soortTelwoord(naam, n) {
+    const k = String(naam || '').toLowerCase();
+    const mv = (MEERVOUD[JE.taal] || MEERVOUD.NL)[k];
+    return `${getal(n)} ${n === 1 || !mv ? k : mv}`;
+  }
+
+  /**
+   * Eén samenvattende zin uit de cijfers (R 1): alleen feiten; een deel valt weg als er geen
+   * duidelijke meerderheid is. Over alle resultaten (cijfers van Juportal) of, als die ontbreken,
+   * over de geladen resultaten.
+   */
+  function samenvattingZin(r, basis) {
+    const enkel = r.delen.length === 1 ? r.delen[0] : null;
+    const jf = enkel && enkel.filters && enkel.totaal > basis.length ? enkel.filters : null;
+    const totaal = jf ? enkel.totaal : basis.length;
+    if (totaal < 2) return null;
+    const uitFilters = (lijst) => (lijst || []).filter((f) => f.aantal != null).map((f) => [f.tekst, f.aantal]).sort((a, b) => b[1] - a[1]);
+    const delen = [];
+    const b = (x) => el('strong', null, x);
+    // Rechtscollege en rechtsgebied met een duidelijke meerderheid (≥ 50 %)
+    const hoven = jf ? uitFilters(jf.rechtscolleges) : tel(basis, (x) => x.rechtscollege || '?').sort((a, c) => c[1] - a[1]);
+    const gebieden = jf ? uitFilters(jf.rechtsgebieden) : (enkel && enkel.filters ? uitFilters(enkel.filters.rechtsgebieden) : []);
+    const vooral = [];
+    if (hoven[0] && hoven[0][1] / totaal >= 0.5) vooral.push(hoven[0]);
+    if (gebieden[0] && gebieden[0][1] / totaal >= 0.5 && !/^overige|^autres/i.test(gebieden[0][0])) vooral.push(gebieden[0]);
+    if (vooral.length) {
+      const stukken = [];
+      vooral.forEach(([naam, n], i) => { if (i) stukken.push(t('uit.en')); stukken.push(b(naam), ` (${getal(n)})`); });
+      delen.push([t('zin.vooral'), ' ', stukken]);
+    }
+    // Soorten: de twee grootste als ze samen ≥ 80 % zijn
+    const soorten = jf ? uitFilters(jf.types) : tel(basis, typeNaam).sort((a, c) => c[1] - a[1]);
+    if (soorten[0]) {
+      const twee = soorten.slice(0, 2);
+      if (twee.reduce((n, x) => n + x[1], 0) / totaal >= 0.8) {
+        delen.push(twee.length === 2 ? [b(soortTelwoord(twee[0][0], twee[0][1])), t('uit.en'), soortTelwoord(twee[1][0], twee[1][1])] : [b(soortTelwoord(twee[0][0], twee[0][1]))]);
+      }
+    }
+    // Taal: alleen als alle resultaten geladen zijn (Juportal geeft geen cijfers per taal).
+    const alles = basis.length >= totaal;
+    if (alles && basis.length >= 5) {
+      const taalTel = tel(basis, (x) => x.taal || 'NL').sort((a, c) => c[1] - a[1]);
+      const aandeel = taalTel[0][1] / basis.length;
+      const taalNaam = t('b.taalIn.' + taalTel[0][0]);
+      if (aandeel === 1) delen.push([t('zin.allesIn'), ' ', b(taalNaam)]);
+      else if (aandeel >= 0.9) delen.push([t('zin.bijnaAllesIn'), ' ', b(taalNaam)]);
+      else if (aandeel >= 0.7) delen.push([t('zin.vooralIn'), ' ', b(taalNaam)]);
+    }
+    // Periode: uit de jaarlijst van Juportal als die volledig is (Juportal toont vaak alleen de
+    // grootste jaren), anders uit de resultaten als die allemaal geladen zijn; anders weglaten.
+    const volledig = (lijst) => (lijst || []).reduce((n, f) => n + (f.aantal || 0), 0) >= totaal;
+    const jaarBron = jf && volledig(jf.jaren) ? jf.jaren.map((f) => f.tekst) : (alles ? basis.map(jaarVan) : []);
+    const jaren = jaarBron.map((j) => parseInt(j, 10)).filter((j) => j > 1800);
+    if (jaren.length) {
+      const min = Math.min(...jaren); const max = Math.max(...jaren);
+      delen.push(min === max ? [t('zin.uit'), ' ', b(String(min))] : [t('zin.van'), ' ', b(t('zin.vanTot', { van: min, tot: max }))]);
+    }
+    if (!delen.length) return null;
+    const uit = [];
+    delen.forEach((d, i) => { if (i) uit.push(' · '); uit.push(d); });
+    const eerste = uit[0];
+    if (Array.isArray(eerste) && typeof eerste[0] === 'string') eerste[0] = eerste[0].charAt(0).toUpperCase() + eerste[0].slice(1);
+    return uit;
+  }
+
+  /** Filtergroepen voor de filterbalk: [{ id, label, opties: [[waarde, aantal]], naam(waarde) }]. */
+  function filterGroepen(r, basis) {
+    const groepen = [
+      { id: 'hof', label: t('f.rc'), opties: tel(basis, (x) => x.rechtscollege || '?').sort((a, b) => b[1] - a[1]) },
+      { id: 'type', label: t('f.type'), opties: tel(basis, typeNaam).sort((a, b) => b[1] - a[1]) },
+      { id: 'soort', label: t('f.soort'), opties: tel(basis.filter(soortVan), soortVan).sort(), naam: (k) => `${k} – ${soortNaam(k)}` },
+      { id: 'jaar', label: t('f.jaar'), opties: tel(basis, jaarVan).sort((a, b) => b[0].localeCompare(a[0])) },
+      { id: 'taal', label: t('f.taal'), opties: ['NL', 'FR', 'DE'].map((x) => [x, basis.filter((it) => talenVan(it).talen.includes(x)).length]).filter(([, n]) => n), naam: (k) => t('f.taal.' + k) },
+    ];
+    if (r.delen.length > 1) groepen.push({ id: 'via', label: t('f.via'), opties: r.delen.map((d) => [d.id, basis.filter((x) => x.via.includes(d.id)).length]), naam: (k) => t('via.' + k) });
+    const rg = r.delen.length === 1 && r.delen[0].filters ? (r.delen[0].filters.rechtsgebieden || []) : [];
+    groepen.push({ id: 'rg', label: t('f.rg'), opties: rg.map((f) => [f.waarde, f.aantal, f.tekst]), alleenJuportal: true });
+    return groepen;
+  }
+
+  function tekenFilterbalk(r, basis) {
+    const groepen = filterGroepen(r, basis);
+    s.filterGroepen = groepen;
+    const knoppen = [];
+    for (const g of groepen) {
+      const actief = g.alleenJuportal ? 0 : s.filter[g.id].size;
+      // Knoppen zonder bruikbare keuze verbergen (minstens twee mogelijkheden of al actief).
+      if (g.opties.length < 2 && !actief) continue;
+      let extra = null;
+      if (g.id === 'jaar' && !actief) {
+        const j = g.opties.map(([k]) => parseInt(k, 10)).filter((x) => x > 1800);
+        if (j.length) extra = el('span', { klasse: 'fknop-extra' }, `${Math.min(...j)}–${Math.max(...j)}`);
+      }
+      knoppen.push(el('button', { type: 'button', klasse: actief ? 'fknop actief' : 'fknop', data: { menu: g.id },
+        'aria-expanded': String(s.menuOpen === g.id), 'aria-haspopup': 'true', 'aria-controls': 'filterMenu' },
+        g.label, actief ? el('span', { klasse: 'fknop-aantal' }, String(actief)) : null, extra, el('span', { klasse: 'fknop-pijl', 'aria-hidden': 'true' })));
+    }
+    JE.vervang($('#filterKnoppen'), knoppen);
+    tekenFilterMenu();
+  }
+
+  /** De uitklaplijst van de open filterknop (één tegelijk). */
+  function tekenFilterMenu() {
+    const menu = $('#filterMenu');
+    const g = (s.filterGroepen || []).find((x) => x.id === s.menuOpen);
+    const knop = g && $(`#filterKnoppen [data-menu="${g.id}"]`);
+    if (!g || !knop) { menu.hidden = true; menu.replaceChildren(); return; }
+    const vink = (waarde, label, aantal) => el('label', { klasse: 'fm-optie' },
+      el('input', { type: 'checkbox', data: { fvink: g.id, waarde: String(waarde) }, checked: s.filter[g.id].has(String(waarde)) }),
+      el('span', { klasse: 'fm-naam' }, label), el('span', { klasse: 'fm-aantal' }, getal(aantal)));
+    let inhoud;
+    if (g.id === 'rg') {
+      inhoud = [el('p', { klasse: 'xs zacht' }, t('f.rg.uitleg', { totaal: getal(r0().delen[0].totaal) })),
+        g.opties.map(([waarde, aantal, tekst]) => el('div', { klasse: 'fm-optie' },
+          el('span', { klasse: 'fm-naam' }, tekst), el('span', { klasse: 'fm-aantal' }, aantal != null ? getal(aantal) : ''),
+          el('button', { type: 'button', klasse: 'link', data: { herzoekRg: waarde } }, t('f.rg.opnieuw'))))];
+    } else if (g.id === 'jaar') {
+      const nu = new Date().getFullYear();
+      const per = new Map(g.opties);
+      const som = (test) => g.opties.filter(([k]) => test(parseInt(k, 10))).reduce((n, x) => n + x[1], 0);
+      const snel = [['5', (j) => j > nu - 5], ['10', (j) => j > nu - 10], ['voor2010', (j) => j < 2010]]
+        .map(([id, test]) => [id, som(test)]).filter(([, n]) => n);
+      const decennia = new Map();
+      for (const [k] of g.opties) { const d = Math.floor(parseInt(k, 10) / 10) * 10; if (!decennia.has(d)) decennia.set(d, []); decennia.get(d).push(k); }
+      inhoud = [
+        snel.length ? el('div', { klasse: 'fm-snel' }, snel.map(([id, n]) => el('button', { type: 'button', klasse: 'rond', data: { jaarSnel: id } }, t('f.jaar.' + id), ' ', el('span', { klasse: 'badge' }, getal(n))))) : null,
+        [...decennia.entries()].sort((a, b) => b[0] - a[0]).map(([d, jaren]) => el('details', { klasse: 'fm-decennium', open: decennia.size <= 2 || jaren.some((j) => s.filter.jaar.has(j)) },
+          el('summary', null, `${d}–${d + 9}`, ' ', el('span', { klasse: 'fm-aantal' }, getal(jaren.reduce((n, j) => n + per.get(j), 0)))),
+          jaren.map((j) => vink(j, j, per.get(j))))),
+      ];
+    } else {
+      inhoud = g.opties.map(([k, n]) => vink(k, g.naam ? g.naam(k) : k, n));
+    }
+    JE.vervang(menu, el('div', { klasse: 'fm-kop' }, el('strong', null, g.label),
+      s.filter[g.id] && s.filter[g.id].size ? el('button', { type: 'button', klasse: 'link', data: { fwis: g.id } }, t('f.wis')) : null), inhoud);
+    menu.setAttribute('aria-label', g.label);
+    menu.hidden = false;
+    // Onder de knop plaatsen (binnen de resultatenkop).
+    const kop = $('#resultatenKop').getBoundingClientRect();
+    const kr = knop.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(kr.left - kop.left, kop.width - 360))}px`;
+    menu.style.top = `${kr.bottom - kop.top + 6}px`;
+  }
+  const r0 = () => s.res;
+
+  function sluitFilterMenu(focusKnop) {
+    const id = s.menuOpen;
+    s.menuOpen = null;
+    $$('#filterKnoppen [data-menu]').forEach((k) => k.setAttribute('aria-expanded', 'false'));
+    tekenFilterMenu();
+    if (focusKnop && id) { const k = $(`#filterKnoppen [data-menu="${id}"]`); if (k) k.focus(); }
+  }
+
+  /** Rij met actieve filters (R 1): donkere labels met ×, "Alle filters wissen", "45 van 60 getoond". */
+  function tekenActieveFilters(getoond, totaal) {
+    const chips = [];
+    const namen = Object.fromEntries((s.filterGroepen || []).map((g) => [g.id, g]));
+    for (const id of ['hof', 'type', 'soort', 'jaar', 'taal', 'via']) {
+      for (const w of s.filter[id]) {
+        const g = namen[id];
+        const tekst = g && g.naam ? g.naam(w) : w;
+        chips.push(el('button', { type: 'button', klasse: 'actief-label', data: { wegFilter: id, waarde: w }, 'aria-label': `${t('weghalen')}: ${tekst}` }, tekst, el('span', { 'aria-hidden': 'true' }, ' ×')));
+      }
+    }
+    if (s.filter.tekst) chips.push(el('button', { type: 'button', klasse: 'actief-label', data: { wegFilter: 'tekst', waarde: '' } }, `“${s.filter.tekst}”`, el('span', { 'aria-hidden': 'true' }, ' ×')));
+    const box = $('#actieveFilters');
+    box.hidden = !chips.length;
+    JE.vervang(box, chips.length ? [el('span', { klasse: 'veldnaam' }, t('f.actief')), chips,
+      el('button', { type: 'button', klasse: 'link', data: { allesFilters: '1' } }, t('f.allesWissen')),
+      el('span', { klasse: 'af-telling' }, t('f.getoond', { n: getal(getoond), van: getal(totaal) }))] : null);
   }
 
   const getal = (n) => Number(n).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE');
@@ -801,42 +1097,31 @@
     else if (meerdere) {
       const [w, tx] = r.delen;
       titel = t('res.titel2', { wet: getal(w.totaal), tekst: tx.klaar ? getal(tx.totaal) : '…', geladen });
-    } else titel = t('res.titel', { totaal: getal(totaal), geladen });
-    if (geladen && items.length !== geladen) titel += t('res.getoond', { n: items.length });
+    } else titel = t('res.aantal', { n: getal(totaal) });
     $('#resTitel').textContent = titel;
+    JE.vervang($('#resZin'), geladen ? samenvattingZin(r, basis) : null);
 
     const uitCache = r.delen.filter((d) => d.uitCache);
     const duur = r.delen.filter((d) => !d.uitCache).reduce((n, d) => n + (d.duur || 0), 0);
+    $('#resDuur').textContent = duur ? t('res.duurKort', { s: Math.max(1, Math.round(duur / 1000)) }) : '';
     const bron = [];
     if (!geladen && !bezig) bron.push(t('res.geenTip'));
     else {
+      if (!meerdere && geladen < totaal) bron.push(t('res.geladenVan', { geladen: getal(geladen), totaal: getal(totaal) }), ' ');
       if (uitCache.length) {
         const tijd = new Date(Math.min(...uitCache.map((d) => d.tijd))).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
         bron.push(t('res.cache', { tijd }), ' ', el('button', { type: 'button', klasse: 'link', id: 'knopOpnieuw' }, t('res.opnieuw')), ' ');
       }
-      if (duur) bron.push(t('res.duur', { s: Math.max(1, Math.round(duur / 1000)) }));
       if (meerdere) bron.push(' ' + t('res.tweeDelen'));
       if (r.delen.some((d) => d.geenVangnet)) bron.push(' ' + t('res.geenVangnet'));
     }
     JE.vervang($('#resBron'), bron);
 
-    filterKnoppen('#filtersRechtscollege', t('f.rc'), 'hof', tel(basis, (x) => x.rechtscollege || '?').sort((a, b) => b[1] - a[1]));
-    filterKnoppen('#filtersType', t('f.type'), 'type', tel(basis, typeNaam).sort((a, b) => b[1] - a[1]));
-    filterKnoppen('#filtersSoort', t('f.soort'), 'soort', tel(basis.filter(soortVan), soortVan).sort(), (k) => `${k} – ${soortNaam(k)}`);
-    filterKnoppen('#filtersJaar', t('f.jaar'), 'jaar', tel(basis, jaarVan).sort((a, b) => b[0].localeCompare(a[0])));
-    const taalTelling = ['NL', 'FR', 'DE'].map((x) => [x, basis.filter((r) => talenVan(r).talen.includes(x)).length]).filter(([, n]) => n);
-    filterKnoppen('#filtersTaal', t('f.taal'), 'taal', taalTelling.length > 1 || s.filter.taal.size ? taalTelling : [], (k) => t('f.taal.' + k));
-    if (meerdere) {
-      const via = r.delen.map((d) => [d.id, basis.filter((x) => x.via.includes(d.id)).length]);
-      filterKnoppen('#filtersVia', t('f.via'), 'via', via, (k) => t('via.' + k));
-    } else $('#filtersVia').replaceChildren();
+    tekenFilterbalk(r, basis);
+    tekenActieveFilters(items.length, basis.length);
     const vb = [...verborgen].filter((h) => r.items.some((x) => x.rechtscollege === h));
     JE.vervang($('#filtersVerborgen'), vb.length ? [el('span', null, t('f.verborgen')),
       vb.map((h) => chip(h, { toonHof: h }, `${t('f.toon')}: ${h}`, { uit: true, terug: true }))] : null);
-    const jf = !meerdere && r.delen[0].filters && r.delen[0].filters.rechtsgebieden;
-    $('#filtersJuportal').textContent = jf && jf.length
-      ? t('f.juportal', { totaal: r.delen[0].totaal, lijst: jf.map((x) => `${x.tekst} ${x.aantal}`).join(' · ') })
-      : '';
 
     const termen = ZV.zoektermen(r.z.expressie);
     JE.vervang($('#lijst'), items.length ? items.map((x, i) => tekenItem(x, termen, i, meerdere))
@@ -920,6 +1205,8 @@
           ? el('button', { type: 'button', klasse: 'link', data: { actie: 'alleFiches' } }, t('r.alleFiches', { n: r.fiches.length })) : null) : null,
       el('div', { klasse: 'r-acties' },
         el('button', { type: 'button', data: { actie: 'kopieer' }, titel: t('r.kopieer.uitleg') }, t('r.kopieer')),
+        el('button', { type: 'button', data: { actie: 'bewaar' }, 'aria-pressed': String(s.bewaardeEcli.has(r.ecli)) },
+          s.bewaardeEcli.has(r.ecli) ? t('r.bewaard') : t('r.bewaar')),
         r.hofCode === 'CASS' && s.inst.beleid.exportToegestaan
           ? el('a', { href: JE.juportal.pdfUrl(r.ecli, r.taal), target: '_blank', rel: 'noopener noreferrer', titel: t('r.pdf.uitleg') }, t('r.pdf')) : null,
         r.fiches.length ? el('button', { type: 'button', data: { actie: 'open' }, 'aria-expanded': String(stand.open) },
@@ -1013,7 +1300,7 @@
     JE.rondleiding([
       // Welkomstscherm: naam, ondertitel en vermelding dat MJGA onafhankelijk is.
       { doel: null, titel: t('tour.0.titel'), ondertitel: t('naam.ondertitel'), tekst: t('tour.0.tekst'), extra: t('naam.onafhankelijk') },
-      { doel: '.zoekbalk', titel: t('tour.1.titel'), tekst: t('tour.1.tekst'), voor: sluitDetails },
+      { doel: '.zoekveld', titel: t('tour.1.titel'), tekst: t('tour.1.tekst'), voor: sluitDetails },
       { doel: '#snel', titel: t('tour.2.titel'), tekst: t('tour.2.tekst') },
       { doel: '#secZoekwijze', titel: t('tour.3.titel'), tekst: t('tour.3.tekst') },
       { doel: '.resultatenpaneel', titel: t('tour.4.titel'), tekst: t('tour.4.tekst') },
@@ -1052,28 +1339,88 @@
     return delen.join(' · ') || t('bewaard.leeg');
   }
 
-  async function openBewaard() {
-    const bewaard = await JE.opslag.lees('bewaard', []);
-    const gesch = await JE.opslag.lees('geschiedenis', []);
-    const datum = (ms) => new Date(ms).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
-    const knopK = (data, label, extra) => el('button', { type: 'button', klasse: 'klein', data, ...(extra || {}) }, label);
-    JE.vervang($('#lijstBewaard'), bewaard.length ? bewaard.map((b) => el('li', null,
-      el('span', { klasse: 'wat' }, el('strong', null, b.naam), el('small', null, korteBeschrijving(b.z))),
-      knopK({ laadBewaard: b.sleutel }, t('bewaard.laden')),
-      knopK({ linkBewaard: b.sleutel }, t('bewaard.link'), { titel: t('bewaard.link.uitleg') }),
-      knopK({ wegBewaard: b.sleutel }, '×', { 'aria-label': `${t('weghalen')}: ${b.naam}`, titel: t('weghalen') })))
-      : el('li', { klasse: 'zacht' }, t('bewaard.niets')));
-    JE.vervang($('#lijstGeschiedenis'), gesch.length ? gesch.map((g) => el('li', null,
-      el('span', { klasse: 'wat' }, korteBeschrijving(g.z), el('small', null, datum(g.tijd), g.totaal != null ? ` · ${t('bewaard.aantal', { n: g.totaal })}` : '')),
-      knopK({ laadGesch: g.sleutel }, t('bewaard.laden'))))
-      : el('li', { klasse: 'zacht' }, t('bewaard.geenGesch')));
-    $('#dlgBewaard').showModal();
+  /** "Bewaard en geschiedenis": drie tabbladen (R 15). */
+  async function openBewaard(tab) {
+    s.bwTab = tab || s.bwTab || 'zoek';
+    await tekenBewaard();
+    const dlg = $('#dlgBewaard');
+    if (!dlg.open) dlg.showModal();
+    const actieveTab = $(`#dlgBewaard [data-tab="${s.bwTab}"]`);
+    if (actieveTab) actieveTab.focus();
   }
 
-  function laadZoekopdracht(z) {
+  async function tekenBewaard() {
+    for (const b of $$('#dlgBewaard [role="tab"]')) {
+      const aan = b.dataset.tab === s.bwTab;
+      b.setAttribute('aria-selected', String(aan));
+      b.tabIndex = aan ? 0 : -1;
+    }
+    const panelen = { zoek: '#paneelZoek', besl: '#paneelBesl', gesch: '#paneelGesch' };
+    for (const [k, sel] of Object.entries(panelen)) $(sel).hidden = k !== s.bwTab;
+    const datum = (ms) => new Date(ms).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
+    const knopK = (data, label, extra) => el('button', { type: 'button', klasse: 'klein', data, ...(extra || {}) }, label);
+    const allesWissen = (soort) => el('div', { klasse: 'bw-onder' }, el('button', { type: 'button', klasse: 'link gevaar', data: { bwWis: soort } }, t('bw.allesWissen')));
+    const naamVeld = (soort, sleutel, naam) => el('strong', { klasse: 'bw-naam', data: { bwNaam: soort, sleutel } }, naam);
+
+    if (s.bwTab === 'zoek') {
+      const lijst = await JE.opslag.lees('bewaard', []);
+      JE.vervang($('#paneelZoek'), lijst.length ? [el('ul', { klasse: 'lijst' }, lijst.map((b) => el('li', null,
+        el('span', { klasse: 'wat' }, naamVeld('zoek', b.sleutel, b.naam), el('small', null, korteBeschrijving(b.z))),
+        knopK({ bwZoek: b.sleutel }, t('bw.opnieuw')),
+        knopK({ bwHernoem: 'zoek', sleutel: b.sleutel }, t('bw.hernoem')),
+        knopK({ linkBewaard: b.sleutel }, t('bewaard.link'), { titel: t('bewaard.link.uitleg') }),
+        knopK({ bwWeg: 'zoek', sleutel: b.sleutel }, t('bw.weg'))))), allesWissen('zoek')]
+        : el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.zoek'))));
+    } else if (s.bwTab === 'besl') {
+      const lijst = await JE.opslag.bewaardeBeslissingen();
+      JE.vervang($('#paneelBesl'), lijst.length ? [el('ul', { klasse: 'lijst' }, lijst.map((b) => el('li', null,
+        el('span', { klasse: 'wat' }, naamVeld('besl', b.ecli, b.naam || `${b.rechtscollege} ${b.datumTekst || (b.datum ? JE.isoNaarTekst(b.datum, JE.taal) : '')}`.trim()),
+          el('small', null, [b.rolnummer, b.ecli].filter(Boolean).join(' · '))),
+        el('a', { klasse: 'knoplink klein', href: JE.juportal.veiligeUrl(b.url) || JE.juportal.beslissingUrl(b.ecli, b.taal), target: '_blank', rel: 'noopener noreferrer' }, t('bw.openen')),
+        knopK({ bwHernoem: 'besl', sleutel: b.ecli }, t('bw.hernoem')),
+        knopK({ bwWeg: 'besl', sleutel: b.ecli }, t('bw.weg'))))), allesWissen('besl')]
+        : el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.besl'))));
+    } else {
+      const aan = s.inst.geschiedenisBijhouden === true;
+      const lijst = await JE.opslag.lees('geschiedenis', []);
+      const melding = aan ? null : el('div', { klasse: 'bw-melding', role: 'status' }, el('p', null, t('bw.gesch.uit')),
+        el('button', { type: 'button', klasse: 'primair klein', data: { bwGeschAan: '1' } }, t('bw.gesch.aanzetten')));
+      JE.vervang($('#paneelGesch'), melding, lijst.length ? [el('ul', { klasse: 'lijst' }, lijst.map((g) => el('li', null,
+        el('span', { klasse: 'wat' }, korteBeschrijving(g.z), el('small', null, datum(g.tijd), g.totaal != null ? ` · ${t('bewaard.aantal', { n: g.totaal })}` : '')),
+        knopK({ bwGesch: g.sleutel }, t('bw.opnieuw')),
+        knopK({ bwWeg: 'gesch', sleutel: g.sleutel }, t('bw.weg'))))), allesWissen('gesch')]
+        : (aan ? el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.gesch'))) : null));
+    }
+  }
+
+  /** Naam ter plekke wijzigen (Enter = bewaren, Esc = annuleren). */
+  function hernoem(soort, sleutel) {
+    const naamEl = $(`#dlgBewaard [data-bw-naam="${soort}"][data-sleutel="${CSS.escape(sleutel)}"]`);
+    if (!naamEl) return;
+    const invoer = el('input', { type: 'text', value: naamEl.textContent, 'aria-label': t('bw.hernoem') });
+    naamEl.replaceWith(invoer);
+    invoer.focus(); invoer.select();
+    let klaar = false;
+    const bewaar = async (ok) => {
+      if (klaar) return;
+      klaar = true;
+      const naam = invoer.value.trim().slice(0, 200);
+      if (ok && naam) {
+        if (soort === 'zoek') await JE.opslag.hernoemBewaard(sleutel, naam);
+        else await JE.opslag.hernoemBeslissing(sleutel, naam);
+      }
+      tekenBewaard();
+    };
+    invoer.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bewaar(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); bewaar(false); } });
+    invoer.addEventListener('blur', () => bewaar(true));
+  }
+
+  function laadZoekopdracht(z, meteenZoeken) {
     s.z = ZV.schoonZoekopdracht(z);
     zetFormulier(s.z);
     if ($('#dlgBewaard').open) $('#dlgBewaard').close();
+    if (meteenZoeken) { zoek(false); return; } // na een klik op 'Opnieuw zoeken'
+
     toonMelding(t('m.geladen'), 'ok', { duur: 5000 });
     $('#knopZoeken').focus();
   }
@@ -1119,10 +1466,57 @@
       werkAllesBij();
     });
     form.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.matches('input[type="text"], input[type="date"]')) { e.preventDefault(); zoek(false); }
+      if (e.key === 'Enter' && e.target.matches('input[type="text"], input[type="date"]') && !e.target.closest('#hulpZoek')) { e.preventDefault(); zoek(false); }
+      // Zoekveld (textarea): Enter = zoeken, Shift+Enter = gewoon een spatie (geen nieuwe regels).
+      if (e.key === 'Enter' && e.target.id === 'expressie') { e.preventDefault(); if (!e.shiftKey) zoek(false); }
+    });
+    $('#expressie').addEventListener('input', groeiVeld);
+    $('#knopLeeg').addEventListener('click', () => { $('#expressie').value = ''; werkAllesBij(); $('#expressie').focus(); });
+    $('#knopHoe').addEventListener('click', (e) => {
+      const hulp = $('#hulpZoek');
+      hulp.hidden = !hulp.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!hulp.hidden));
+    });
+    $('#knopBouw').addEventListener('click', () => {
+      let expr = JE.operatoren.bouw({ alle: $('#bouwAlle').value, zin: $('#bouwZin').value, eenVan: $('#bouwEenVan').value, geen: $('#bouwGeen').value });
+      if (!expr) return;
+      if (JE.taal === 'FR') expr = expr.replace(/\bEN\b/g, 'ET').replace(/\bOF\b/g, 'OU').replace(/\bNIET\b/g, 'SAUF');
+      $('#expressie').value = expr;
+      werkAllesBij();
+      $('#expressie').focus();
+    });
+    $$('#periodeKnoppen [data-periode]').forEach((b) => b.addEventListener('click', () => {
+      const p = b.dataset.periode;
+      if (p === 'eigen') { $('#secDatum').open = true; $('#datumVan').focus(); return; }
+      $('#datumVan').value = periodeDatum(p);
+      $('#datumTot').value = '';
+      werkPeriodeBij();
+      werkAllesBij();
+    }));
+    $('#binnenResultaten').addEventListener('input', (e) => { s.filter.tekst = e.target.value.trim().slice(0, 200); tekenResultaten(); });
+    $('#filterMenu').addEventListener('change', (e) => {
+      const d = e.target.dataset;
+      if (!d.fvink) return;
+      const set = s.filter[d.fvink];
+      if (e.target.checked) set.add(d.waarde); else set.delete(d.waarde);
+      tekenResultaten();
+      const terug = $(`#filterMenu [data-fvink="${d.fvink}"][data-waarde="${CSS.escape(d.waarde)}"]`);
+      if (terug) terug.focus();
+    });
+    // Filtermenu: Esc of klik ernaast sluit het (R 1).
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.menuOpen) { e.preventDefault(); sluitFilterMenu(true); } }, true);
+    document.addEventListener('click', (e) => {
+      if (s.menuOpen && !e.target.closest('#filterMenu') && !e.target.closest('#filterKnoppen')) sluitFilterMenu(false);
+    });
+    // Tabbladen in "Bewaard en geschiedenis": pijltjes links/rechts.
+    $('#dlgBewaard .tabs').addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tabs = ['zoek', 'besl', 'gesch'];
+      const i = tabs.indexOf(s.bwTab);
+      openBewaard(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]);
     });
 
-    $$('.operatoren button').forEach((b) => b.addEventListener('click', () => operator(b.dataset.op)));
+    $$('.invoegen [data-op]').forEach((b) => b.addEventListener('click', () => operator(b.dataset.op)));
     $$('[data-thes]').forEach((b) => b.addEventListener('click', () => { s.thesTab = b.dataset.thes; toonThesaurus(); }));
 
     document.addEventListener('keydown', sneltoets);
@@ -1215,6 +1609,87 @@
           verbergHof(r.rechtscollege, true);
           toonMelding(t('m.verborgen', { rc: r.rechtscollege }), 'ok', { duur: 5000 });
         } else if (d.actie === 'kopieer') kopieerReferentie(r);
+        else if (d.actie === 'bewaar') {
+          if (s.bewaardeEcli.has(r.ecli)) { await JE.opslag.verwijderBeslissing(r.ecli); s.bewaardeEcli.delete(r.ecli); }
+          else { await JE.opslag.bewaarBeslissing(r); s.bewaardeEcli.add(r.ecli); toonMelding(t('m.beslissingBewaard'), 'ok', { duur: 3000 }); }
+          tekenResultaten();
+          focusResultaat(s.actief);
+        }
+      } else if (d.menu) {
+        s.menuOpen = s.menuOpen === d.menu ? null : d.menu;
+        tekenFilterbalk(s.res, s.res.items.filter((x) => !new Set(s.inst.verborgenRechtscolleges || []).has(x.rechtscollege)));
+        const eerste = $('#filterMenu input, #filterMenu button');
+        if (s.menuOpen && eerste) eerste.focus();
+      } else if (d.fwis) {
+        s.filter[d.fwis].clear();
+        tekenResultaten();
+      } else if (d.jaarSnel) {
+        const nu = new Date().getFullYear();
+        const test = { 5: (j) => j > nu - 5, 10: (j) => j > nu - 10, voor2010: (j) => j < 2010 }[d.jaarSnel];
+        const g = (s.filterGroepen || []).find((x) => x.id === 'jaar');
+        s.filter.jaar = new Set(g ? g.opties.map(([k]) => k).filter((k) => test(parseInt(k, 10))) : []);
+        tekenResultaten();
+      } else if (d.herzoekRg) {
+        // "Opnieuw zoeken met dit rechtsgebied": dezelfde zoekopdracht, beperkt bij Juportal.
+        s.z.rechtsgebieden = [d.herzoekRg];
+        if (widgets.rechtsgebieden) widgets.rechtsgebieden.zetGekozen(s.z.rechtsgebieden);
+        sluitFilterMenu(false);
+        werkAllesBij();
+        zoek(false);
+      } else if (d.wegFilter) {
+        if (d.wegFilter === 'tekst') { s.filter.tekst = ''; $('#binnenResultaten').value = ''; } else s.filter[d.wegFilter].delete(d.waarde);
+        tekenResultaten();
+      } else if (d.allesFilters) {
+        for (const k of ['hof', 'type', 'soort', 'jaar', 'taal', 'via']) s.filter[k].clear();
+        s.filter.tekst = ''; $('#binnenResultaten').value = '';
+        tekenResultaten();
+      } else if (d.wegActief) {
+        verwijderCriterium(d.wegActief, d.waarde);
+      } else if (d.actiefWissen) {
+        for (const k of ['rechtscolleges', 'rechtsgebieden', 'types', 'jaren', 'thes', 'ecli', 'rolnummer', 'datum']) verwijderCriterium(k, '');
+        for (const k of ['rechtscolleges', 'rechtsgebieden', 'types', 'jaren']) { s.z[k] = []; if (widgets[k]) widgets[k].zetGekozen([]); }
+        werkAllesBij();
+      } else if (d.fix) {
+        const veld = $('#expressie');
+        if (d.fix === 'aanh') veld.value += '"';
+        else if (d.fix === 'haak') veld.value += ')'.repeat(Math.max(1, (veld.value.match(/\(/g) || []).length - (veld.value.match(/\)/g) || []).length));
+        else if (d.fix === 'plus') veld.value = JE.operatoren.voorstelPlus(veld.value) || veld.value;
+        werkAllesBij();
+        veld.focus();
+      } else if (d.voegVertaling) {
+        const z = leesFormulier();
+        const x = JE.woordenlijst.inExpressie(z.expressie)[parseInt(d.voegVertaling, 10)];
+        if (x) {
+          const of = t('op.of');
+          const re = new RegExp(`"?${x.gevonden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}"?`, 'i');
+          const veld = $('#expressie');
+          if (re.test(veld.value)) veld.value = veld.value.replace(re, (m) => `(${m.startsWith('"') ? m : `"${m}"`} ${of} "${x.vertaling}")`);
+          werkAllesBij();
+        }
+      } else if (d.bwZoek || d.bwGesch) {
+        const lijst = await JE.opslag.lees(d.bwZoek ? 'bewaard' : 'geschiedenis', []);
+        const b = lijst.find((x) => x.sleutel === (d.bwZoek || d.bwGesch));
+        if (b) laadZoekopdracht(b.z, true);
+      } else if (d.bwHernoem) {
+        hernoem(d.bwHernoem, d.sleutel);
+      } else if (d.bwWeg) {
+        if (d.bwWeg === 'zoek') await JE.opslag.verwijderBewaard(d.sleutel);
+        else if (d.bwWeg === 'besl') { await JE.opslag.verwijderBeslissing(d.sleutel); s.bewaardeEcli.delete(d.sleutel); if (s.res) tekenResultaten(); }
+        else await JE.opslag.verwijderGeschiedenis(d.sleutel);
+        tekenBewaard();
+      } else if (d.bwWis) {
+        // Twee keer klikken om alles te wissen (geen apart bevestigingsvenster).
+        if (el.dataset.zeker !== '1') { el.dataset.zeker = '1'; el.textContent = t('bw.zeker'); setTimeout(() => { if (el.isConnected) { el.dataset.zeker = ''; el.textContent = t('bw.allesWissen'); } }, 5000); return; }
+        await JE.opslag.wisLijst({ zoek: 'bewaard', besl: 'bewaardeBeslissingen', gesch: 'geschiedenis' }[d.bwWis]);
+        if (d.bwWis === 'besl') { s.bewaardeEcli.clear(); if (s.res) tekenResultaten(); }
+        tekenBewaard();
+      } else if (d.bwGeschAan) {
+        s.inst.geschiedenisBijhouden = true;
+        await JE.opslag.bewaarInstellingen({ geschiedenisBijhouden: true });
+        toonMelding(t('bw.gesch.aangezet'), 'ok', { duur: 4000 });
+        tekenBewaard();
+      } else if (d.tab) {
+        openBewaard(d.tab);
       } else if (d.laadBewaard || d.linkBewaard || d.wegBewaard) {
         const lijst = await JE.opslag.lees('bewaard', []);
         const b = lijst.find((x) => x.sleutel === (d.laadBewaard || d.linkBewaard || d.wegBewaard));
@@ -1274,14 +1749,17 @@
       await JE.opslag.bewaarInstellingen({ standaardZoekopdracht: std });
       toonMelding(t('m.alsStandaard'), 'ok', { duur: 5000 });
     });
+    // Ster: meteen bewaren met de zoektermen als naam; hernoemen kan in "Bewaard" (R 11, R 15).
     $('#knopBewaar').addEventListener('click', async () => {
       const z = leesFormulier();
-      const naam = prompt(t('bewaard.naamVraag'), z.expressie || korteBeschrijving(z));
-      if (!naam) return;
+      if (ZV.controleer(z).leeg) { toonMelding(t('ctl.leeg'), 'let-op', { duur: 4000 }); return; }
+      const naam = (z.expressie || korteBeschrijving(z)).slice(0, 200);
       await JE.opslag.bewaarZoekopdracht(naam, z);
-      toonMelding(t('m.bewaard', { naam }), 'ok', { duur: 5000 });
+      toonMelding(t('m.bewaardSter', { naam }), 'ok', { duur: 6000, knop: t('m.bewaardBekijk'), bijKnop: () => openBewaard('zoek') });
     });
-    $('#knopBewaardOpenen').addEventListener('click', openBewaard);
+    $('#knopBewaardOpenen').addEventListener('click', () => openBewaard('zoek'));
+    $('#knopGeschiedenis').addEventListener('click', () => openBewaard('gesch'));
+    $('#knopBewaardeZoek').addEventListener('click', () => openBewaard('zoek'));
     window.addEventListener('hashchange', () => { const z = leesLink(); if (z) laadZoekopdracht(z); });
     // Instellingen gewijzigd in een ander tabblad (taal, thema, citeerwijze): meteen overnemen.
     if (api.storage.onChanged) {

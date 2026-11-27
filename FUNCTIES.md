@@ -502,12 +502,12 @@ Vormgeving volgens het stijlvoorstel (punt 89). Nieuwe rechten alleen als echt n
 het IT-dossier; iets ophalen van een andere site alleen via een optionele host-permissie (standaard
 uit). Status: ✔ = gebouwd.
 
-- R 1. Resultatensamenvatting (variant B): grote kop met aantal, één samenvattende zin uit de
+- R 1. ✔ Resultatensamenvatting (variant B): grote kop met aantal, één samenvattende zin uit de
   cijfers (alleen feiten, weglaten zonder duidelijke meerderheid), duur klein rechts; filterbalk met
   uitklaplijsten (Rechtscollege, Soort, Cassatiezaken, Jaar, Taal, Rechtsgebied, Sorteren), knoppen
   zonder bruikbare keuze verborgen; jaar met snelknoppen en per decennium; rechtsgebied met "Opnieuw
   zoeken met dit rechtsgebied"; rij actieve filters met ×, "Alle filters wissen", "45 van 60 getoond".
-- R 2. Booleaanse operatoren en zoekhulp: EN/OF/NIET (ook ET/OU/SAUF, AND/OR/NOT) omgezet naar de
+- R 2. ✔ Booleaanse operatoren en zoekhulp: EN/OF/NIET (ook ET/OU/SAUF, AND/OR/NOT) omgezet naar de
   Juportal-syntaxis (eerst live testen), uitleg in gewone taal tijdens het typen, zoekhulp met
   invulvakken, controle met verbetervoorstel, gewicht per woord (> <), zoeken binnen de resultaten;
   NL↔FR-woordenlijst (A1 10) naar voren gehaald.
@@ -527,16 +527,16 @@ uit). Status: ✔ = gebouwd.
 - R 9. ✔ De kopregel van een resultaat is de link naar de leesweergave (Enter op een geselecteerd
   resultaat); "Openen op Juportal" verdwijnt; kleine link "Origineel op Juportal" (zonder leesweergave).
 - R 10. Fiscale wetsartikelen naar Fisconetplus (sectie Q) via een klein menu, optionele bron.
-- R 11. Zoekpaneel volgens variant A (meegroeiend zoekveld, knoppen voor operatoren, uitleg, ster
+- R 11. ✔ Zoekpaneel volgens variant A (meegroeiend zoekveld, knoppen voor operatoren, uitleg, ster
   om te bewaren, periode als schakelaar, actieve filters als labels, onderdelen met samenvatting).
 - R 12. Conclusie van het OM: knop bovenaan, één keer nagaan of ze bestaat, "Arrest en conclusie
   naast elkaar" (eigen inhoudstafels, apart scrollen, omwisselbaar, op smal scherm tabbladen).
 - R 13. Frans even volwaardig: Franse citeerwijze en afkortingen (voorstel, na te kijken),
   herkenning van alle Franstalige rechtscolleges, alles getest op Franse fixtures.
 - R 14. ✔ Privacyverklaring: zin over plakken in AI-diensten geschrapt (NL en FR).
-- R 15. "Bewaard en geschiedenis" met drie tabbladen (Zoekopdrachten, Beslissingen, Geschiedenis);
+- R 15. ✔ "Bewaard en geschiedenis" met drie tabbladen (Zoekopdrachten, Beslissingen, Geschiedenis);
   geschiedenis blijft standaard uit, met melding en knop "Geschiedenis aanzetten".
-- R 16. Sneller zoeken: contextmenu "Zoek in MJGA", trefwoord in de adresbalk, "Meer zoals dit",
+- R 16. ✔ Sneller zoeken: contextmenu "Zoek in MJGA", trefwoord in de adresbalk, "Meer zoals dit",
   sneltoets.
 - R 17. Lezen: verwijzingen klikbaar (rechtstreekse link of zoeklink, nooit een gok), afkortingen
   uitgelegd, leesplaats en "Lees later", focusmodus, twee beslissingen naast elkaar.

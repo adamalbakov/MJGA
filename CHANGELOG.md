@@ -16,6 +16,26 @@ automatische updates buiten die kanalen om).
   trefwoorden als labels, lange fiches afgekapt met "Meer lezen"); instelling alle / eerste /
   ingeklapt; per resultaat "Fiches inklappen".
 
+### Stap 2 (R 11, 2, 1, 15, 16)
+- **Zoekpaneel** (variant A): meegroeiend zoekveld met ×, knoppen om EN / OF / NIET / "exact" /
+  woord* / belangrijker / minder belangrijk in te voegen, "Hoe werkt dit?", brede knop Zoeken met
+  ster om te bewaren, periode als schakelaar, actieve criteria als labels met ×, onderdelen met
+  icoon, samenvatting en bolletje, links Alles wissen / Geschiedenis / Bewaarde zoekopdrachten.
+- **EN / OF / NIET** (ook ET/OU/SAUF en AND/OR/NOT, in hoofdletters), vertaald naar volledig
+  expliciete Juportal-syntaxis na live tests (OF = haakjes; valkuil: naast + of - zijn woorden
+  zonder teken optioneel). Uitleg in gewone taal terwijl je typt, "Naar Juportal gestuurd als",
+  zoekhulp met invulvakken, controle met verbetervoorstel (aanhalingsteken/haakje sluiten,
+  + voor elk woord), woordenlijst NL ↔ FR (20 termen uit WIB 92 en Ger.W., voorstel, na te kijken).
+- **Resultaten** (variant B): grote kop, samenvattende zin (alleen feiten, alleen bij duidelijke
+  meerderheid), filterbalk met uitklaplijsten (Esc of klik ernaast sluit), jaar met snelknoppen en
+  decennia, rechtsgebied met "Opnieuw zoeken met dit rechtsgebied", rij actieve filters,
+  zoeken binnen de resultaten.
+- **Bewaard en geschiedenis**: drie tabbladen (Zoekopdrachten, Beslissingen, Geschiedenis);
+  "Bewaar" bij elk resultaat en in een beslissing; opnieuw zoeken, hernoemen, verwijderen,
+  "Alles wissen" per tabblad; geschiedenis blijft standaard uit, met knop "Geschiedenis aanzetten".
+- **Sneller zoeken**: rechtsklik "Zoek in MJGA" (nieuw recht `contextMenus`, zonder toegang tot
+  andere sites), adresbalk "mj …", sneltoets Alt+Shift+M, "Meer zoals dit" bij een selectie.
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid
