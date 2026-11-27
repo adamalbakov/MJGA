@@ -549,7 +549,24 @@ uit). Status: ✔ = gebouwd.
 - R 22. ✔ Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
   exporteren, ongedaan maken, "Wat is nieuw".
 - R 23. ✔ Naam overal alleen MJGA; de volledige naam enkel in het venster Hulp.
-- R 24. Daarna de overige fasen 4, 5 en 6 afwerken.
+- R 24. ✔ Daarna de overige fasen 4, 5 en 6 afwerken. Stand na stap 7 (27-11-2026):
+  - **Gebouwd:** A2 29 (hele tekst in een venster vanuit de resultaten), 31, 33, 34, 38, 39 (gelezen,
+    dossiers in de bibliotheek), 41; E 65 (keuzelijst per belasting), 69 (aanslagjaar in de
+    leesweergave; filteren erop niet), 70 (voorstel), 71 (via R 20); F 73, 74, 75 (referentielijst,
+    markeringen als citaten), 76 (nieuw sinds vorige keer; geen RSS); G 78 (bestond al: "Wie citeert
+    dit?" en "geciteerd door"); H 79 (alleen Fisconetplus als zoeklink); M 113, 115, 116; Q 140, 143,
+    146 (R 10).
+  - **Niet gebouwd, met reden:** A1 10 en 13 (automatische woordvormen en "Bedoelde u" vragen een
+    taalkundige woordenlijst die er niet is); A1 11, 18, E 66, 67, 68 (juridische woordenlijsten,
+    oud ↔ nieuw recht en artikels in gewone taal: alleen op basis van officiële bronnen, regel 6 —
+    eerst de bronnen aanleveren); A1 19 (zoeken in gewone taal: de bestaande regels voor datum en
+    artikel werken; meer vraagt een woordenlijst); A1 26 (adres van de lijst "meest bekeken" is niet
+    vastgesteld; sorteren op raadplegingen kan wel); A2 35 (groeperen per thema); G 77 (meest
+    geciteerd binnen de resultaten vraagt per beslissing een verzoek, regel 3); E 72 (procedureketen:
+    Juportal legt die verbanden niet); B 54 en H 79 voor monKEY, StradaLex, EUR-Lex, HUDOC-zoeken,
+    VLABEL, Justel (adressen niet vastgesteld of aanmelding nodig); I 80 (AI: tekst zou naar een
+    externe dienst gaan, regels 10, 12 en 17); Q 141, 142, 144, 145 (juiste versie op Fisconetplus:
+    pagina's werken alleen met JavaScript, niet zonder extra rechten op te halen).
 
 ---
 

@@ -491,6 +491,25 @@ dialog.download-dlg { width: min(40rem, 96vw); }
 .download-dlg progress { width: 100%; height: 0.8rem; }
 .download-dlg .knoppen { display: flex; flex-wrap: wrap; gap: var(--r2); margin-top: var(--r3); }
 .ok-tekst { color: var(--ok); }
+/* Tijdlijn per jaar (A2 31) */
+.tijdlijn { display: flex; align-items: flex-end; gap: 2px; height: 4.2rem; margin: var(--r2) 0; overflow-x: auto; padding-bottom: 1.1rem; position: relative; }
+.tijdlijn[hidden] { display: none; }
+.tl-jaar { all: unset; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 1.4rem; height: 100%; position: relative; }
+.tl-staaf { display: block; width: 70%; background: var(--accent-licht); border: 1px solid var(--accent); border-radius: 3px 3px 0 0; }
+.tl-jaar[aria-pressed="true"] .tl-staaf { background: var(--accent); }
+.tl-jaar:hover .tl-staaf { background: var(--accent); opacity: 0.8; }
+.tl-jaar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tl-label { position: absolute; bottom: -1.05rem; font-size: 0.68rem; color: var(--zacht); }
+/* Passages, samenhorende documenten, nieuw sinds vorige keer (A2 34, 38; F 76) */
+.r-passages { margin: var(--r2) 0 0; padding: var(--r2) var(--r3); background: var(--vlak); border-radius: var(--radius); font-size: var(--t-s); }
+.r-passages ol { margin: 0 0 var(--r2); padding-left: 1.2rem; }
+.r-passages li { margin: 0.3rem 0; }
+.r-hoortbij, .r-nieuw { font-size: var(--t-xs); border-radius: 999px; padding: 0 0.5em; }
+.r-hoortbij { border: 1px solid var(--lijn); color: var(--zacht); }
+.r-nieuw { background: var(--accent); color: var(--knop-tekst, #fff); font-weight: 600; }
+.kk-groep { margin: 0 0 var(--r3); }
+.snel-belasting { max-width: 18rem; }
+.lees-tijdstip { margin: var(--r1) 0 0; }
 /* Artikelmenu (R 10), "Nieuw op Juportal" en gelezen (R 20) */
 .art-keuzes { list-style: none; padding: 0; margin: 0 0 var(--r2); display: flex; flex-direction: column; gap: 0.35rem; }
 .badge { display: inline-block; min-width: 1.3em; padding: 0 0.4em; border-radius: 999px; background: var(--accent); color: var(--knop-tekst, #fff); font-size: var(--t-xs); font-weight: 700; text-align: center; }

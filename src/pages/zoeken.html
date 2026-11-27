@@ -253,6 +253,7 @@
             <div class="menu">
               <button type="button" id="knopStandaard" data-t="knop.standaard">Standaardinstellingen herstellen</button>
               <button type="button" id="knopAlsStandaard" data-t="knop.alsstandaard">Deze keuzes als standaard bewaren</button>
+              <button type="button" id="knopKantKlaar" data-t="kk.knop">Kant-en-klare fiscale zoekopdrachten</button>
             </div>
           </details>
         </div>
@@ -287,6 +288,7 @@
               <option value="datum-op" data-t="lokaal.datumop">oudste eerst</option>
               <option value="raadpl" data-t="lokaal.raadpl">meest geraadpleegd</option>
               <option value="ecli" data-t="lokaal.ecli">ECLI-nummer</option>
+              <option value="mjga" data-t="lokaal.mjga">eigen rangschikking (MJGA)</option>
             </select>
           </label>
         </div>
@@ -296,6 +298,8 @@
           <label class="binnen"><span class="sr" data-t="binnen.label">Zoeken binnen de resultaten</span>
             <input type="search" id="binnenResultaten" placeholder="Zoeken binnen de resultaten (fiches, rechtscollege, rolnummer)" data-t-placeholder="binnen.plaatshouder"></label>
         </div>
+        <div id="tijdlijn" class="tijdlijn" role="group" aria-label="Tijdlijn per jaar" data-t-aria="tl.label"></div>
+        <div id="ookElders" class="klein"></div>
         <div id="filtersVerborgen" class="filtergroep"></div>
         <div class="keuze-balk" role="group" aria-label="Selectie" data-t-aria="r.selectie">
           <label class="rij"><input type="checkbox" id="kiesAlles"> <span data-t="r.kiesAlles">Alles selecteren</span></label>
@@ -380,6 +384,7 @@
   <script src="../shared/citaat.js"></script>
   <script src="../shared/markeringen.js"></script>
   <script src="../shared/opslag.js"></script>
+  <script src="../data/links.js"></script>
   <script src="../shared/ophalen.js"></script>
   <script src="../shared/bibliotheek.js"></script>
   <script src="../shared/zip.js"></script>

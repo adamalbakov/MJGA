@@ -4,7 +4,7 @@ Alle wijzigingen per versie. Versienummers volgen `MAJOR.MINOR.PATCH`; het numme
 `manifest.json`. Updates worden alleen verspreid via de webwinkel of de IT-dienst (geen
 automatische updates buiten die kanalen om).
 
-## 0.5.0 — in opbouw (niet gepubliceerd / non publiée)
+## 0.6.0 — in opbouw (niet gepubliceerd / non publiée)
 
 ### Stap 1 (R 23, 14, 9, 8)
 - Naam: overal alleen MJGA; de volledige naam staat enkel nog in het venster Hulp.
@@ -102,6 +102,19 @@ automatische updates buiten die kanalen om).
 - Maandelijkse herinnering om een back-up van bibliotheek en markeringen te maken.
 - "Ongedaan maken" na het verwijderen van een markering (en van beslissingen in de bibliotheek).
 - "Wat is nieuw" na elke update (één keer, in het zoekscherm).
+
+### Stap 7 (R 24: overige punten van fasen 4, 5 en 6)
+- Resultaten: tijdlijn per jaar (klik = filter), eigen rangschikking met vaste, uitgelegde regels,
+  conclusie direct onder het bijbehorende arrest, "Passages" (alinea's met de zoekterm, één
+  beslissing per keer na een klik) en "Hele tekst hier lezen", "nieuw sinds vorige keer" bij een
+  bewaarde zoekopdracht, "Ook zoeken op Fisconetplus" (als aangezet).
+- Zoekscherm: keuzelijst "Per belasting" met de fiscale CAS-hoofdtrefwoorden uit de lijst van
+  Juportal; kant-en-klare fiscale zoekopdrachten op artikel (voorstel, na te kijken).
+- Leesweergave: aanslagjaren die in de tekst staan, bij de referentie.
+- Niet gebouwd (met reden, zie FUNCTIES.md, R 24): woordvormen en "Bedoelde u", juridische
+  woordenlijsten en oud ↔ nieuw recht (alleen op officiële bronnen), artikels in gewone taal, AI-functies
+  (gegevens zouden de computer verlaten), meest geciteerde binnen de resultaten (vraagt massaal
+  ophalen), procedureketen, monKEY/StradaLex (geen vastgestelde adressen).
 
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 

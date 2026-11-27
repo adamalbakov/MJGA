@@ -47,7 +47,7 @@ JE.ophalen = (function () {
       pdf: JE.juportal.veiligeUrl(meta.pdf || '') || '',
       blokken: tekst ? tekst.blokken.map((b) => ({ soort: b.soort, tekst: b.tekst, inhoud: b.inhoud })) : [],
       noten: (tekst && tekst.noten) || {},
-      gerelateerd: (meta.gerelateerd || []).slice(0, 200),
+      gerelateerd: { citeert: ((meta.gerelateerd && meta.gerelateerd.citeert) || []).slice(0, 300), geciteerdDoor: ((meta.gerelateerd && meta.gerelateerd.geciteerdDoor) || []).slice(0, 300) },
     };
     await JE.opslag.cacheSchrijf(sleutel, v, 7 * DAG).catch(() => {});
     return v;

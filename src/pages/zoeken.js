@@ -218,7 +218,35 @@
       const aan = (s.z.rechtsgebieden || []).includes(RECHTSGEBIED_BELASTING);
       knoppen.push(el('button', { type: 'button', data: { snelRg: RECHTSGEBIED_BELASTING }, 'aria-pressed': String(aan) }, t('snel.belasting')));
     }
+    // Per belasting (E 65): de CAS-hoofdtrefwoorden zoals ze in de lijst van Juportal staan.
+    const belastingen = belastingTrefwoorden();
+    if (belastingen.length) {
+      const sel = el('select', { klasse: 'snel-belasting', 'aria-label': t('snel.perBelasting') },
+        el('option', { value: '' }, t('snel.perBelasting')),
+        belastingen.map((o) => el('option', { value: String(o.waarde) }, `${(s.z.thesCas1 || []).includes(String(o.waarde)) ? '✓ ' : ''}${String(o.tekst).replace(/\s*-\s*\d[\d.]*\s*publicatie.*$/i, '')}`)));
+      sel.addEventListener('change', () => {
+        const w = sel.value;
+        if (!w) return;
+        const set = new Set(s.z.thesCas1 || []);
+        if (set.has(w)) set.delete(w); else set.add(w);
+        s.z.thesCas1 = [...set];
+        if (s.thesTab === 'thesCas1' && widgets.thesaurus) widgets.thesaurus.zetGekozen(s.z.thesCas1);
+        werkAllesBij();
+        tekenSnelknoppen();
+      });
+      knoppen.push(sel);
+    }
     JE.vervang($('#snelknoppen'), knoppen);
+  }
+
+  /** Fiscale CAS-hoofdtrefwoorden in de keuzelijst van Juportal (namen uit FUNCTIES.md, punt 65). */
+  function belastingTrefwoorden() {
+    const namen = ['INKOMSTENBELASTINGEN', 'BELASTING OVER DE TOEGEVOEGDE WAARDE', 'REGISTRATIE', 'SUCCESSIERECHTEN', 'DOUANE EN ACCIJNZEN',
+      'GEMEENSCHAPS- EN GEWESTBELASTINGEN', 'GEMEENTE-, PROVINCIE- EN PLAATSELIJKE BELASTINGEN', 'ADMINISTRATIEVE GELDBOETE IN FISCALE ZAKEN',
+      'MET HET ZEGEL GELIJKGESTELDE TAKSEN', 'BELASTINGEN (MET DE INKOMSTENBELASTINGEN GELIJKGESTELDE)',
+      'IMPOTS SUR LES REVENUS', 'TAXE SUR LA VALEUR AJOUTEE', 'ENREGISTREMENT', 'DROITS DE SUCCESSION', 'DOUANES ET ACCISES'];
+    const lijst = (s.lijsten && s.lijsten.thesCas1) || [];
+    return lijst.filter((o) => namen.some((n) => JE.zonderAccenten(String(o.tekst)).toUpperCase().startsWith(n)));
   }
 
   function favorieteWetten() {
@@ -599,6 +627,9 @@
   // ================================================================ zoeken
 
   async function zoek(opnieuwOphalen) {
+    // "Nieuw sinds vorige keer" geldt alleen voor de bewaarde zoekopdracht die net werd geopend.
+    if (!s.vergelijkVast) s.vergelijk = null;
+    s.vergelijkVast = false;
     let z = leesFormulier();
     const d = ZV.datumUitTekst(z.expressie);
     if (d.datum && !z.datumVan && !z.datumTot && !z.datumInTekst) {
@@ -890,8 +921,74 @@
         if (so === 'ecli') return a.ecli.localeCompare(b.ecli);
         return 0;
       });
+      if (so === 'mjga') items = eigenRangschikking(items);
     }
-    return items;
+    return samenhorend(items);
+  }
+
+  /**
+   * Eigen rangschikking (A2 33). Vaste, uitlegbare regels (geen verborgen weging):
+   *   plaats bij Juportal (relevantie)      0–3 punten
+   *   zoekterm in een fiche                  2 punten
+   *   hoogte van het rechtscollege           0–2 punten (Cassatie, GwH, RvS, hoven, rechtbanken)
+   *   recentheid (jaar van de beslissing)    0–1 punt
+   *   raadplegingen (logaritmisch)           0–1 punt
+   * "Aantal keer geciteerd" zit er niet in: dat vraagt per beslissing een verzoek naar Juportal.
+   */
+  function eigenRangschikking(items) {
+    const pos = new Map(s.res.items.map((x, i) => [x.ecli, i]));
+    const n = Math.max(1, s.res.items.length);
+    const termen = ZV.zoektermen(s.res.z.expressie).map((x) => normaal(x).replace(/\*$/, ''));
+    const score = (r) => {
+      const fiche = normaal(r.fiches.map((f) => f.tekst).join(' '));
+      const jaar = parseInt(jaarVan(r), 10) || 1990;
+      return 3 * (1 - (pos.get(r.ecli) || 0) / n)
+        + (termen.length && termen.some((w) => w && fiche.includes(w)) ? 2 : 0)
+        + (5 - JE.bibliotheek.rang(r.hofCode)) * 0.4
+        + Math.max(0, Math.min(1, (jaar - 1990) / 40))
+        + Math.min(1, Math.log10((r.raadplegingen || 0) + 1) / 4);
+    };
+    const sc = new Map(items.map((r) => [r.ecli, score(r)]));
+    return items.slice().sort((a, b) => sc.get(b.ecli) - sc.get(a.ecli));
+  }
+
+  /** Samenhorende documenten (A2 34): de conclusie direct onder het arrest (zelfde zaak). */
+  function samenhorend(items) {
+    const arrest = (e) => e.replace(':CONC.', ':ARR.');
+    const metArrest = new Set(items.filter((r) => r.ecli.includes(':ARR.')).map((r) => r.ecli));
+    const concl = new Map();
+    for (const r of items) if (r.ecli.includes(':CONC.') && metArrest.has(arrest(r.ecli))) concl.set(arrest(r.ecli), r);
+    if (!concl.size) return items;
+    const uit = [];
+    for (const r of items) {
+      if (concl.has(arrest(r.ecli)) && r.ecli.includes(':CONC.')) continue;
+      uit.push(r);
+      if (concl.has(r.ecli)) uit.push({ ...concl.get(r.ecli), hoortBij: r.ecli });
+    }
+    return uit;
+  }
+
+  /** Tijdlijn per jaar (A2 31): staafjes met het aantal; klik = filter op dat jaar (nogmaals = weg). */
+  function tekenTijdlijn(basis) {
+    const doos = $('#tijdlijn');
+    const jaren = tel(basis, jaarVan).filter(([j]) => /^\d{4}$/.test(j)).sort((a, b) => a[0].localeCompare(b[0]));
+    if (jaren.length < 2) { doos.replaceChildren(); doos.hidden = true; return; }
+    const max = Math.max(...jaren.map(([, n]) => n));
+    doos.hidden = false;
+    JE.vervang(doos, jaren.map(([j, n]) => {
+      const k = el('button', { type: 'button', klasse: 'tl-jaar', data: { filter: 'jaar', waarde: j }, 'aria-pressed': String(s.filter.jaar.has(j)), 'aria-label': t('tl.jaar', { jaar: j, n }), titel: t('tl.jaar', { jaar: j, n }) },
+        el('span', { klasse: 'tl-staaf', 'aria-hidden': 'true' }), el('span', { klasse: 'tl-label', 'aria-hidden': 'true' }, j.slice(2)));
+      k.querySelector('.tl-staaf').style.height = `${Math.max(8, Math.round((n / max) * 100))}%`;
+      return k;
+    }));
+  }
+
+  /** "Ook zoeken op" (H 79): zoeklink naar Fisconetplus met dezelfde zoektermen (alleen als aangezet). */
+  function tekenOokElders(r) {
+    const doos = $('#ookElders');
+    const termen = ZV.zoektermen(r.z.expressie).join(' ').trim();
+    const l = termen && s.inst.fisconetLinks === true && s.inst.beleid.extraBronnenToegestaan !== false ? JE.links.fisconetZoek(termen, JE.taal) : null;
+    JE.vervang(doos, l ? [t('ook.label'), ' ', el('a', { klasse: 'je-ext zoeklink', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'Fisconetplus ↗')] : null);
   }
 
   function tel(items, fn) {
@@ -1130,6 +1227,9 @@
     JE.vervang($('#resBron'), bron);
 
     tekenFilterbalk(r, basis);
+    tekenTijdlijn(basis);
+    tekenOokElders(r);
+    werkVergelijkingBij(bezig);
     tekenActieveFilters(items.length, basis.length);
     const vb = [...verborgen].filter((h) => r.items.some((x) => x.rechtscollege === h));
     JE.vervang($('#filtersVerborgen'), vb.length ? [el('span', null, t('f.verborgen')),
@@ -1216,6 +1316,8 @@
         metVia ? (r.via || []).map((v) => el('span', { klasse: 'r-via' }, t('via.' + v))) : null,
         r.beschikbaar ? null : el('span', { klasse: 'niet-beschikbaar' }, t('r.nietBeschikbaar')),
         gelezen ? el('span', { klasse: 'r-gelezen' }, t('r.gelezen')) : null,
+        r.hoortBij ? el('span', { klasse: 'r-hoortbij' }, t('r.hoortBij')) : null,
+        isNieuwSindsVorige(r) ? el('span', { klasse: 'r-nieuw' }, t('r.nieuwSinds')) : null,
         r.raadplegingen != null ? el('span', { klasse: 'r-raadpl' }, t('r.raadpl', { n: getal(r.raadplegingen) })) : null),
       !r.fiches.length ? el('p', { klasse: 'r-geenfiche' }, t('r.geenFiche')) : null,
       zichtbaar.length ? el('div', { klasse: 'r-fiches' }, zichtbaar.map((f, k) => tekenFiche(f, termen, k)),
@@ -1223,6 +1325,7 @@
           ? el('button', { type: 'button', klasse: 'link', data: { actie: 'alleFiches' } }, t('r.alleFiches', { n: r.fiches.length })) : null) : null,
       el('div', { klasse: 'r-acties' },
         el('button', { type: 'button', data: { actie: 'kopieer' }, titel: t('r.kopieer.uitleg') }, t('r.kopieer')),
+        el('button', { type: 'button', data: { actie: 'passages' }, 'aria-expanded': String(s.passagesOpen === r.ecli), titel: t('r.passages.uitleg') }, t('r.passages')),
         el('button', { type: 'button', data: { actie: 'bewaar' }, 'aria-pressed': String(s.bewaardeEcli.has(r.ecli)) },
           s.bewaardeEcli.has(r.ecli) ? t('r.bewaard') : t('r.bewaar')),
         r.hofCode === 'CASS' && s.inst.beleid.exportToegestaan
@@ -1231,7 +1334,94 @@
           stand.open ? t('r.fichesInklappen') : t('r.fichesTonen', { n: r.fiches.length })) : null,
         el('button', { type: 'button', data: { actie: 'verberg' }, titel: t('r.verberg.uitleg') }, t('r.verberg', { rc: naam })),
         el('a', { klasse: 'r-origineel', href: origineelLink(r), target: '_blank', rel: 'noopener noreferrer', titel: t('r.origineel.uitleg') }, t('r.origineel'))),
+      s.passagesOpen === r.ecli ? el('div', { klasse: 'r-passages', 'aria-live': 'polite' }, s.passagesInhoud || t('r.passagesLaden')) : null,
       el('div', { klasse: 'r-ecli' }, r.ecli));
+  }
+
+  // ------------------------------------------------------------------ passages en voorbeeld (A2 38, 29)
+  /**
+   * Passages met de zoekterm (A2 38): één beslissing per keer, alleen na een klik, uit de tijdelijke
+   * opslag als ze al eerder werd opgehaald. "Hele tekst" opent de tekst hier in een venster (A2 29).
+   */
+  async function toonPassages(r) {
+    if (s.passagesOpen === r.ecli) { s.passagesOpen = null; tekenResultaten(); focusResultaat(s.actief); return; }
+    s.passagesOpen = r.ecli; s.passagesInhoud = null;
+    tekenResultaten(); focusResultaat(s.actief);
+    let v;
+    try { v = await JE.ophalen.beslissing(r.ecli, r.taal); } catch (e) {
+      s.passagesInhoud = el('p', { klasse: 'fout-tekst' }, t('r.passagesFout', { fout: e.message }));
+      tekenResultaten(); return;
+    }
+    s.voorbeeld = v;
+    const termen = ZV.zoektermen(s.res.z.expressie).map((x) => normaal(x).replace(/\*$/, '')).filter((x) => x.length >= 3);
+    const alineas = (v.blokken || []).filter((b) => b.soort === 'p').map((b) => b.tekst);
+    const treffers = termen.length ? alineas.filter((a) => termen.some((w) => normaal(a).includes(w))).slice(0, 5) : [];
+    s.passagesInhoud = [
+      treffers.length ? el('ol', null, treffers.map((a) => el('li', null, markeer(a.length > 600 ? a.slice(0, 600) + '…' : a, ZV.zoektermen(s.res.z.expressie)))))
+        : el('p', { klasse: 'zacht' }, termen.length ? t('r.passagesGeen') : t('r.passagesGeenTermen')),
+      el('button', { type: 'button', klasse: 'klein', data: { actie: 'heleTekst' } }, t('r.heleTekst')),
+    ];
+    if (s.passagesOpen === r.ecli) { tekenResultaten(); focusResultaat(s.actief); }
+  }
+  function toonHeleTekst(r) {
+    const v = s.voorbeeld && s.voorbeeld.ecli === r.ecli ? s.voorbeeld : null;
+    if (!v) return;
+    const termen = ZV.zoektermen(s.res.z.expressie);
+    const dlg = el('dialog', { klasse: 'lees-dlg', 'aria-labelledby': 'vbTitel' },
+      el('div', { klasse: 'lees-dlg-kop' }, el('h2', { id: 'vbTitel' }, JE.uitvoer.referentie({ ...r, ...v }, s.inst)),
+        el('button', { type: 'button', data: { sluit: '1' } }, t('sluiten'))),
+      el('div', { klasse: 'lees-dlg-tekst' },
+        el('p', { klasse: 'zacht klein' }, el('a', { href: beslissingLink(r, termen), target: '_blank', rel: 'noopener noreferrer' }, t('bib.openLees'))),
+        (v.blokken || []).map((b) => el(b.soort === 'kop1' ? 'h3' : b.soort === 'kop2' ? 'h4' : 'p', null, b.soort === 'p' ? markeer(b.tekst, termen) : b.tekst))));
+    dlg.querySelector('[data-sluit]').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  // ------------------------------------------------------------------ bewaarde zoekopdracht: nieuw sinds vorige keer (F 76)
+  function isNieuwSindsVorige(r) {
+    return !!(s.vergelijk && s.vergelijk.vorige && s.vergelijk.vorige.size && !s.vergelijk.vorige.has(r.ecli));
+  }
+  /** Na afloop van een herhaalde bewaarde zoekopdracht: de gevonden ECLI's onthouden voor de volgende keer. */
+  async function werkVergelijkingBij(bezig) {
+    if (!s.vergelijk || bezig || s.vergelijk.bewaard || !s.res) return;
+    s.vergelijk.bewaard = true;
+    const alles = (await JE.opslag.lees('bewaardGezien', {})) || {};
+    alles[s.vergelijk.sleutel] = [...new Set([...(s.vergelijk.vorige || []), ...s.res.items.map((x) => x.ecli)])].slice(-3000);
+    const sleutels = Object.keys(alles);
+    for (const k of sleutels.slice(0, Math.max(0, sleutels.length - 200))) delete alles[k];
+    await JE.opslag.schrijf('bewaardGezien', alles);
+  }
+
+  // ------------------------------------------------------------------ kant-en-klare fiscale zoekopdrachten (E 70)
+  /**
+   * VOORSTEL, na te kijken: de artikelnummers komen uit de functielijst van de gebruiker (FUNCTIES.md,
+   * punt 70) en moeten nagekeken worden op de geldende tekst. Elke regel = één zoekopdracht op artikel.
+   */
+  const KANT_KLAAR = [
+    ['kk.aanslagtermijn', ['art. 353 WIB 92', 'art. 354 WIB 92', 'art. 358 WIB 92']],
+    ['kk.nieuweAanslag', ['art. 355 WIB 92', 'art. 356 WIB 92']],
+    ['kk.bezwaar', ['art. 366 WIB 92', 'art. 376 WIB 92']],
+    ['kk.beroep', ['art. 1385decies Ger.W.', 'art. 1385undecies Ger.W.']],
+    ['kk.antimisbruik', ['art. 344 WIB 92']],
+  ];
+  function openKantKlaar() {
+    const dlg = el('dialog', { klasse: 'download-dlg', 'aria-labelledby': 'kkTitel' },
+      el('h2', { id: 'kkTitel' }, t('kk.titel')),
+      el('p', { klasse: 'let-op-tekst' }, t('kk.letop')),
+      KANT_KLAAR.map(([k, artikels]) => el('section', { klasse: 'kk-groep' }, el('h3', { klasse: 'klein' }, t(k)),
+        el('div', { klasse: 'knoppen' }, artikels.map((a) => el('button', { type: 'button', klasse: 'klein', data: { kk: a } }, a))))),
+      el('div', { klasse: 'knoppen' }, el('button', { type: 'button', data: { kkSluit: '1' } }, t('sluiten'))));
+    dlg.addEventListener('click', (e) => {
+      const k = e.target.closest('button');
+      if (!k || !e.isTrusted) return;
+      if (k.dataset.kkSluit) { dlg.close(); return; }
+      if (k.dataset.kk) { dlg.close(); laadZoekopdracht({ ...ZV.leeg(), wetsartikelTekst: k.dataset.kk, rechtsgebieden: [] }, false); }
+    });
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
   }
 
   /** Link naar de originele Juportal-pagina, zonder leesweergave (#je-origineel). */
@@ -1811,6 +2001,8 @@
           verbergHof(r.rechtscollege, true);
           toonMelding(t('m.verborgen', { rc: r.rechtscollege }), 'ok', { duur: 5000 });
         } else if (d.actie === 'kopieer') kopieerReferentie(r);
+        else if (d.actie === 'passages') toonPassages(r);
+        else if (d.actie === 'heleTekst') toonHeleTekst(r);
         else if (d.actie === 'bewaar') {
           if (s.bewaardeEcli.has(r.ecli)) { await JE.opslag.verwijderBeslissing(r.ecli); s.bewaardeEcli.delete(r.ecli); await JE.bibliotheek.verwijder(r.ecli).catch(() => {}); }
           else {
@@ -1877,6 +2069,12 @@
       } else if (d.bwZoek || d.bwGesch) {
         const lijst = await JE.opslag.lees(d.bwZoek ? 'bewaard' : 'geschiedenis', []);
         const b = lijst.find((x) => x.sleutel === (d.bwZoek || d.bwGesch));
+        // Bewaarde zoekopdracht opnieuw: "nieuw sinds vorige keer" (F 76).
+        if (b && d.bwZoek) {
+          const gezien = (await JE.opslag.lees('bewaardGezien', {})) || {};
+          s.vergelijk = { sleutel: b.sleutel, vorige: new Set(Array.isArray(gezien[b.sleutel]) ? gezien[b.sleutel] : []), bewaard: false };
+          s.vergelijkVast = true;
+        } else s.vergelijk = null;
         if (b) laadZoekopdracht(b.z, true);
       } else if (d.bwHernoem) {
         hernoem(d.bwHernoem, d.sleutel);
@@ -1979,6 +2177,7 @@
     });
     $('#knopBewaardOpenen').addEventListener('click', () => openBewaard('zoek'));
     $('#knopNieuw').addEventListener('click', openNieuw);
+    $('#knopKantKlaar').addEventListener('click', (e) => { const dm = e.target.closest('details'); if (dm) dm.open = false; openKantKlaar(); });
     // Gelezen markeren bij het openen van een beslissing (ook middenklik).
     const opent = (e) => { const a = e.target.closest && e.target.closest('a.r-titel, a.r-origineel'); if (a) { const li = a.closest('.resultaat'); if (li) { markeerGelezen([li.dataset.ecli]); li.classList.add('gelezen'); } } };
     $('#lijst').addEventListener('click', opent);

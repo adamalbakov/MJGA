@@ -167,6 +167,7 @@
     zoekConclusie();
     onthoudTalen();
     zetAfdruk();
+    toonTijdstip();
     laadMarkeringen();
     herstelLeesplaats();
     toonLeesLaterStand();
@@ -1212,6 +1213,23 @@
     await JE.citaat.kopieer(tekstC, '');
     doelEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { doelEl.textContent = t('mk.kopieerAlle'); }, 2500);
+  }
+
+  // ------------------------------------------------------------------ relevant tijdstip (E 69)
+  /** Aanslagjaren die in de tekst vermeld worden (inkomstenbelastingen), als kleine regel bij de referentie. */
+  function toonTijdstip() {
+    const jaren = new Set();
+    const tekstB = ((tekst && tekst.blokken) || []).map((b) => b.tekst).join(' ');
+    for (const re of P.aanslagjaar) {
+      for (const m of tekstB.matchAll(new RegExp(re.source, 'gi'))) {
+        const van = Number(m[1]); const tot = Number(m[2] || m[1]);
+        if (van >= 1950 && tot <= 2100 && tot >= van && tot - van <= 15) for (let j = van; j <= tot; j++) jaren.add(j);
+      }
+    }
+    if (!jaren.size) return;
+    const lijst = [...jaren].sort((a, b) => a - b);
+    const ref = root.querySelector('.lees-ref');
+    if (ref) ref.after(el('p', { klasse: 'lees-tijdstip xs zacht' }, t('b.tijdstip', { jaren: lijst.length > 6 ? `${lijst[0]}–${lijst[lijst.length - 1]}` : lijst.join(', ') })));
   }
 
   // ------------------------------------------------------------------ afdrukken (R 21)

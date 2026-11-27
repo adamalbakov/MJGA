@@ -1,4 +1,4 @@
-# IT-dossier MJGA — versie 0.5.0 (in opbouw)
+# IT-dossier MJGA — versie 0.6.0 (in opbouw)
 
 ## 1. Beschrijving (in het kort)
 
@@ -104,6 +104,7 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
 - **Bibliotheek** (R 4): bewaarde beslissingen met hun tekst in IndexedDB van de extensie (database `mjga`), nooit in de opslag van de Juportal-pagina: de leesweergave stuurt de gelezen tekststructuur via een bericht (`je:bib`) naar de achtergrond, die afzender en vorm controleert en alles zuivert (vaste velden, lengtes, ECLI-vorm, alleen toegelaten tekstknopen, links alleen https). Alleen op uitdrukkelijke keuze ("Bewaar"); niet automatisch gewist; weg met "Alle gegevens wissen" of per beslissing. Back-up als bestand op klik; terugzetten met volledige controle.
 - **Downloaden van een selectie** (R 6): beslissingen één voor één opgehaald bij Juportal (pauze 1,5 s, eerst de tijdelijke opslag, maximum 50 per keer, annuleren). Bestanden worden lokaal gemaakt (zip met eigen code, zonder externe bibliotheek) en bewaard via een blob-adres en het `download`-kenmerk: **geen** `downloads`-recht nodig. Het gebundelde document opent als lokale pagina zonder scripts (eigen CSP `default-src 'none'`). Geen pdf-bibliotheek: officiële pdf's van Juportal waar die bestaan, anders HTML.
 - **Lees later en leesplaats** (R 17): lijst "Lees later" (zelfde gegevens als bewaarde beslissingen); leesplaats per ECLI (alleen een percentage) in de tijdelijke opslag, automatisch gewist na de ingestelde termijn; niet in een incognitovenster.
+- **Resultaten** (stap 7): tijdlijn, eigen rangschikking en het groeperen van arrest en conclusie gebeuren lokaal op de al geladen resultaten. "Passages" haalt één beslissing op, alleen na een klik, eerst uit de tijdelijke opslag. "Nieuw sinds vorige keer" bewaart per bewaarde zoekopdracht de gevonden ECLI's (hoogstens 3000, voor hoogstens 200 zoekopdrachten), lokaal.
 - **Zelftest** (R 22): alleen na een klik in de instellingen; hoogstens drie leesverzoeken naar Juportal (zoekformulier, één bekende beslissing, kop van één pdf). Het formulier wordt nooit verstuurd. Uitslag alleen op het scherm.
 - **Afdrukweergave** (R 21): de leesweergave voegt een stijl toe met de referentie als voettekst; de tekst daarvan wordt ontsnapt (aanhalingstekens, backslashes, regeleinden, < en >), zodat er alleen tekst in de stijl komt.
 - **"Wat is nieuw" en herinneringen** (R 22): na een update bewaart de achtergrond enkel het versienummer om één melding te tonen; geen verbinding met een server. De herinnering om een back-up te maken bewaart enkel twee tijdstippen.

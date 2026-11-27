@@ -76,11 +76,18 @@ JE.links = (function () {
     };
   }
 
+  /** Zoekpagina van Fisconetplus met vrije zoektermen (H 79); zonder aanhalingstekens (zie boven). */
+  function fisconetZoek(termen, taal) {
+    const term = String(termen || '').replace(/"/g, '').replace(/[+<>~()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!term) return null;
+    return { url: `https://www.minfin.fgov.be/myminfin-web/pages/public/fisconet/search/${taal === 'FR' ? 'fr' : 'nl'}/${encodeURIComponent(term)}`, soort: 'zoeklink' };
+  }
+
   /** Archiefpagina van een tijdschrift bij de Rechtsbibliotheek KU Leuven (R 18, zie rechtsleer.js). */
   function kuleuvenArchief(map) {
     if (!/^[a-z0-9-]{2,40}$/.test(map || '')) return null;
     return { url: `https://bib.kuleuven.be/rbib/collectie/archieven/${map}`, soort: 'zoeklink' };
   }
 
-  return { kamerStuk, hvj, ehrm, fisconet, FISCAAL, kuleuvenArchief };
+  return { kamerStuk, hvj, ehrm, fisconet, fisconetZoek, FISCAAL, kuleuvenArchief };
 })();
