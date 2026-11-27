@@ -60,6 +60,21 @@ automatische updates buiten die kanalen om).
   back-up en terugzetten als bestand (instellingen).
 - Hersteld: in de leesweergave werden de voetnoten soms niet getoond (fout bij het opbouwen).
 
+### Stap 4 (R 4, 6)
+- Offline bibliotheek (nieuwe pagina "Bibliotheek"): "Bewaar" bij een beslissing of in de resultaten
+  bewaart de volledige tekst lokaal (IndexedDB van de extensie). Offline lezen, zoeken in tekst,
+  gegevens, dossiers en notities, dossiers maken en beslissingen erin zetten, volgorde automatisch
+  (rechtscollege, dan datum), op datum, laatst toegevoegd of handmatig (onthouden), back-up maken
+  en terugzetten, "Ongedaan maken" na verwijderen. Eerder bewaarde beslissingen worden overgenomen
+  (tekst ophalen met één klik).
+- Meerdere beslissingen selecteren (vakjes, "Alles selecteren", Shift-klik) in de resultaten en in de
+  bibliotheek, en downloaden: zip met afzonderlijke bestanden (officiële pdf van Juportal waar die
+  bestaat, anders een nette HTML-versie, namen in de citeerwijze), één gebundeld document met
+  inhoudstafel (afdrukken als pdf), referentielijst met hyperlinks, tabel voor Excel (CSV) of
+  tekstbestand. Conclusie meenemen, taal en volgorde kiezen. Eén voor één met pauze, voortgang,
+  annuleren, maximum 50 per keer, mislukte opnieuw proberen.
+- Geen externe bibliotheek nodig: zip-bestanden worden met eigen code gemaakt.
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid

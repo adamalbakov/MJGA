@@ -65,7 +65,7 @@ JE.html = function (tekst) {
  */
 /** Toegelaten attributen voor JE.el (witte lijst; review BR-03). aria-* is altijd toegelaten. */
 JE.TOEGELATEN_ATTRIBUTEN = new Set(['klasse', 'tekst', 'titel', 'data', 'href', 'id', 'type', 'value', 'checked', 'disabled',
-  'open', 'for', 'name', 'role', 'tabindex', 'lang', 'placeholder', 'target', 'rel', 'download', 'min', 'max', 'step']);
+  'open', 'for', 'name', 'role', 'tabindex', 'lang', 'placeholder', 'target', 'rel', 'download', 'min', 'max', 'step', 'hidden']);
 
 JE.el = function (tag, attrs, ...kinderen) {
   const el = document.createElement(tag);

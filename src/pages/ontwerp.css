@@ -460,6 +460,38 @@ label.knoplink:focus-within { outline: 2px solid var(--accent); outline-offset: 
 .mk-groep h3 { margin: 0 0 var(--r1); }
 .mk-items .wat { display: flex; flex-direction: column; gap: 0.15rem; }
 .mk-notitie-tekst { font-style: italic; white-space: pre-wrap; }
+/* Bibliotheek (R 4) */
+main.bib { max-width: 1100px; margin: 0 auto; padding: var(--r4); }
+.bib-balk { display: grid; grid-template-columns: minmax(16rem, 2fr) repeat(2, minmax(10rem, 1fr)); gap: var(--r2) var(--r3); align-items: end; }
+.bib-balk .knoppen { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--r2); align-items: center; }
+.bib-selectie, .keuze-balk { display: flex; flex-wrap: wrap; gap: var(--r2) var(--r3); align-items: center; }
+.bib-selectie { position: sticky; top: 0; z-index: 5; margin: var(--r3) 0; }
+.keuze-balk { margin-top: var(--r2); }
+.bib-lijst { list-style: none; padding: 0; margin: 0; }
+.bib-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r2) var(--r3); align-items: start; padding: var(--r3); border-bottom: 1px solid var(--lijn); }
+.bib-item .bib-kies, .resultaat .r-kies { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; }
+.bib-wat { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.bib-titel { font-weight: 600; }
+.bib-fragment { font-size: var(--t-s); color: var(--zacht); margin: 0.2rem 0 0; }
+.bib-dossiers { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.label { display: inline-block; font-size: var(--t-xs); background: var(--accent-licht); color: var(--tekst); border-radius: 999px; padding: 0.05rem 0.55rem; }
+.bib-acties { display: flex; flex-wrap: wrap; gap: var(--r1); justify-content: flex-end; }
+.resultaat.gekozen { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ongedaan { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; gap: var(--r2); align-items: center; background: var(--tekst); color: var(--wit); border-radius: 10px; padding: var(--r2) var(--r3); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); }
+.ongedaan button { background: var(--wit); color: var(--tekst); }
+dialog.lees-dlg { width: min(52rem, 96vw); max-height: 90vh; padding: 0; }
+.lees-dlg-kop { position: sticky; top: 0; display: flex; justify-content: space-between; gap: var(--r3); align-items: center; background: var(--wit); border-bottom: 1px solid var(--lijn); padding: var(--r2) var(--r4); }
+.lees-dlg-kop h2 { font-size: var(--t-m, 1.1rem); margin: 0; }
+.lees-dlg-tekst { padding: var(--r3) var(--r5); font-family: Georgia, Cambria, serif; font-size: 1.05rem; line-height: 1.6; overflow: auto; max-height: calc(90vh - 4rem); }
+/* Downloadvenster (R 6) */
+dialog.download-dlg { width: min(40rem, 96vw); }
+.download-dlg fieldset { border: 1px solid var(--lijn); border-radius: var(--radius); padding: var(--r2) var(--r3); margin: 0 0 var(--r3); }
+.download-dlg .keuze-rij { display: flex; gap: var(--r2); align-items: flex-start; padding: 0.35rem 0; }
+.download-dlg .keuze-rij input { margin-top: 0.3rem; }
+.download-dlg progress { width: 100%; height: 0.8rem; }
+.download-dlg .knoppen { display: flex; flex-wrap: wrap; gap: var(--r2); margin-top: var(--r3); }
+.ok-tekst { color: var(--ok); }
+@media (max-width: 700px) { .bib-balk { grid-template-columns: 1fr; } .bib-item { grid-template-columns: auto minmax(0, 1fr); } .bib-acties { grid-column: 2; justify-content: flex-start; } }
 
 /* ============================================================ 5c. tests */
 .testlijst .ok { color: var(--ok); }

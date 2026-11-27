@@ -104,7 +104,11 @@ JE.citaat = (function () {
 
   /** Klembord: platte tekst + HTML met hyperlink naar Juportal. */
   async function kopieer(tekst, url) {
-    const html = url ? `<a href="${JE.html(url)}">${JE.html(tekst)}</a>` : JE.html(tekst);
+    const html = url ? `<a href="${JE.html(url)}">${JE.html(tekst)}</a>` : JE.html(tekst).replace(/\n/g, '<br>');
+    return kopieerHtml(tekst, html);
+  }
+  /** Klembord met eigen HTML (opgebouwd met JE.html-escaping door de aanroeper). */
+  async function kopieerHtml(tekst, html) {
     try {
       if (globalThis.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
         await navigator.clipboard.write([new ClipboardItem({
@@ -118,5 +122,5 @@ JE.citaat = (function () {
     return true;
   }
 
-  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, vanInfo, kopieer, conclusieNaam };
+  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, vanInfo, kopieer, kopieerHtml, conclusieNaam };
 })();

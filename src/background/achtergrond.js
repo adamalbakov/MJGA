@@ -16,7 +16,7 @@
  */
 if (typeof importScripts === 'function' && typeof window === 'undefined') {
   // Chrome: service worker. Firefox laadt deze bestanden zelf via manifest "scripts".
-  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js', '../shared/opslag.js', '../data/lettertypes.js');
+  importScripts('../shared/basis.js', '../shared/patronen.js', '../shared/juportal-adapter.js', '../shared/markeringen.js', '../shared/opslag.js', '../shared/bibliotheek.js', '../data/lettertypes.js');
 }
 
 const api = globalThis.chrome || globalThis.browser;
@@ -81,7 +81,7 @@ async function startZoekopdracht(params, afzender, nieuweReeks) {
  *    fout, openZoeken.
  */
 const VAN_PAGINA = new Set(['je:zoek', 'je:volgende', 'je:stop', 'je:toonTab']);
-const VAN_JUPORTAL = new Set(['je:formulierKlaar', 'je:resultatenPagina', 'je:resultaten', 'je:captcha', 'je:fout', 'je:openZoeken', 'je:lettertype']);
+const VAN_JUPORTAL = new Set(['je:formulierKlaar', 'je:resultatenPagina', 'je:resultaten', 'je:captcha', 'je:fout', 'je:openZoeken', 'je:lettertype', 'je:bib']);
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 function berichtToegelaten(bericht, afzender) {
@@ -104,6 +104,7 @@ function vormOk(bericht) {
     case 'je:resultaten': return isObject(bericht.data) && Array.isArray(bericht.data.resultaten) && bericht.data.resultaten.length <= 1000;
     case 'je:fout': return (bericht.melding == null || typeof bericht.melding === 'string') && (bericht.code == null || typeof bericht.code === 'string');
     case 'je:lettertype': return typeof bericht.id === 'string' && bericht.id.length < 40;
+    case 'je:bib': return ['bewaar', 'verwijder', 'bevat', 'open'].includes(bericht.actie) && (bericht.actie === 'open' || (isObject(bericht.b) && /^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(bericht.b.ecli || '') && JSON.stringify(bericht.b).length < 3000000));
     case 'je:openZoeken': return bericht.z == null || (isObject(bericht.z) && JSON.stringify(bericht.z).length < 8000);
     default: return true;
   }
@@ -192,6 +193,19 @@ async function verwerk(bericht, afzender) {
 
     case 'je:lettertype':
       return lettertypeBestanden(bericht.id);
+
+    case 'je:bib': {
+      // Bibliotheek (R 4): de leesweergave bewaart de gelezen tekst in de IndexedDB van de extensie
+      // (nooit in de opslag van de Juportal-pagina). Alles wordt gezuiverd in JE.bibliotheek.schoon.
+      if (bericht.actie === 'open') {
+        await api.tabs.create({ url: api.runtime.getURL('src/pages/bibliotheek.html'), index: afzender.tab ? afzender.tab.index + 1 : undefined });
+        return { ok: true };
+      }
+      if (bericht.actie === 'bevat') return { ok: true, bevat: await JE.bibliotheek.bevat(bericht.b.ecli) };
+      if (bericht.actie === 'verwijder') { await JE.bibliotheek.verwijder(bericht.b.ecli); return { ok: true }; }
+      const b = await JE.bibliotheek.bewaar(bericht.b);
+      return { ok: !!b };
+    }
 
     case 'je:formulierKlaar': {
       const op = await opdrachtVoorTab(tabId);

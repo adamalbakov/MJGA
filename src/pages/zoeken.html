@@ -22,6 +22,7 @@
       <button type="button" id="knopHulp" title="Hulp, sneltoetsen en rondleiding (toets ?)" data-t-title="hulp.titel">
         <span aria-hidden="true">?</span> <span data-t="hulp.knop">Hulp</span></button>
       <button type="button" id="knopBewaardOpenen" data-t="bewaard.knop">Bewaard en geschiedenis</button>
+      <a href="bibliotheek.html" target="_blank" id="linkBibliotheek" data-t="bib.knop">Bibliotheek</a>
       <a href="opties.html" target="_blank" id="linkInstellingen" data-t="instellingen">Instellingen</a>
     </nav>
   </header>
@@ -295,6 +296,11 @@
             <input type="search" id="binnenResultaten" placeholder="Zoeken binnen de resultaten (fiches, rechtscollege, rolnummer)" data-t-placeholder="binnen.plaatshouder"></label>
         </div>
         <div id="filtersVerborgen" class="filtergroep"></div>
+        <div class="keuze-balk" role="group" aria-label="Selectie" data-t-aria="r.selectie">
+          <label class="rij"><input type="checkbox" id="kiesAlles"> <span data-t="r.kiesAlles">Alles selecteren</span></label>
+          <span id="kiesAantal" class="zacht klein" aria-live="polite"></span>
+          <button type="button" id="knopDownloadSel" class="klein" data-t="r.downloadSel" disabled>Download selectie…</button>
+        </div>
       </div>
 
       <ol id="lijst" class="resultaten" aria-labelledby="resTitel"></ol>
@@ -373,6 +379,11 @@
   <script src="../shared/citaat.js"></script>
   <script src="../shared/markeringen.js"></script>
   <script src="../shared/opslag.js"></script>
+  <script src="../shared/ophalen.js"></script>
+  <script src="../shared/bibliotheek.js"></script>
+  <script src="../shared/zip.js"></script>
+  <script src="../shared/uitvoer.js"></script>
+  <script src="download.js"></script>
   <script src="keuzelijst.js"></script>
   <script src="wetboeklijst.js"></script>
   <script src="rondleiding.js"></script>

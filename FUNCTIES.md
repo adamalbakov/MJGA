@@ -513,11 +513,11 @@ uit). Status: ✔ = gebouwd.
   NL↔FR-woordenlijst (A1 10) naar voren gehaald.
 - R 3. ✔ Markeren met kleuren en eigen betekenis, notitie per markering, per ECLI bewaard en robuust
   verankerd, ook in tweetalige weergave en naast de conclusie, overzicht, export als citaten (C 55–60).
-- R 4. Offline bibliotheek (IndexedDB) met volledige tekst, automatisch geordend met vaste regels,
+- R 4. ✔ Offline bibliotheek (IndexedDB) met volledige tekst, automatisch geordend met vaste regels,
   zelf herschikken ("handmatig" wordt onthouden), doorzoekbaar, export/back-up, ongedaan maken (F 73–74).
 - R 5. ✔ Marges en tekstbreedte in de leesweergave (schuifregelaar + snelkeuzes, marges, ruimte tussen
   alinea's), overal toegepast.
-- R 6. Meerdere resultaten selecteren en downloaden (zip met vaste namen of één gebundelde pdf met
+- R 6. ✔ Meerdere resultaten selecteren en downloaden (zip met vaste namen of één gebundelde pdf met
   inhoudstafel), volgens de regels van L 107–112.
 - R 7. ✔ Citaten cursiveren in beslissingen (alle soorten aanhalingstekens, geneste citaten,
   citaatblokken; apostroffen uitgesloten), uitschakelbaar.

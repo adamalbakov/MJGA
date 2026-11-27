@@ -145,6 +145,7 @@
         knop('focus', t('b.focus'), { 'aria-pressed': 'false', titel: t('b.focus.uitleg') }),
         taalGroep(),
         knop('zoeken', t('b.zoekscherm')),
+        knop('bibliotheek', t('b.bibliotheek')),
         knop('origineel', t('b.origineel'))),
       el('div', { klasse: 'lees-raster' },
         el('nav', { klasse: 'lees-toc', 'aria-label': t('b.inhoud') }),
@@ -1440,6 +1441,11 @@
         (async () => {
           const bewaard = (await JE.opslag.bewaardeBeslissingen()).some((b) => b.ecli === meta.ecli);
           if (bewaard) await JE.opslag.verwijderBeslissing(meta.ecli); else await JE.opslag.bewaarBeslissing(bewaarItem());
+          // Bibliotheek (R 4): met de volledige tekst, in de opslag van de extensie (via de achtergrond).
+          const b = { ...bewaarItem(), rolnummer: referentieItem().rolnummer, hofCode: meta.hofCode, type: meta.type, rechtsgebied: meta.rechtsgebied || '',
+            blokken: ((tekst && tekst.blokken) || []).map((x) => ({ soort: x.soort, tekst: x.tekst, inhoud: x.inhoud })), noten: (tekst && tekst.noten) || {} };
+          api.runtime.sendMessage({ type: 'je:bib', actie: bewaard ? 'verwijder' : 'bewaar', b }).catch(() => {});
+          if (!bewaard) meldKort(t('b.inBibliotheek'));
           toonBewaarStand();
         })();
       } else if (d.b === 'meerZoals') {
@@ -1495,6 +1501,7 @@
       }
       else if (d.b === 'meldingWeg2') { const mld = doelEl.closest('.lees-melding'); if (mld) mld.remove(); }
       else if (d.hdhof) { e.preventDefault(); openZoeken({ rechtscolleges: [d.hdhof], datumVan: d.hddat, datumTot: d.hddat }); }
+      else if (d.b === 'bibliotheek') api.runtime.sendMessage({ type: 'je:bib', actie: 'open' }).catch(() => {});
       else if (d.b === 'zoeken') openZoeken({});
       else if (d.b === 'wieCiteert') openZoeken({ ecli: meta.ecli, ecliAangehaald: true });
       else if (d.b === 'origineel') { document.body.classList.remove('je-herstijld'); toonTerugknop(); window.scrollTo(0, 0); }

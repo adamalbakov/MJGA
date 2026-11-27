@@ -24,7 +24,9 @@
       "src/shared/basis.js",
       "src/shared/patronen.js",
       "src/shared/juportal-adapter.js",
+      "src/shared/markeringen.js",
       "src/shared/opslag.js",
+      "src/shared/bibliotheek.js",
       "src/data/lettertypes.js",
       "src/background/achtergrond.js"
     ]

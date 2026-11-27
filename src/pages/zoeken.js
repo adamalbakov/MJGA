@@ -25,6 +25,7 @@
 
   /** Toestand van de pagina. */
   const s = {
+    gekozenR: new Set(), laatsteKies: -1, // selectie in de resultaten (L 107)
     inst: null,
     lijsten: null,
     z: ZV.leeg(),
@@ -1124,6 +1125,9 @@
       vb.map((h) => chip(h, { toonHof: h }, `${t('f.toon')}: ${h}`, { uit: true, terug: true }))] : null);
 
     const termen = ZV.zoektermen(r.z.expressie);
+    for (const e of [...s.gekozenR]) if (!r.items.some((x) => x.ecli === e)) s.gekozenR.delete(e);
+    s.zichtbaarR = items;
+    werkKeuzeBij();
     JE.vervang($('#lijst'), items.length ? items.map((x, i) => tekenItem(x, termen, i, meerdere))
       : (geladen ? el('li', { klasse: 'paneel zacht' }, t('res.geenFilter')) : null));
     JE.vervang($('#meerKnoppen'), r.delen.filter((d) => d.heeftVolgende).map((d) =>
@@ -1186,9 +1190,10 @@
     const datum = r.datum ? JE.isoNaarTekst(r.datum, JE.taal) : r.datumTekst;
     const naam = r.rechtscollege || r.hofCode;
     const zichtbaar = stand.open ? r.fiches.slice(0, stand.aantal) : [];
-    return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
+    return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}${s.gekozenR.has(r.ecli) ? ' gekozen' : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
       'aria-label': `${naam}, ${datum}${r.rolnummer ? ', ' + r.rolnummer : ''}` },
       el('div', { klasse: 'r-kop' },
+        el('input', { type: 'checkbox', klasse: 'r-kies', 'aria-label': t('r.kies', { naam: `${naam} ${datum}` }), checked: s.gekozenR.has(r.ecli) }),
         // De kopregel is de link naar de leesweergave van MJGA (punt 9).
         el('h3', null, el('a', { klasse: 'r-titel', href: beslissingLink(r, termen), target: '_blank', rel: 'noopener noreferrer', data: { open: '1' }, titel: t('r.titel.uitleg') },
           el('span', { klasse: 'r-naam' }, naam),
@@ -1451,6 +1456,18 @@
     setTimeout(() => { if (knopEl.isConnected) knopEl.textContent = oud; }, 2500);
   }
 
+  /** Selectie in de resultaten (L 107): teller, "alles selecteren", knop "Download selectie". */
+  function werkKeuzeBij() {
+    const n = s.gekozenR.size;
+    const zichtbaar = s.zichtbaarR || [];
+    $('#kiesAantal').textContent = n ? t('r.gekozen', { n }) : '';
+    $('#knopDownloadSel').disabled = !n;
+    $('#knopDownloadSel').hidden = !s.inst.beleid.exportToegestaan;
+    const alles = $('#kiesAlles');
+    alles.checked = n > 0 && zichtbaar.every((x) => s.gekozenR.has(x.ecli));
+    alles.indeterminate = n > 0 && !alles.checked;
+  }
+
   /** Naam ter plekke wijzigen (Enter = bewaren, Esc = annuleren). */
   function hernoem(soort, sleutel) {
     const naamEl = $(`#dlgBewaard [data-bw-naam="${soort}"][data-sleutel="${CSS.escape(sleutel)}"]`);
@@ -1583,6 +1600,33 @@
       if (li) s.actief = parseInt(li.dataset.i, 10);
     });
 
+    // Selectievakjes in de resultaten; Shift-klik selecteert een reeks (L 107).
+    $('#lijst').addEventListener('click', (e) => {
+      if (!e.target.matches || !e.target.matches('.r-kies')) return;
+      const li = e.target.closest('.resultaat');
+      const i = parseInt(li.dataset.i, 10);
+      const zichtbaar = s.zichtbaarR || [];
+      if (e.shiftKey && s.laatsteKies >= 0) {
+        for (let k = Math.min(s.laatsteKies, i); k <= Math.max(s.laatsteKies, i); k++) {
+          if (!zichtbaar[k]) continue;
+          if (e.target.checked) s.gekozenR.add(zichtbaar[k].ecli); else s.gekozenR.delete(zichtbaar[k].ecli);
+        }
+        tekenResultaten();
+      } else {
+        if (e.target.checked) s.gekozenR.add(li.dataset.ecli); else s.gekozenR.delete(li.dataset.ecli);
+        li.classList.toggle('gekozen', e.target.checked);
+        werkKeuzeBij();
+      }
+      s.laatsteKies = i;
+    });
+    $('#kiesAlles').addEventListener('change', (e) => {
+      for (const x of s.zichtbaarR || []) { if (e.target.checked) s.gekozenR.add(x.ecli); else s.gekozenR.delete(x.ecli); }
+      tekenResultaten();
+    });
+    $('#knopDownloadSel').addEventListener('click', () => {
+      const items = (s.res ? s.res.items : []).filter((x) => s.gekozenR.has(x.ecli));
+      JE.download.open(items, s.inst, { bron: 'resultaten' });
+    });
     document.addEventListener('click', async (e) => {
       const el = e.target.closest('button, a');
       if (!el) return;
@@ -1668,8 +1712,14 @@
           toonMelding(t('m.verborgen', { rc: r.rechtscollege }), 'ok', { duur: 5000 });
         } else if (d.actie === 'kopieer') kopieerReferentie(r);
         else if (d.actie === 'bewaar') {
-          if (s.bewaardeEcli.has(r.ecli)) { await JE.opslag.verwijderBeslissing(r.ecli); s.bewaardeEcli.delete(r.ecli); }
-          else { await JE.opslag.bewaarBeslissing(r); s.bewaardeEcli.add(r.ecli); toonMelding(t('m.beslissingBewaard'), 'ok', { duur: 3000 }); }
+          if (s.bewaardeEcli.has(r.ecli)) { await JE.opslag.verwijderBeslissing(r.ecli); s.bewaardeEcli.delete(r.ecli); await JE.bibliotheek.verwijder(r.ecli).catch(() => {}); }
+          else {
+            await JE.opslag.bewaarBeslissing(r); s.bewaardeEcli.add(r.ecli);
+            // Bibliotheek (R 4): meteen bewaren, de volledige tekst daarna ophalen (één verzoek, na deze klik).
+            await JE.bibliotheek.bewaar({ ...r, blokken: [] }).catch(() => {});
+            JE.ophalen.beslissing(r.ecli, r.taal).then((v) => JE.bibliotheek.bewaar({ ...r, ...v, ecli: r.ecli })).catch(() => {});
+            toonMelding(t('m.beslissingBewaardBib'), 'ok', { duur: 4000 });
+          }
           tekenResultaten();
           focusResultaat(s.actief);
         }

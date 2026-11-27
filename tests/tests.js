@@ -295,6 +295,25 @@
       '“Het middel faalt.” (Cass. 5 juni 2020, C.19.0550.F, punt 5.)\n[Kernoverweging] kern');
     gelijk('markeringen: eigen betekenis gaat voor', MK.betekenis('rood', { rood: 'Tegen de fiscus' }, tNL), 'Tegen de fiscus');
 
+    // ------------------------------------------------------------ R 4 / R 6: bibliotheek, zip en export
+    gelijk('zip: CRC-32 van "123456789"', JE.zip.crc32(new TextEncoder().encode('123456789')).toString(16), 'cbf43926');
+    const zipBlob = JE.zip.maak([{ naam: 'a/b:c.txt', data: 'hallo' }, { naam: 'a/b:c.txt', data: 'x' }]);
+    const zipBytes = new Uint8Array(await zipBlob.arrayBuffer());
+    gelijk('zip: begint met lokale kop en eindigt met einde centrale map', [zipBytes[0], zipBytes[1], zipBytes[zipBytes.length - 22], zipBytes[zipBytes.length - 21]], [0x50, 0x4b, 0x50, 0x4b]);
+    gelijk('zip: veilige en unieke namen', [JE.zip.veiligeNaam('../x/y.pdf', new Set()), (() => { const g = new Set(); JE.zip.veiligeNaam('a.pdf', g); return JE.zip.veiligeNaam('A.pdf', g); })()], ['-x-y.pdf', 'A (2).pdf']);
+    const bibS = JE.bibliotheek.schoon({ ecli: 'ECLI:BE:CASS:2020:ARR.20200605.1F.3', url: 'javascript:alert(1)', blokken: [{ soort: 'script', tekst: 'x', inhoud: [{ t: 'script', v: 'x' }, { t: '#', v: 'tekst' }, { t: 'a', href: 'javascript:x', k: [{ t: '#', v: 'link' }] }] }], dossiers: ['  A ', 'A', 5] });
+    gelijk('bibliotheek: zuiveren (soort, knopen, links, dossiers)', [bibS.url, bibS.blokken[0].soort, JSON.stringify(bibS.blokken[0].inhoud), bibS.dossiers, bibS.hofCode], ['', 'p', '[{"t":"#","v":"tekst"},{"t":"b","k":[{"t":"#","v":"link"}]}]', ['A'], 'CASS']);
+    gelijk('bibliotheek: ongeldig ECLI geweigerd', JE.bibliotheek.schoon({ ecli: 'ECLI:BE:x' }), null);
+    const bibL = [{ ecli: 'a', hofCode: 'ORGNT', datum: '2024-01-01', tijd: 1, volgorde: null }, { ecli: 'b', hofCode: 'CASS', datum: '2010-01-01', tijd: 3, volgorde: null }, { ecli: 'c', hofCode: 'CASS', datum: '2020-01-01', tijd: 2, volgorde: null }];
+    gelijk('bibliotheek: automatisch = hoogste rechtscollege, dan nieuw → oud', JE.bibliotheek.sorteer(bibL, 'auto').map((x) => x.ecli), ['c', 'b', 'a']);
+    gelijk('bibliotheek: handmatig onthouden, rest automatisch erna', JE.bibliotheek.sorteer(bibL.map((x) => (x.ecli === 'a' ? { ...x, volgorde: 0 } : x)), 'handmatig').map((x) => x.ecli), ['a', 'c', 'b']);
+    gelijk('bibliotheek: zoeken zonder accenten, ook in notities', JE.bibliotheek.zoek([{ ecli: 'x', dossiers: [], blokken: [{ tekst: 'Het prêt à taux zéro' }] }, { ecli: 'y', dossiers: [], blokken: [] }], 'PRET zero', {}).map((x) => x.b.ecli).concat(JE.bibliotheek.zoek([{ ecli: 'y', dossiers: [], blokken: [] }], 'geheim', { y: 'geheime notitie' }).map((x) => x.b.ecli)), ['x', 'y']);
+    const instT = { citeerSjabloon: '{rechtscollege} {datum}, {rolnummer}.', afkortingen: {} };
+    gelijk('export: bestandsnaam in citeerwijze (L 108)', JE.uitvoer.bestandsnaam({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F', ecli: 'E' }, instT, '.pdf'), 'Cass. 2020-06-05 C.19.0550.F.pdf');
+    gelijk('export: GwH-nummer uit ECLI', JE.uitvoer.referentie({ rechtscollege: 'Grondwettelijk Hof', hofCode: 'GHCC', datum: '2021-01-14', ecli: 'ECLI:BE:GHCC:2021:ARR.005' }, instT), 'GwH 14 januari 2021, nr. 5/2021.');
+    waar('export: CSV met BOM en geen formules', (() => { const c = JE.uitvoer.csv([{ rechtscollege: '=HYPERLINK("x")', ecli: 'ECLI:BE:CASS:2020:ARR.1', datum: '2020-01-01' }], instT, ['a', 'b', 'c', 'd', 'e', 'f']); return c.startsWith(String.fromCharCode(0xfeff)) && c.includes(`"'=HYPERLINK(""x"")"`); })());
+    waar('export: HTML-bestand escapet de tekst', !JE.uitvoer.htmlBestand({ ecli: 'E', rechtscollege: '<script>', blokken: [{ soort: 'p', tekst: '<img onerror=x>', inhoud: [] }] }, instT, { gedownload: '', bron: '' }).includes('<img'));
+
     // ------------------------------------------------------------ R 17: links naar andere bronnen
     gelijk('links: Kamerstuk 54-2864/001 → pdf (vastgesteld patroon)', JE.links.kamerStuk('54', '2864', '001').url, 'https://www.dekamer.be/FLWB/PDF/54/2864/54K2864001.pdf');
     gelijk('links: Kamerstuk met nummer van 3 cijfers → geen link (niet vastgesteld)', JE.links.kamerStuk('55', '123', '001'), null);

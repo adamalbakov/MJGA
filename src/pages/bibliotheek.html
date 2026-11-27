@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Adam Albakov -->
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bibliotheek — MJGA</title>
+  <link rel="icon" href="../../icons/icoon-32.png">
+  <link rel="stylesheet" href="ontwerp.css">
+</head>
+<body class="je-ui">
+  <a class="sr" href="#bibZoek" data-t="bib.sprong">Naar het zoekveld van de bibliotheek</a>
+  <header class="kop">
+    <h1>MJGA <span data-t="bib.sub">· bibliotheek</span></h1>
+    <nav>
+      <a href="zoeken.html" data-t="opt.naarZoeken">Naar het zoekscherm</a>
+      <a href="opties.html" target="_blank" data-t="instellingen">Instellingen</a>
+    </nav>
+  </header>
+  <div id="melding" class="melding paginamelding" role="status" aria-live="polite" hidden></div>
+
+  <main class="bib">
+    <section class="paneel bib-balk" aria-label="Bibliotheek doorzoeken en ordenen" data-t-aria="bib.balk">
+      <label class="veld bib-zoek"><span data-t="bib.zoek">Zoeken in je bibliotheek (tekst, gegevens, dossiers en notities)</span>
+        <input type="search" id="bibZoek" placeholder="bv. abnormale voordelen" data-t-placeholder="bib.zoekVb"></label>
+      <label class="veld"><span data-t="bib.dossier">Dossier</span><select id="bibDossier"></select></label>
+      <label class="veld"><span data-t="bib.orde">Volgorde</span>
+        <select id="bibOrde">
+          <option value="auto" data-t="bib.orde.auto">automatisch (rechtscollege, dan datum)</option>
+          <option value="datum" data-t="bib.orde.datum">datum van de beslissing</option>
+          <option value="toegevoegd" data-t="bib.orde.toegevoegd">laatst toegevoegd</option>
+          <option value="handmatig" data-t="bib.orde.handmatig">handmatig (eigen volgorde)</option>
+        </select></label>
+      <div class="knoppen">
+        <button type="button" id="knopNieuwDossier" data-t="bib.nieuwDossier">Nieuw dossier</button>
+        <button type="button" id="knopBibExport" data-t="bib.export">Back-up maken</button>
+        <label class="knoplink"><span data-t="bib.import">Back-up terugzetten…</span> <input type="file" id="bibImport" accept=".json,application/json" class="verborgen-invoer"></label>
+      </div>
+    </section>
+
+    <div class="bib-selectie paneel" role="toolbar" aria-label="Selectie" data-t-aria="bib.selectie">
+      <label class="rij"><input type="checkbox" id="bibAlles"> <span data-t="bib.alles">Alles selecteren</span></label>
+      <span id="bibAantal" class="zacht klein"></span>
+      <button type="button" id="knopBibDownload" data-t="bib.download" disabled>Download selectie</button>
+      <label class="veld-inline"><span class="sr" data-t="bib.naarDossier">Naar dossier</span>
+        <select id="bibNaarDossier" disabled></select></label>
+      <button type="button" id="knopBibUitDossier" data-t="bib.uitDossier" disabled>Uit dit dossier halen</button>
+      <button type="button" id="knopBibWeg" class="gevaar" data-t="bib.weg" disabled>Verwijderen</button>
+    </div>
+
+    <p id="bibUitleg" class="hint" data-t="bib.uitleg">Je bibliotheek bevat de beslissingen die je bewaarde (knop "Bewaar" bij een beslissing of in de resultaten), met hun volledige tekst, ook zonder internet. Alles blijft in deze browser.</p>
+    <ol id="bibLijst" class="bib-lijst"></ol>
+  </main>
+
+  <dialog id="dlgLees" class="lees-dlg" aria-labelledby="leesTitel">
+    <div class="lees-dlg-kop"><h2 id="leesTitel"></h2><form method="dialog"><button data-t="sluiten">Sluiten</button></form></div>
+    <div id="leesInhoud" class="lees-dlg-tekst"></div>
+  </dialog>
+
+  <div id="ongedaan" class="ongedaan" role="status" aria-live="polite" hidden></div>
+
+  <script src="../shared/basis.js"></script>
+  <script src="../shared/teksten.js"></script>
+  <script src="../shared/patronen.js"></script>
+  <script src="../shared/juportal-adapter.js"></script>
+  <script src="../shared/citaat.js"></script>
+  <script src="../shared/markeringen.js"></script>
+  <script src="../shared/opslag.js"></script>
+  <script src="../shared/ophalen.js"></script>
+  <script src="../shared/bibliotheek.js"></script>
+  <script src="../shared/zip.js"></script>
+  <script src="../shared/uitvoer.js"></script>
+  <script src="download.js"></script>
+  <script src="bibliotheek.js"></script>
+</body>
+</html>
