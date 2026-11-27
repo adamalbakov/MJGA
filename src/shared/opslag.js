@@ -54,6 +54,7 @@ JE.opslag = (function () {
       thema: 'licht', // 'licht', 'sepia' of 'donker'
       noten: 'naast', // 'naast' of 'onderaan'
       autoMarkeringen: true,
+      printMarkeringen: true, // markeringen meedrukken (R 21)
       citaten: 'cursief', // citaten: 'cursief', 'kleur' (cursief met lichte kleur) of 'uit' (R 7) // kernoverwegingen bij Cassatie markeren
     },
     notitiesAan: true, // notitie per markering (R 3); uitschakelbaar door de gebruiker en door beleid

@@ -89,6 +89,7 @@
     $('#meldingGeenVertaling').checked = inst.meldingGeenVertaling !== false;
     $('#citeerConclusie').checked = inst.citeerConclusie !== false;
     $('#fisconetLinks').checked = inst.fisconetLinks === true;
+    $('#printMarkeringen').checked = inst.lezen.printMarkeringen !== false;
     if (!inst.beleid.extraBronnenToegestaan) { $('#fisconetLinks').checked = false; $('#fisconetLinks').disabled = true; }
     $('#linkTaal').value = inst.linkTaal || 'origineel';
     $('#fichesWeergave').value = ['alle', 'eerste', 'ingeklapt'].includes(inst.fichesWeergave) ? inst.fichesWeergave : 'alle';
@@ -116,6 +117,7 @@
         meldingGeenVertaling: $('#meldingGeenVertaling').checked,
         citeerConclusie: $('#citeerConclusie').checked,
         fisconetLinks: inst.beleid.extraBronnenToegestaan ? $('#fisconetLinks').checked : false,
+        lezen: { ...inst.lezen, printMarkeringen: $('#printMarkeringen').checked },
         linkTaal: $('#linkTaal').value,
         fichesWeergave: $('#fichesWeergave').value,
         aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),
@@ -174,6 +176,22 @@
       await JE.opslag.bewaarInstellingen({ verborgenRechtscolleges: inst.verborgenRechtscolleges });
       tekenVerborgen();
     });
+    // Zelftest (R 22): alleen na een klik.
+    $('#knopZelftest').addEventListener('click', async (e) => {
+      const knopZ = e.currentTarget;
+      knopZ.disabled = true;
+      JE.vervang($('#zelftest'), el('li', null, t('zt.bezig')));
+      try {
+        const r = await JE.zelftest.voerUit();
+        JE.vervang($('#zelftest'), r.uit.map((x) => el('li', { klasse: x.ok ? 'ok-tekst' : 'fout-tekst' },
+          `${x.ok ? '✓' : '✗'} ${t(x.functie)}`, x.ok ? '' : ` — ${t(x.functie + '.gevolg')}${x.detail ? ` (${x.detail})` : ''}`)),
+          r.traag ? el('li', { klasse: 'let-op-tekst' }, t('zt.traag')) : null,
+          el('li', { klasse: 'zacht' }, r.uit.every((x) => x.ok) ? t('zt.alles') : t('zt.melden')));
+      } catch (fout) {
+        JE.vervang($('#zelftest'), el('li', { klasse: 'fout-tekst' }, t('opt.fout', { fout: fout.message })));
+      }
+      knopZ.disabled = false;
+    });
     // Markeringen en notities (R 3).
     $('#knopMkBewaar').addEventListener('click', async () => {
       const betekenissen = {};
@@ -195,6 +213,7 @@
       a.download = `MJGA-markeringen-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
+      await JE.opslag.bewaarInstellingen({ laatsteBackup: Date.now() });
     });
     $('#mkImport').addEventListener('change', async (e) => {
       const bestand = e.target.files && e.target.files[0];

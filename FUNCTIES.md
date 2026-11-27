@@ -545,8 +545,8 @@ uit). Status: ✔ = gebouwd.
 - R 19. ✔ Preciezer citeren: randnummers en overwegingen; Grondwettelijk Hof A- en B-paragrafen.
 - R 20. ✔ "Nieuw op Juportal" (vervangt E 71): laatst ingevoerde beslissingen, filters, gelezen
   markeren, één zoekopdracht per dag, gecachet.
-- R 21. Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.
-- R 22. Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
+- R 21. ✔ Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.
+- R 22. ✔ Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
   exporteren, ongedaan maken, "Wat is nieuw".
 - R 23. ✔ Naam overal alleen MJGA; de volledige naam enkel in het venster Hulp.
 - R 24. Daarna de overige fasen 4, 5 en 6 afwerken.

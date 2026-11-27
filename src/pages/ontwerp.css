@@ -713,11 +713,22 @@ dialog.lees-instellingen-dlg { max-height: 90vh; overflow: auto; }
 .lees-instellingen input[type="range"] { width: 100%; accent-color: var(--accent); }
 .lees-ai textarea { width: 100%; min-height: 4rem; }
 
+.print-kop { display: none; }
 @media print {
-  .lees-balk, .lees-toc, .lees-verwant, .lees-ref button { display: none !important; }
+  /* Afdrukweergave (R 21): alleen de beslissing, met de eigen marges, cursieve citaten en markeringen. */
+  .lees-balk, .lees-toc, .lees-verwant, .lees-ref button, .lees-selectiebalk, .mk-pop, .lees-melding, .duo-balk, .tt-balk, .lees-noten.naast { display: none !important; }
+  .print-kop { display: block; font: 9pt/1.4 system-ui, sans-serif; color: #444; border-bottom: 1px solid #bbb; padding-bottom: 2mm; margin: 0 0 4mm; }
+  &.lees { background: #fff; min-height: 0; }
   .lees-raster { display: block; padding: 0; }
-  .lees-blad { border: 0; padding: 0; }
+  .lees-blad { border: 0; padding: 0 var(--lees-marge-r, 0) 0 var(--lees-marge-l, 0); box-shadow: none; max-width: none; }
   .lees-blad details.blok:not([open]) { display: none; }
+  .lees-tekst-wrap.met-zijnoten { display: block; padding-right: 0; }
+  .lees-noten.onderaan { display: block !important; }
+  .lees-tekst mark.je-mk, .lees-tekst mark.term { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  &.lees[data-print-mk="uit"] .lees-tekst mark.je-mk { background: none !important; border: 0; }
+  .lees-tekst h2, .lees-tekst h3 { break-after: avoid; }
+  .lees-tekst p { orphans: 3; widows: 3; }
+  a.je-ext::after, a.je-zoek::after { content: none; }
 }
 } /* einde .je-ui */
 

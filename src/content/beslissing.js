@@ -61,6 +61,14 @@
   bouw();
 
   // ------------------------------------------------------------------ hulpfuncties
+  /** Korte melding met knop "Ongedaan maken" (R 22), 12 seconden. */
+  function meldOngedaan(tekstMelding, actie) {
+    const knopO = el('button', { type: 'button', klasse: 'klein' }, t('bib.ongedaan'));
+    const b = el('div', { klasse: 'je-terugknop je-ui', role: 'status' }, tekstMelding, ' ', knopO);
+    knopO.addEventListener('click', (e) => { if (!e.isTrusted) return; b.remove(); actie(); });
+    document.body.append(b);
+    setTimeout(() => b.remove(), 12000);
+  }
   function meldKort(tekstMelding) {
     const b = el('div', { klasse: 'je-terugknop', role: 'status' }, tekstMelding);
     document.body.append(b);
@@ -158,6 +166,7 @@
     koppel();
     zoekConclusie();
     onthoudTalen();
+    zetAfdruk();
     laadMarkeringen();
     herstelLeesplaats();
     toonLeesLaterStand();
@@ -1167,12 +1176,18 @@
       await JE.citaat.kopieer(tekstC, ecli === meta.ecli ? referentieUrl() : (mkInfo(ecli).url || ''));
       doelEl.textContent = t('bewaard.gekopieerd');
     } else if (d.b === 'mkWeg') {
+      const oudM = mkLijst(ecli).find((x) => x.id === id);
       await JE.opslag.verwijderMarkering(ecli, id);
       const lijst = mkLijst(ecli).filter((x) => x.id !== id);
       if (ecli === meta.ecli) s.mk = lijst; else s.mkAnder.set(ecli, lijst);
       sluitMkPop();
       toonAlleMarkeringen(true);
-      meldKort(t('mk.verwijderd'));
+      meldOngedaan(t('mk.verwijderd'), async () => {
+        const terug = await JE.opslag.bewaarMarkering(ecli, mkInfo(ecli), oudM);
+        if (!terug) return;
+        if (ecli === meta.ecli) s.mk = [...s.mk, terug]; else s.mkAnder.set(ecli, [...mkLijst(ecli), terug]);
+        toonAlleMarkeringen(true);
+      });
     } else if (d.b === 'mkSluit') sluitMkPop(true);
   }
 
@@ -1197,6 +1212,22 @@
     await JE.citaat.kopieer(tekstC, '');
     doelEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { doelEl.textContent = t('mk.kopieerAlle'); }, 2500);
+  }
+
+  // ------------------------------------------------------------------ afdrukken (R 21)
+  /**
+   * Referentie bovenaan en in de voettekst van elke afgedrukte pagina (paginamarge, Chrome 131+).
+   * De tekst komt uit de gelezen gegevens: in de CSS-tekenreeks worden aanhalingstekens, backslashes
+   * en regeleinden ontsnapt, zodat er niets anders dan tekst in de stijl terechtkomt.
+   */
+  function zetAfdruk() {
+    const ref = `${referentie()} ${referentieUrl()}`.trim();
+    root.prepend(el('p', { klasse: 'print-kop', 'aria-hidden': 'true' }, ref));
+    const cssTekst = ref.replace(/[\\"\n\r\u2028\u2029<>]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
+    let stijl = document.getElementById('je-print-stijl');
+    if (!stijl) { stijl = document.createElement('style'); stijl.id = 'je-print-stijl'; document.head.append(stijl); }
+    stijl.textContent = `@page { margin: 16mm 16mm 20mm; @bottom-left { content: "${cssTekst}"; font: 8pt sans-serif; color: #555; } @bottom-right { content: counter(page); font: 8pt sans-serif; color: #555; } }`;
+    root.dataset.printMk = inst.lezen.printMarkeringen === false ? 'uit' : 'aan';
   }
 
   // ------------------------------------------------------------------ fiscale artikels (R 10)

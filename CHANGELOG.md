@@ -93,6 +93,16 @@ automatische updates buiten die kanalen om).
   taal (Gent/Gand, Luik/Liège, …), "point 5", "av. gén." — voorstel, na te kijken. Franstalige namen
   van rechtscolleges worden herkend.
 
+### Stap 6 (R 21, 22)
+- Afdrukweergave: alleen de beslissing, met je eigen marges, cursieve citaten en (instelbaar)
+  markeringen; referentie bovenaan en in de voettekst van elke pagina (Chrome/Edge), paginanummer.
+- Zelftest in de instellingen: leest het zoekformulier en één bekende beslissing (er wordt niets
+  verstuurd) en meldt per functie wat werkt en wat getroffen is.
+- Melding als Juportal traag is (meer dan 45 s) of een onbekende fout geeft, met "Opnieuw proberen".
+- Maandelijkse herinnering om een back-up van bibliotheek en markeringen te maken.
+- "Ongedaan maken" na het verwijderen van een markering (en van beslissingen in de bibliotheek).
+- "Wat is nieuw" na elke update (één keer, in het zoekscherm).
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid

@@ -278,7 +278,11 @@ api.tabs.onRemoved.addListener(async (tabId) => {
 
 // Bij het starten van de browser en bij installatie/update: verlopen tijdelijke opslag wissen.
 api.runtime.onStartup.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
-api.runtime.onInstalled.addListener(() => { JE.opslag.opruimen().catch(() => {}); });
+api.runtime.onInstalled.addListener((details) => {
+  JE.opslag.opruimen().catch(() => {});
+  // Na een update (via de webwinkel of de IT-dienst): één keer "Wat is nieuw" tonen in het zoekscherm.
+  if (details && details.reason === 'update') JE.opslag.schrijf('watIsNieuw', api.runtime.getManifest().version).catch(() => {});
+});
 
 // Klik op het icoon (of de sneltoets Alt+Shift+M): eigen zoekscherm openen.
 api.action.onClicked.addListener(() => {

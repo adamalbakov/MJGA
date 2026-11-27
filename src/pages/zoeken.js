@@ -54,6 +54,7 @@
     s.gelezen = new Set(((await JE.opslag.lees('gelezen', [])) || []).filter((x) => typeof x === 'string'));
     werkNieuwKnopBij();
     JE.vertaalPagina(document);
+    setTimeout(() => toonHerinneringen().catch(() => {}), 1500);
     if (JE.taal === 'FR') {
       // Voorbeelden om aan te klikken, in het Frans.
       const fr = [['wet', 'art. 49 CIR 92'], ['tekst', 'saisie-arrêt'], ['rol', 'C.19.0550.F'], ['tekst', '"avantages anormaux ou bénévoles"']];
@@ -674,6 +675,9 @@
     d.opdrachtId = antw.opdrachtId;
     s.bezig = d;
     tekenResultaten();
+    // Juportal traag (R 22): na 45 s een melding met "Opnieuw proberen"; Juportal doet er normaal 15–25 s over.
+    clearTimeout(s.traagTimer);
+    s.traagTimer = setTimeout(() => { if (s.bezig === d) toonMelding(t('m.traag'), 'info', { knop: t('m.opnieuwZoeken'), bijKnop: () => zoek(true) }); }, 45000);
   }
 
   /** Resultaten van alle delen samenvoegen, zonder dubbels (zelfde ECLI). */
@@ -759,7 +763,7 @@
     } else if (b.code === 'tab') {
       toonMelding(t('m.tabGesloten'), 'fout', { knop: t('m.opnieuwZoeken'), bijKnop: () => zoek(true) });
     } else {
-      toonMelding(b.melding || t('m.onbekend'), 'fout', { oplossing: t('m.onbekendOplossing') });
+      toonMelding(b.melding || t('m.onbekend'), 'fout', { oplossing: t('m.onbekendOplossing'), knop: t('m.opnieuwZoeken'), bijKnop: () => zoek(true) });
     }
   }
 
@@ -1463,6 +1467,36 @@
     const oud = knopEl.textContent;
     knopEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { if (knopEl.isConnected) knopEl.textContent = oud; }, 2500);
+  }
+
+  // ================================================================ herinneringen (R 22)
+  /** "Wat is nieuw" na een update, en één keer per maand een herinnering om een back-up te maken. */
+  async function toonHerinneringen() {
+    const versie = await JE.opslag.lees('watIsNieuw', null);
+    if (versie) {
+      await JE.opslag.schrijf('watIsNieuw', null);
+      toonMelding(t('wn.melding', { versie: String(versie).slice(0, 20) }), 'ok', { knop: t('wn.knop'), bijKnop: openWatIsNieuw });
+      return;
+    }
+    const nu = Date.now(); const MAAND = 30 * 864e5;
+    if (!s.inst.backupHerinnerd) { await JE.opslag.bewaarInstellingen({ backupHerinnerd: nu }); return; }
+    if (nu - (s.inst.laatsteBackup || 0) < MAAND || nu - s.inst.backupHerinnerd < MAAND) return;
+    let aantal = 0;
+    try { aantal = (await JE.bibliotheek.alle()).length + Object.keys(await JE.opslag.alleMarkeringen()).length; } catch (e) { aantal = 0; }
+    if (!aantal) return;
+    s.inst.backupHerinnerd = nu;
+    await JE.opslag.bewaarInstellingen({ backupHerinnerd: nu });
+    toonMelding(t('m.backup'), 'info', { knop: t('m.backupKnop'), bijKnop: () => window.open('bibliotheek.html', '_blank') });
+  }
+  function openWatIsNieuw() {
+    const dlg = el('dialog', { 'aria-labelledby': 'wnTitel' },
+      el('h2', { id: 'wnTitel' }, t('wn.titel', { versie: JE.api.runtime.getManifest().version })),
+      el('ul', null, t('wn.lijst').split('|').map((x) => el('li', null, x.trim()))),
+      el('form', { klasse: 'onderaan' }, el('button', { type: 'button', klasse: 'primair' }, t('sluiten'))));
+    dlg.querySelector('button').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
   }
 
   // ================================================================ "Nieuw op Juportal" (R 20)

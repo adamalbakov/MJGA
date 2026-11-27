@@ -331,6 +331,11 @@
     gelijk('rechtsleer: na 2000 → geen link; kleine letters → geen link', [JE.rechtsleer.link('TFR', '2005'), JE.rechtsleer.link('rw', '1990')], [null, null]);
     waar('rechtsleer: patroon herkent "R.W" en "C&FP" (punt erna hoort bij het verwijzingspatroon)', ['R.W', 'RW', 'C&FP'].every((x) => new RegExp(`^(?:${JE.rechtsleer.patroon()})$`, 'u').test(x)));
 
+    // ------------------------------------------------------------ R 22: zelftest op een bewaarde beslissing
+    const zt = JE.zelftest.controleerBeslissing(await pagina('beslissing-cassatie-fr.html'));
+    gelijk('zelftest: herkent een cassatiearrest volledig', zt.filter((x) => !x.ok).map((x) => x.functie), []);
+    gelijk('zelftest: lege pagina → alles ✗', JE.zelftest.controleerBeslissing(new DOMParser().parseFromString('<p>x</p>', 'text/html')).filter((x) => x.ok).length, 0);
+
     // ------------------------------------------------------------ R 17: links naar andere bronnen
     gelijk('links: Kamerstuk 54-2864/001 → pdf (vastgesteld patroon)', JE.links.kamerStuk('54', '2864', '001').url, 'https://www.dekamer.be/FLWB/PDF/54/2864/54K2864001.pdf');
     gelijk('links: Kamerstuk met nummer van 3 cijfers → geen link (niet vastgesteld)', JE.links.kamerStuk('55', '123', '001'), null);
