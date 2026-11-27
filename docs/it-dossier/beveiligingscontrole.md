@@ -1,6 +1,6 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.6.0** · Datum / date: 2026-11-27 13:45 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.6.0** · Datum / date: 2026-11-27 13:47 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
 **Resultaat: alle 37 controles geslaagd. / Tous les contrôles réussis.**
 

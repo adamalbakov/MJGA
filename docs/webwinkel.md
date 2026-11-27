@@ -119,6 +119,6 @@ In het Engels, zoals het formulier ze verwacht.
 
 **Data usage:** tick nothing (the extension does not collect or use any user data). Certify the three statements (no selling, no unrelated use, no creditworthiness).
 
-**Privacy policy URL:** https://github.com/adamalbakov/MJGA/blob/main/PRIVACY.md
+**Privacy policy URL:** https://adamalbakov.github.io/MJGA/PRIVACY.html
 
 **Category:** Productivity (Werktuigen / Productiviteit) · **Language:** Dutch (and French in the description)
