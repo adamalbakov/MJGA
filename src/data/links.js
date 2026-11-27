@@ -18,6 +18,12 @@
  *     (arrest, conclusie, beschikkingen). Zoeklink.
  *   EHRM (HUDOC): het rechtstreekse adres (itemid) is niet af te leiden uit het verzoeknummer; daarom de
  *     zoekpagina met het verzoeknummer. Zoeklink.
+ *   Fisconetplus (FOD Financiën, R 10): https://www.minfin.fgov.be/myminfin-web/pages/public/fisconet/search/<nl|fr>/<zoekterm>
+ *     — vastgesteld 26-11-2026 (CLAUDE.md, sectie Fisconetplus). Zoeklink; aanhalingstekens en komma
+ *     samen geven een foutpagina, dus zonder aanhalingstekens. De juiste versie (aanslagjaar) kiest de
+ *     gebruiker op Fisconetplus zelf (de titelopbouw per versie is niet voor alle wetboeken nagegaan).
+ *   KU Leuven, tijdschriftarchieven (R 18): https://bib.kuleuven.be/rbib/collectie/archieven/<map> —
+ *     mappen overgenomen van de overzichtspagina (zie src/data/rechtsleer.js). Archiefpagina van het tijdschrift.
  * Dit is het enige bestand met adressen van andere servers; tools/controle.ps1 controleert dat.
  */
 var JE = (globalThis.JE = globalThis.JE || {});
@@ -48,5 +54,33 @@ JE.links = (function () {
     return { url: `https://hudoc.echr.coe.int/eng#{"appno":["${nr}"]}`, soort: 'zoeklink' };
   }
 
-  return { kamerStuk, hvj, ehrm };
+  /** Fiscale wetboeken (Juportal-label) → korte naam zoals in Fisconetplus-titels (NL/FR). */
+  const FISCAAL = {
+    'Wetboek van Inkomstenbelastingen': { NL: 'WIB 92', FR: 'CIR 92' },
+    'Wetboek van de belasting over de toegevoegde waarde': { NL: 'W.BTW', FR: 'C.TVA' },
+    'Wetboek der registratie-, hypotheek- en griffierechten': { NL: 'W.Reg.', FR: 'C.enr.' },
+    'Wetboek der successierechten': { NL: 'W.Succ.', FR: 'C.succ.' },
+    'Wetboek diverse rechten en taksen': { NL: 'WDRT', FR: 'CDTD' },
+  };
+  /** Zoeklinks naar Fisconetplus voor een fiscaal artikel: artikel en administratieve commentaar. */
+  function fisconet(artnr, wetLabel, taal) {
+    const w = FISCAAL[wetLabel];
+    const nr = String(artnr || '').replace(/\s+/g, ' ').trim();
+    if (!w || !/^[0-9][0-9a-z/.:]*(?: ?[a-z]+)?$/i.test(nr)) return null;
+    const tl = taal === 'FR' ? 'fr' : 'nl';
+    const kort = w[taal === 'FR' ? 'FR' : 'NL'];
+    const zoek = (term) => `https://www.minfin.fgov.be/myminfin-web/pages/public/fisconet/search/${tl}/${encodeURIComponent(term.replace(/"/g, ''))}`;
+    return {
+      artikel: { url: zoek(tl === 'fr' ? `Article ${nr} ${kort}` : `Artikel ${nr} ${kort}`), soort: 'zoeklink' },
+      commentaar: { url: zoek(tl === 'fr' ? `Commentaire article ${nr} ${kort}` : `Commentaar van artikel ${nr}, ${kort}`), soort: 'zoeklink' },
+    };
+  }
+
+  /** Archiefpagina van een tijdschrift bij de Rechtsbibliotheek KU Leuven (R 18, zie rechtsleer.js). */
+  function kuleuvenArchief(map) {
+    if (!/^[a-z0-9-]{2,40}$/.test(map || '')) return null;
+    return { url: `https://bib.kuleuven.be/rbib/collectie/archieven/${map}`, soort: 'zoeklink' };
+  }
+
+  return { kamerStuk, hvj, ehrm, fisconet, FISCAAL, kuleuvenArchief };
 })();

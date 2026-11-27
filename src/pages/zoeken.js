@@ -51,6 +51,8 @@
     JE.pasThemaToe(s.inst.thema);
     await laadTalenBekend();
     s.bewaardeEcli = new Set((await JE.opslag.bewaardeBeslissingen()).map((b) => b.ecli));
+    s.gelezen = new Set(((await JE.opslag.lees('gelezen', [])) || []).filter((x) => typeof x === 'string'));
+    werkNieuwKnopBij();
     JE.vertaalPagina(document);
     if (JE.taal === 'FR') {
       // Voorbeelden om aan te klikken, in het Frans.
@@ -1092,6 +1094,11 @@
     const meerdere = r.delen.length > 1;
     const bezig = !!s.bezig || r.delen.some((d) => !d.klaar);
     const totaal = r.delen.reduce((n, d) => n + d.totaal, 0);
+    // "Nieuw op Juportal" (R 20): na afloop onthouden welke beslissingen nieuw waren (voor het aantal op de knop).
+    if (s.nieuwModus && !bezig) {
+      s.nieuwModus = false;
+      JE.opslag.schrijf('nieuwLaatste', { tijd: Date.now(), eclis: r.items.map((x) => x.ecli).slice(0, 2000) }).then(werkNieuwKnopBij);
+    }
 
     let titel;
     if (!geladen && !totaal) titel = bezig ? t('res.bezig') : t('res.geen');
@@ -1190,7 +1197,8 @@
     const datum = r.datum ? JE.isoNaarTekst(r.datum, JE.taal) : r.datumTekst;
     const naam = r.rechtscollege || r.hofCode;
     const zichtbaar = stand.open ? r.fiches.slice(0, stand.aantal) : [];
-    return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}${s.gekozenR.has(r.ecli) ? ' gekozen' : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
+    const gelezen = s.gelezen && s.gelezen.has(r.ecli);
+    return el('li', { klasse: `resultaat${soort ? ' soort-' + soort : ''}${s.gekozenR.has(r.ecli) ? ' gekozen' : ''}${gelezen ? ' gelezen' : ''}`, data: { ecli: r.ecli, i }, tabindex: '0',
       'aria-label': `${naam}, ${datum}${r.rolnummer ? ', ' + r.rolnummer : ''}` },
       el('div', { klasse: 'r-kop' },
         el('input', { type: 'checkbox', klasse: 'r-kies', 'aria-label': t('r.kies', { naam: `${naam} ${datum}` }), checked: s.gekozenR.has(r.ecli) }),
@@ -1203,6 +1211,7 @@
         taalLabel(r),
         metVia ? (r.via || []).map((v) => el('span', { klasse: 'r-via' }, t('via.' + v))) : null,
         r.beschikbaar ? null : el('span', { klasse: 'niet-beschikbaar' }, t('r.nietBeschikbaar')),
+        gelezen ? el('span', { klasse: 'r-gelezen' }, t('r.gelezen')) : null,
         r.raadplegingen != null ? el('span', { klasse: 'r-raadpl' }, t('r.raadpl', { n: getal(r.raadplegingen) })) : null),
       !r.fiches.length ? el('p', { klasse: 'r-geenfiche' }, t('r.geenFiche')) : null,
       zichtbaar.length ? el('div', { klasse: 'r-fiches' }, zichtbaar.map((f, k) => tekenFiche(f, termen, k)),
@@ -1436,7 +1445,7 @@
   }
 
   function mkReferentie(info, nr) {
-    return JE.citaat.vanInfo(info, nr, { sjabloon: s.inst.citeerSjabloon, afkortingen: s.inst.afkortingen, taal: 'NL' }, (n) => t('cit.punt', { nr: n }));
+    return JE.citaat.vanInfo(info, nr, { sjabloon: s.inst.citeerSjabloon, afkortingen: s.inst.afkortingen, taal: 'NL' }, (n) => JE.citaat.punt(n));
   }
 
   async function kopieerMarkeringen(ecli, id, knopEl) {
@@ -1454,6 +1463,63 @@
     const oud = knopEl.textContent;
     knopEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { if (knopEl.isConnected) knopEl.textContent = oud; }, 2500);
+  }
+
+  // ================================================================ "Nieuw op Juportal" (R 20)
+  /** Gelezen markeren (A2 39): lokaal, enkel ECLI's, hoogstens 5000. */
+  async function markeerGelezen(eclis) {
+    for (const e of eclis) s.gelezen.add(e);
+    await JE.opslag.schrijf('gelezen', [...s.gelezen].slice(-5000));
+    werkNieuwKnopBij();
+  }
+  /** Aantal nieuwe (nog niet gelezen) beslissingen van de laatste keer "Nieuw op Juportal". */
+  async function werkNieuwKnopBij() {
+    const laatste = await JE.opslag.lees('nieuwLaatste', null);
+    const n = laatste && Array.isArray(laatste.eclis) ? laatste.eclis.filter((e) => !s.gelezen.has(e)).length : 0;
+    const k = $('#knopNieuw');
+    if (k) JE.vervang(k, t('nieuw.knop'), n ? [' ', el('span', { klasse: 'badge', 'aria-label': t('nieuw.aantal', { n }) }, String(n))] : null);
+  }
+  function datumMin(dagen) { const d = new Date(Date.now() - dagen * 864e5); return d.toISOString().slice(0, 10); }
+  /** Venster: periode, rechtsgebied, rechtscollege; zoeken pas na een klik op "Tonen" (regel 2). */
+  function openNieuw() {
+    const f = s.inst.nieuwFilter && typeof s.inst.nieuwFilter === 'object' ? s.inst.nieuwFilter : {};
+    const opties = (lijst, gekozen) => [el('option', { value: '' }, t('nieuw.alle')),
+      ((s.lijsten && s.lijsten[lijst]) || []).map((o) => el('option', { value: String(o.waarde) }, String(o.tekst).replace(/\s*-\s*\d[\d.]*\s*publicatie.*$/i, '')))];
+    const dlg = el('dialog', { klasse: 'download-dlg', 'aria-labelledby': 'nieuwTitel' },
+      el('h2', { id: 'nieuwTitel' }, t('nieuw.titel')),
+      el('p', { klasse: 'hint' }, t('nieuw.uitleg')),
+      el('fieldset', null, el('legend', null, t('nieuw.periode')),
+        ['7', '30', '90'].map((d) => el('label', { klasse: 'rij' }, el('input', { type: 'radio', name: 'dagen', value: d, checked: String(f.dagen || '7') === d }), ' ', t('nieuw.dagen', { n: d })))),
+      el('label', { klasse: 'veld' }, el('span', null, t('nieuw.rechtsgebied')), el('select', { name: 'rg' }, opties('rechtsgebieden'))),
+      el('label', { klasse: 'veld' }, el('span', null, t('nieuw.rechtscollege')), el('select', { name: 'rc' }, opties('rechtscolleges'))),
+      el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', name: 'onthoud', checked: true }), ' ', t('nieuw.onthoud')),
+      el('div', { klasse: 'knoppen' },
+        el('button', { type: 'button', klasse: 'primair', data: { nieuw: 'toon' } }, t('nieuw.toon')),
+        el('button', { type: 'button', data: { nieuw: 'gelezen' } }, t('nieuw.allesGelezen')),
+        el('button', { type: 'button', data: { nieuw: 'sluit' } }, t('sluiten'))));
+    document.body.append(dlg);
+    dlg.querySelector('select[name="rg"]').value = f.rg || '';
+    dlg.querySelector('select[name="rc"]').value = f.rc || '';
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', async (e) => {
+      const k = e.target.closest('button[data-nieuw]');
+      if (!k || !e.isTrusted) return;
+      if (k.dataset.nieuw === 'sluit') { dlg.close(); return; }
+      if (k.dataset.nieuw === 'gelezen') {
+        const laatste = await JE.opslag.lees('nieuwLaatste', null);
+        if (laatste && Array.isArray(laatste.eclis)) await markeerGelezen(laatste.eclis);
+        if (s.res) tekenResultaten();
+        dlg.close();
+        return;
+      }
+      const keuze = { dagen: dlg.querySelector('input[name="dagen"]:checked').value, rg: dlg.querySelector('select[name="rg"]').value, rc: dlg.querySelector('select[name="rc"]').value };
+      if (dlg.querySelector('input[name="onthoud"]').checked) { s.inst.nieuwFilter = keuze; await JE.opslag.bewaarInstellingen({ nieuwFilter: keuze }); }
+      dlg.close();
+      // Eén zoekopdracht via het echte formulier; dezelfde opdracht op dezelfde dag komt uit de tijdelijke opslag.
+      s.nieuwModus = true;
+      laadZoekopdracht({ ...ZV.leeg(), invoerVan: datumMin(Number(keuze.dagen) || 7), rechtsgebieden: keuze.rg ? [keuze.rg] : [], rechtscolleges: keuze.rc ? [keuze.rc] : [], sortering: 'DATEPUB', richting: 'DESC' }, true);
+    });
+    dlg.showModal();
   }
 
   /** Selectie in de resultaten (L 107): teller, "alles selecteren", knop "Download selectie". */
@@ -1878,6 +1944,11 @@
       toonMelding(t('m.bewaardSter', { naam }), 'ok', { duur: 6000, knop: t('m.bewaardBekijk'), bijKnop: () => openBewaard('zoek') });
     });
     $('#knopBewaardOpenen').addEventListener('click', () => openBewaard('zoek'));
+    $('#knopNieuw').addEventListener('click', openNieuw);
+    // Gelezen markeren bij het openen van een beslissing (ook middenklik).
+    const opent = (e) => { const a = e.target.closest && e.target.closest('a.r-titel, a.r-origineel'); if (a) { const li = a.closest('.resultaat'); if (li) { markeerGelezen([li.dataset.ecli]); li.classList.add('gelezen'); } } };
+    $('#lijst').addEventListener('click', opent);
+    $('#lijst').addEventListener('auxclick', opent);
     $('#knopGeschiedenis').addEventListener('click', () => openBewaard('gesch'));
     $('#knopBewaardeZoek').addEventListener('click', () => openBewaard('zoek'));
     window.addEventListener('hashchange', () => { const z = leesLink(); if (z) laadZoekopdracht(z); });

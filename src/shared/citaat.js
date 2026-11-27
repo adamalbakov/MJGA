@@ -15,29 +15,59 @@ var JE = (globalThis.JE = globalThis.JE || {});
 
 JE.citaat = (function () {
   const STANDAARD_SJABLOON = '{rechtscollege} {datum}, {rolnummer}.';
+  // Franse citeerwijze (R 13), VOORSTEL na te kijken: "Cass., 5 juin 2020, C.19.0550.F."
+  const STANDAARD_SJABLOON_FR = '{rechtscollege}, {datum}, {rolnummer}.';
+  let citeerTaal = 'NL';
+  /** Taal van de referenties (instelling "citeerTaal"): 'NL' of 'FR'. */
+  function zetTaal(x) { citeerTaal = x === 'FR' ? 'FR' : 'NL'; }
+  function taal() { return citeerTaal; }
+  /** "punt 5" / "point 5" in de taal van de referentie. */
+  function punt(nr) { return `${citeerTaal === 'FR' ? 'point' : 'punt'} ${nr}`; }
 
-  /** Regels: naam van het rechtscollege (zoals Juportal hem toont) → afkorting. */
+  /**
+   * Zetels van rechtscolleges: officiële Nederlandse en Franse naam (VOORSTEL, na te kijken).
+   * Alleen gebruikt om de plaatsnaam in de taal van de referentie te zetten.
+   */
+  const ZETELS = [
+    ['Antwerpen', 'Anvers'], ['Brussel', 'Bruxelles'], ['Gent', 'Gand'], ['Bergen', 'Mons'], ['Luik', 'Liège'],
+    ['Leuven', 'Louvain'], ['Brugge', 'Bruges'], ['Kortrijk', 'Courtrai'], ['Mechelen', 'Malines'], ['Tongeren', 'Tongres'],
+    ['Nijvel', 'Nivelles'], ['Doornik', 'Tournai'], ['Namen', 'Namur'], ['Aarlen', 'Arlon'], ['Dendermonde', 'Termonde'],
+    ['Ieper', 'Ypres'], ['Oudenaarde', 'Audenarde'], ['Veurne', 'Furnes'], ['Hoei', 'Huy'], ['Verviers', 'Verviers'],
+    ['Eupen', 'Eupen'], ['Hasselt', 'Hasselt'], ['Turnhout', 'Turnhout'], ['Charleroi', 'Charleroi'], ['Dinant', 'Dinant'],
+    ['Marche-en-Famenne', 'Marche-en-Famenne'], ['Neufchâteau', 'Neufchâteau'], ['Oost-Vlaanderen', 'Flandre orientale'],
+    ['West-Vlaanderen', 'Flandre occidentale'], ['Limburg', 'Limbourg'], ['Henegouwen', 'Hainaut'], ['Waals-Brabant', 'Brabant wallon'],
+    ['Luxemburg', 'Luxembourg'],
+  ];
+  function zetel(naam, tl) {
+    const n = JE.schoon(naam);
+    const rij = ZETELS.find(([nl, fr]) => nl.toLowerCase() === n.toLowerCase() || fr.toLowerCase() === n.toLowerCase());
+    return rij ? rij[tl === 'FR' ? 1 : 0] : n;
+  }
+
+  /**
+   * Regels: naam van het rechtscollege (zoals Juportal hem toont, NL of FR) → afkorting in de taal
+   * van de referentie. Alleen "Cass." is bevestigd door de gebruiker; al de rest is een VOORSTEL.
+   */
   const afkortingRegels = [
     { re: /^Hof van Cassatie$|^Cour de cassation$/i, afk: () => 'Cass.', bevestigd: true },
-    { re: /^Grondwettelijk Hof|^Cour constitutionnelle/i, afk: () => 'GwH' },
-    { re: /^Raad van State$|^Conseil d['’]État$/i, afk: () => 'RvS' },
-    { re: /^Hof van beroep (?:van |te )?(.+)$/i, afk: (m) => m[1] },
-    { re: /^Cour d['’]appel de (.+)$/i, afk: (m) => m[1] },
-    { re: /^Arbeidshof (?:van |te )?(.+)$/i, afk: (m) => `Arbh. ${m[1]}` },
-    { re: /^Arbeidsrechtbank (?:van |te )?(.+)$/i, afk: (m) => `Arbrb. ${m[1]}` },
-    { re: /^Ondernemingsrechtbank (?:van |te )?(.+)$/i, afk: (m) => `Ondern. ${m[1]}` },
-    { re: /^Rechtbank (?:van )?eerste aanleg (?:van |te )?(.+)$/i, afk: (m) => `Rb. ${m[1]}` },
-    { re: /^Vredegerecht (?:van |te )?(?:het kanton )?(.+)$/i, afk: (m) => `Vred. ${m[1]}` },
-    { re: /^Politierechtbank (?:van |te )?(.+)$/i, afk: (m) => `Pol. ${m[1]}` },
+    { re: /^Grondwettelijk Hof|^Cour constitutionnelle|^Arbitragehof|^Cour d['’]arbitrage/i, afk: (m, tl) => (tl === 'FR' ? 'C.C.' : 'GwH') },
+    { re: /^Raad van State$|^Conseil d['’]État$/i, afk: (m, tl) => (tl === 'FR' ? 'C.E.' : 'RvS') },
+    { re: /^(?:Hof van beroep (?:van |te )?|Cour d['’]appel d[e']\s?)(.+)$/i, afk: (m, tl) => zetel(m[1], tl) },
+    { re: /^(?:Arbeidshof (?:van |te )?|Cour du travail d[e']\s?)(.+)$/i, afk: (m, tl) => (tl === 'FR' ? `C. trav. ${zetel(m[1], tl)}` : `Arbh. ${zetel(m[1], tl)}`) },
+    { re: /^(?:Arbeidsrechtbank (?:van |te )?|Tribunal du travail d[e']\s?(?:u |e la |e l['’])?)(.+)$/i, afk: (m, tl) => (tl === 'FR' ? `Trib. trav. ${zetel(m[1], tl)}` : `Arbrb. ${zetel(m[1], tl)}`) },
+    { re: /^(?:(?:Nederlandstalige |Franstalige )?Ondernemingsrechtbank (?:van |te )?|Tribunal de l['’]entreprise (?:francophone |néerlandophone )?d[e']\s?(?:u |e la |e l['’])?)(.+)$/i, afk: (m, tl) => (tl === 'FR' ? `Entr. ${zetel(m[1], tl)}` : `Ondern. ${zetel(m[1], tl)}`) },
+    { re: /^(?:(?:Nederlandstalige |Franstalige )?Rechtbank (?:van )?eerste aanleg (?:van |te )?|Tribunal de première instance (?:francophone |néerlandophone )?d[e']\s?(?:u |e la |e l['’])?)(.+)$/i, afk: (m, tl) => (tl === 'FR' ? `Civ. ${zetel(m[1], tl)}` : `Rb. ${zetel(m[1], tl)}`) },
+    { re: /^(?:Vredegerecht (?:van |te )?(?:het kanton )?|Justice de paix d[eu']\s?(?:canton d[e']\s?)?)(.+)$/i, afk: (m, tl) => (tl === 'FR' ? `J.P. ${zetel(m[1], tl)}` : `Vred. ${zetel(m[1], tl)}`) },
+    { re: /^(?:Politierechtbank (?:van |te )?|Tribunal de police d[e']\s?)(.+)$/i, afk: (m, tl) => `Pol. ${zetel(m[1], tl)}` },
   ];
 
   /** Afkorting voor een rechtscollege; eigen afkortingen (instellingen) gaan voor. */
-  function afkorting(rechtscollege, eigen) {
+  function afkorting(rechtscollege, eigen, tl) {
     const naam = JE.schoon(rechtscollege);
     if (eigen && Object.prototype.hasOwnProperty.call(eigen, naam) && typeof eigen[naam] === 'string' && eigen[naam]) return eigen[naam];
     for (const r of afkortingRegels) {
       const m = r.re.exec(naam);
-      if (m) return r.afk(m);
+      if (m) return r.afk(m, tl || citeerTaal);
     }
     return naam;
   }
@@ -53,14 +83,16 @@ JE.citaat = (function () {
    * opties: { sjabloon, afkortingen (eigen), taal }.
    */
   function maak(item, opties) {
-    const o = opties || {};
-    const sjabloon = o.sjabloon || STANDAARD_SJABLOON;
+    const o = { ...(opties || {}) };
+    if (!o.taal || o.taal === 'NL') o.taal = citeerTaal;
+    // Wie het standaardsjabloon niet wijzigde, krijgt in het Frans het Franse standaardsjabloon.
+    const sjabloon = (!o.sjabloon || o.sjabloon === STANDAARD_SJABLOON) && o.taal === 'FR' ? STANDAARD_SJABLOON_FR : (o.sjabloon || STANDAARD_SJABLOON);
     // Grondwettelijk Hof en Raad van State: "nr." voor het arrestnummer ("GwH 16 december 2021,
     // nr. 184/2021"), zoals in het citeervoorbeeld van de gebruiker (R 19).
     let rol = JE.schoon(item.rolnummer);
     if (['GHCC', 'RVSCE'].includes(item.hofCode) && /^\d/.test(rol)) rol = `${o.taal === 'FR' ? 'n°' : 'nr.'} ${rol}`;
     const waarden = {
-      rechtscollege: afkorting(item.rechtscollege, o.afkortingen),
+      rechtscollege: afkorting(item.rechtscollege, o.afkortingen, o.taal),
       datum: datumVoorCitaat(item, o.taal),
       rolnummer: rol,
       ecli: item.ecli || '',
@@ -74,7 +106,7 @@ JE.citaat = (function () {
     if (item.nummer) tekst = tekst.replace(/\.?$/, `, ${JE.schoon(item.nummer)}.`);
     // Conclusie van het openbaar ministerie (alleen als die gepubliceerd is): vóór het slotpunt.
     if (item.conclusie && o.metConclusie !== false) {
-      tekst = tekst.replace(/\.?$/, `, concl. ${item.conclusie}.`);
+      tekst = tekst.replace(/\.?$/, `, ${o.taal === 'FR' ? 'concl.' : 'concl.'} ${item.conclusie}.`);
     }
     return tekst;
   }
@@ -89,6 +121,11 @@ JE.citaat = (function () {
     // Voornaam afkorten als die met een hoofdletter begint en er nog een familienaam volgt.
     const kort = delen.length > 1 && /^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(delen[0]) ? [delen[0][0] + '.', ...delen.slice(1)].join(' ') : delen.join(' ');
     const regel = JE.patronen.beslissing.agAfkorting.find(([re]) => re.test(titel || 'advocaat-generaal'));
+    if (citeerTaal === 'FR') {
+      // VOORSTEL, na te kijken: "av. gén. H. Modelman", "prem. av. gén.", "proc. gén."
+      const fr = /eerste|premier/i.test(titel || '') ? 'prem. av. gén.' : /procureur/i.test(titel || '') ? 'proc. gén.' : 'av. gén.';
+      return `${fr} ${kort}`;
+    }
     return `${regel ? regel[1] : 'adv.-gen.'} ${kort}`;
   }
 
@@ -122,5 +159,5 @@ JE.citaat = (function () {
     return true;
   }
 
-  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, vanInfo, kopieer, kopieerHtml, conclusieNaam };
+  return { STANDAARD_SJABLOON, STANDAARD_SJABLOON_FR, afkortingRegels, ZETELS, afkorting, maak, vanInfo, kopieer, kopieerHtml, conclusieNaam, zetTaal, taal, punt };
 })();

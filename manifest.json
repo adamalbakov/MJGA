@@ -95,6 +95,7 @@
         "src/shared/citaten.js",
         "src/shared/markeringen.js",
         "src/data/links.js",
+        "src/data/rechtsleer.js",
         "src/shared/juportal-adapter.js",
         "src/shared/citaat.js",
         "src/shared/opslag.js",

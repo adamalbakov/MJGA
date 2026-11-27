@@ -75,6 +75,24 @@ automatische updates buiten die kanalen om).
   annuleren, maximum 50 per keer, mislukte opnieuw proberen.
 - Geen externe bibliotheek nodig: zip-bestanden worden met eigen code gemaakt.
 
+### Stap 5 (R 10, 18, 20, 13)
+- Fiscale artikels (WIB 92, W.BTW, W.Reg., W.Succ., WDRT): klik opent een klein menu met
+  "Rechtspraak over dit artikel zoeken" en, na aanzetten (standaard uit), zoeklinks naar het artikel en
+  de administratieve commentaar op Fisconetplus, met een hint over het aanslagjaar uit de beslissing.
+  Niet gebouwd: rechtstreeks naar de juiste versie springen (vereist het ophalen van Fisconetplus-
+  pagina's, die alleen met JavaScript werken) en Justel (adresvorm niet betrouwbaar vastgesteld).
+- Rechtsleer: verwijzingen als "AFT 1983, 245" of "R.W. 1990-91, 123" (tot 2000) worden een link naar
+  het archief van dat tijdschrift bij de KU Leuven (open access); lijst van 164 tijdschriften
+  overgenomen van de overzichtspagina van de bibliotheek. Niet gebouwd: rechtstreeks het juiste nummer
+  en de juiste pagina openen (vereist het ophalen van de archiefpagina's, optionele toestemming).
+- "Nieuw op Juportal": knop in het zoekscherm; beslissingen van de laatste 7, 30 of 90 dagen
+  (invoerdatum), filter op rechtsgebied en rechtscollege (onthouden), aantal nog niet gelezen op de
+  knop, gelezen markeren (ook in gewone resultaten), "Alles als gelezen markeren".
+- Frans: citeerwijze te kiezen (NL of FR, "Cass., 5 juin 2020, C.19.0550.F."), Franse afkortingen van
+  rechtscolleges (C.C., C.E., C. trav., Trib. trav., Civ., Entr., J.P., Pol.) en zetels in de juiste
+  taal (Gent/Gand, Luik/Liège, …), "point 5", "av. gén." — voorstel, na te kijken. Franstalige namen
+  van rechtscolleges worden herkend.
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid

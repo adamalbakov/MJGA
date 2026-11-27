@@ -1,6 +1,6 @@
 # Beveiligingscontrole / Contrôle de sécurité
 
-Versie / version: **0.5.0** · Datum / date: 2026-11-27 12:57 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
+Versie / version: **0.5.0** · Datum / date: 2026-11-27 13:10 · Uitgevoerd met / exécuté avec: `tools\controle.ps1`
 
 **Resultaat: alle 37 controles geslaagd. / Tous les contrôles réussis.**
 
@@ -17,7 +17,7 @@ Versie / version: **0.5.0** · Datum / date: 2026-11-27 12:57 · Uitgevoerd met 
 | Manifest | Netwerk (connect-src) alleen eigen bestanden en Juportal | OK | 'self' https://juportal.be https://juportal.just.fgov.be |
 | Manifest | Firefox: data_collection_permissions = none | OK | none |
 | Manifest | Manifest V3 | OK |  |
-| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:1322, src\content\beslissing.js:1579, src\pages\opties.js:188, src\shared\uitvoer.js:94 |
+| Broncode | Nagekeken uitzonderingen (ter informatie) | OK | src\content\beslissing.js:1372, src\content\beslissing.js:1639, src\pages\opties.js:194, src\shared\uitvoer.js:94 |
 | Broncode | Geen eval / new Function | OK | geen treffers |
 | Broncode | Geen setTimeout/setInterval met tekst | OK | geen treffers |
 | Broncode | Geen innerHTML / outerHTML / insertAdjacentHTML / document.write | OK | geen treffers |
@@ -29,7 +29,7 @@ Versie / version: **0.5.0** · Datum / date: 2026-11-27 12:57 · Uitgevoerd met 
 | Broncode | Geen andere manieren om HTML te zetten (createContextualFragment, srcdoc, setHTMLUnsafe, parseHTMLUnsafe, XMLSerializer) | OK | geen treffers |
 | Broncode | Links alleen via JE.el / JE.veiligeLink (geen rechtstreekse .href = of setAttribute(href/src)) | OK | geen treffers |
 | Broncode | Geen adressen van andere servers in de code (behalve de links in src\data\links.js) | OK | geen treffers |
-| Broncode | Links naar andere bronnen alleen naar vaste adressen en zonder ophalen (src\data\links.js) | OK | adressen: curia.europa.eu, hudoc.echr.coe.int, www.dekamer.be |
+| Broncode | Links naar andere bronnen alleen naar vaste adressen en zonder ophalen (src\data\links.js) | OK | adressen: bib.kuleuven.be, curia.europa.eu, hudoc.echr.coe.int, www.dekamer.be, www.minfin.fgov.be |
 | Broncode | Geen inline scripts in de HTML | OK |  |
 | Broncode | Geen event-attributen (onclick=…) in de HTML | OK |  |
 | Broncode | Geen inline stijlen in de HTML | OK |  |
@@ -39,9 +39,9 @@ Versie / version: **0.5.0** · Datum / date: 2026-11-27 12:57 · Uitgevoerd met 
 | Lettertypes | Elk meegeleverd lettertype met licentietekst SIL OFL 1.1 | OK | 11 lettertypes |
 | Lettertypes | Alle lettertypebestanden uit de lijst aanwezig | OK | 25 bestanden |
 | Licentie | LICENSE bevat de GNU GPL versie 3 | OK |  |
-| Licentie | Elk eigen codebestand met SPDX-License-Identifier: GPL-3.0-or-later | OK | 43 bestanden |
+| Licentie | Elk eigen codebestand met SPDX-License-Identifier: GPL-3.0-or-later | OK | 44 bestanden |
 | Bibliotheken | Externe bibliotheken | OK | geen (geen package.json, geen meegeleverde bibliotheken) — npm audit niet van toepassing |
 | Tests | Alle scripts zonder syntaxfout | OK | OK |
-| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 262/262 geslaagd |
+| Tests | Automatische tests (tests\tests.html) | OK | TESTS: 272/272 geslaagd |
 
 Opmerking: een linter met beveiligingsregels (ESLint met eslint-plugin-security / no-unsanitized) vraagt Node.js; dit script voert de belangrijkste regels zelf uit. Remarque : un linter avec règles de sécurité (ESLint) nécessite Node.js ; ce script applique lui-même les règles principales.

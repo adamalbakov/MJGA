@@ -52,7 +52,7 @@
     const css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = '../src/pages/ontwerp.css';
     document.head.append(css);
-    for (const src of ['shared/basis.js', 'shared/teksten.js', 'shared/patronen.js', 'data/wetboeken.js', 'data/lettertypes.js', 'shared/citaten.js', 'shared/markeringen.js', 'data/links.js', 'shared/juportal-adapter.js', 'shared/citaat.js', 'shared/opslag.js', 'content/beslissing.js']) {
+    for (const src of ['shared/basis.js', 'shared/teksten.js', 'shared/patronen.js', 'data/wetboeken.js', 'data/lettertypes.js', 'shared/citaten.js', 'shared/markeringen.js', 'data/links.js', 'data/rechtsleer.js', 'shared/juportal-adapter.js', 'shared/citaat.js', 'shared/opslag.js', 'content/beslissing.js']) {
       await new Promise((ok, nok) => { const el = document.createElement('script'); el.src = '../src/' + src; el.onload = ok; el.onerror = () => nok(new Error(src)); document.body.append(el); });
     }
     await new Promise((r) => setTimeout(r, 1200));

@@ -28,6 +28,7 @@ JE.opslag = (function () {
     thema: 'systeem', // 'systeem', 'licht' of 'donker'
     rondleidingGezien: false,
     citeerSjabloon: '{rechtscollege} {datum}, {rolnummer}.',
+    citeerTaal: 'NL', // taal van de referenties: 'NL' ("Cass. 5 juni 2020, …") of 'FR' ("Cass., 5 juin 2020, …") (R 13)
     afkortingen: {}, // eigen afkortingen van rechtscolleges: { "Hof van beroep van Gent": "Gent" }
     favorieteRechtscolleges: ['1'], // waarden uit de Juportal-lijst; '1' = Hof van Cassatie
     verborgenRechtscolleges: [], // namen zoals in de resultaten, bv. "Raad van State"
@@ -35,6 +36,7 @@ JE.opslag = (function () {
     standaardZoekopdracht: null, // null = JE.zoekvraag.leeg()
     cacheDagen: 30, // tijdelijke opslag en zoekgeschiedenis automatisch wissen na zoveel dagen
     geschiedenisBijhouden: false, // laatste zoekopdrachten lokaal bijhouden: standaard UIT (review BR-07)
+    fisconetLinks: false, // links naar Fisconetplus bij fiscale artikels (R 10): standaard uit
     citeerConclusie: true, // "concl. adv.-gen. …" toevoegen als er een gepubliceerde conclusie is
     linkTaal: 'origineel', // taal van links naar Juportal: 'origineel', 'NL' of 'FR'
     fichesWeergave: 'alle', // fiches in de zoekresultaten: 'alle', 'eerste' of 'ingeklapt'
@@ -103,6 +105,7 @@ JE.opslag = (function () {
     // Beleid gaat voor op de eigen keuze van de gebruiker.
     if (!b.aiToegestaan) inst.aiKopieren = false;
     if (!b.notitiesToegestaan) inst.notitiesAan = false;
+    if (JE.citaat && JE.citaat.zetTaal) JE.citaat.zetTaal(inst.citeerTaal);
     return inst;
   }
   async function bewaarInstellingen(deel) {

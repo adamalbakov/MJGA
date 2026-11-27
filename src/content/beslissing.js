@@ -114,7 +114,7 @@
   /** Referentie; met nummer (randnummer, B-paragraaf) als dat gekend is (R 19). */
   function referentie(nr) {
     const item = referentieItem();
-    if (nr) item.nummer = /^[AB]\./.test(nr) ? nr : t('cit.punt', { nr });
+    if (nr) item.nummer = /^[AB]\./.test(nr) ? nr : JE.citaat.punt(nr);
     return JE.citaat.maak(item, { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL', metConclusie: inst.citeerConclusie });
   }
   function referentieUrl() { return linkUrl(JE.juportal.beslissingUrl(meta.ecli, paginaTaal)); }
@@ -405,6 +405,8 @@
       '(?<ehrm>(?:verzoekschrift|verzoek|requête|application)\\s+(?:nr\\.|n°|no\\.?)\\s*(?<ehrmnr>\\d{1,6}\\/\\d{2})(?!\\d))',
       // Parlementair stuk van de Kamer: "Parl.St. Kamer 2016-17, nr. 54-2864/001" → rechtstreeks (pdf).
       '(?<kamer>(?:Parl\\.\\s*St\\.|Gedr\\.\\s*St\\.|Doc\\.\\s*parl\\.)\\s*,?\\s*(?:Kamer|Ch(?:ambre|\\.))[^;:]{0,40}?(?:nr\\.|n°)\\s*(?<kzp>\\d{2})[-\\s]?(?<knr>\\d{4})\\/(?<kst>\\d{3}))',
+      // Rechtsleer (R 18): "AFT 1983, 245" → archief van het tijdschrift bij de KU Leuven (tot 2000).
+      `(?<rl>(?<![\\p{L}.])(?<rlafk>${JE.rechtsleer.patroon()})\\.?\\s*(?<rljaar>(?:19|20)\\d{2})(?:-(?:19|20)?\\d{2})?(?=\\s*(?:[,/)]|nr|n°)))`,
       // Afkorting van een wetboek zonder artikel: uitleg bij het aanwijzen (R 17).
       `(?<afk2>(?<![\\p{L}.])(?:${afkRe})(?![\\p{L}]))`,
     ];
@@ -448,6 +450,9 @@
           const l = g.hvj ? JE.links.hvj(g.hvj) : g.ehrm ? JE.links.ehrm(g.ehrmnr) : JE.links.kamerStuk(g.kzp, g.knr, g.kst);
           const bron = g.hvj ? 'curia' : g.ehrm ? 'hudoc' : 'kamer';
           if (l) nieuw = el('a', { klasse: `je-ext ${l.soort}`, href: l.url, target: '_blank', rel: 'noopener noreferrer', titel: t('b.link.' + l.soort, { bron: t('b.bron.' + bron) }) }, g.hvj || g.ehrm || g.kamer);
+        } else if (g.rl) {
+          const l = JE.links && JE.rechtsleer.link(g.rlafk, g.rljaar);
+          if (l) nieuw = el('a', { klasse: 'je-ext zoeklink', href: l.url, target: '_blank', rel: 'noopener noreferrer', titel: t('b.rechtsleer', { jaar: g.rljaar }) }, g.rl);
         } else if (g.afk2) {
           const wet = (afk.find(([a]) => new RegExp('^' + afkPatroon(a) + '$', 'i').test(g.afk2)) || [])[1];
           // Alleen echte afkortingen uitleggen, niet een naam die al voluit staat ("Grondwet").
@@ -1026,7 +1031,7 @@
   }
   function mkRef(ecli, nr) {
     if (ecli === meta.ecli) return referentie(nr);
-    return JE.citaat.vanInfo(mkInfo(ecli), nr, { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL' }, (n) => t('cit.punt', { nr: n }));
+    return JE.citaat.vanInfo(mkInfo(ecli), nr, { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL' }, (n) => JE.citaat.punt(n));
   }
 
   async function laadMarkeringen() {
@@ -1192,6 +1197,51 @@
     await JE.citaat.kopieer(tekstC, '');
     doelEl.textContent = t('bewaard.gekopieerd');
     setTimeout(() => { doelEl.textContent = t('mk.kopieerAlle'); }, 2500);
+  }
+
+  // ------------------------------------------------------------------ fiscale artikels (R 10)
+  function wetVan(afk) {
+    const n = (x) => String(x).replace(/\s+/g, '').toLowerCase();
+    for (const w of JE.wetboeken.lijst) if (w.afkortingen.some((a) => n(a) === n(afk))) return w.juportal;
+    return '';
+  }
+  /** Meest genoemde aanslagjaar in de tekst (alleen als hint voor de juiste versie op Fisconetplus). */
+  function aanslagjaarInTekst() {
+    const tel = new Map();
+    const tekstB = ((tekst && tekst.blokken) || []).map((b) => b.tekst).join(' ');
+    for (const re of P.aanslagjaar) for (const m of tekstB.matchAll(new RegExp(re.source, 'gi'))) tel.set(m[1], (tel.get(m[1]) || 0) + 1);
+    const beste = [...tel.entries()].sort((a, b) => b[1] - a[1])[0];
+    return beste ? beste[0] : '';
+  }
+  function sluitArtMenu() { const m = root && root.querySelector('.art-menu'); if (m) m.remove(); }
+  /** Klein menu bij een wetsartikel: rechtspraak zoeken; bij fiscale wetboeken ook Fisconetplus. */
+  function artikelMenu(a) {
+    sluitArtMenu();
+    const wet = wetVan(a.dataset.afk);
+    const zoekTekst = `art. ${a.dataset.art} ${a.dataset.afk}`;
+    const fiscaal = !!JE.links.FISCAAL[wet] && inst.beleid.extraBronnenToegestaan !== false;
+    if (!fiscaal) { openZoeken({ wetsartikelTekst: zoekTekst }); return; }
+    if (!a.dataset.menuId) a.dataset.menuId = 'm' + Math.random().toString(36).slice(2, 8);
+    const l = JE.links.fisconet(a.dataset.art, wet, paginaTaal === 'FR' ? 'FR' : 'NL');
+    const aj = aanslagjaarInTekst();
+    const ext = (link, label) => el('a', { klasse: 'je-ext zoeklink', href: link.url, target: '_blank', rel: 'noopener noreferrer' }, label);
+    const menu = el('div', { klasse: 'art-menu mk-pop', role: 'dialog', 'aria-label': a.textContent, data: { voor: a.dataset.menuId } },
+      el('p', { klasse: 'mk-betekenis' }, el('b', null, a.textContent)),
+      el('ul', { klasse: 'art-keuzes' },
+        el('li', null, el('button', { type: 'button', klasse: 'link', data: { artZoek: zoekTekst } }, t('art.rechtspraak'))),
+        inst.fisconetLinks === true && l ? [
+          el('li', null, ext(l.artikel, t('art.fisconet'))),
+          el('li', null, ext(l.commentaar, t('art.commentaar'))),
+        ] : null),
+      inst.fisconetLinks === true
+        ? el('p', { klasse: 'xs zacht' }, aj ? t('art.versieAj', { aj }) : t('art.versie'))
+        : el('div', null, el('p', { klasse: 'xs zacht' }, t('art.fisconetUit')), knop('fisconetAan', t('art.fisconetAanzetten'))),
+      el('div', { klasse: 'knoppen' }, knop('artSluit', t('mk.sluit'))));
+    root.append(menu);
+    const r = a.getBoundingClientRect(); const rr = root.getBoundingClientRect();
+    menu.style.top = `${r.bottom - rr.top + 6}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left - rr.left, rr.width - 340))}px`;
+    menu.querySelector('button, a').focus();
   }
 
   // ------------------------------------------------------------------ leesplaats, "Lees later", focus (R 17)
@@ -1413,6 +1463,7 @@
       const selNu = window.getSelection();
       if (mkEl && root.contains(mkEl) && (!selNu || selNu.isCollapsed) && !e.target.closest('a')) { openMarkering(mkEl); return; }
       if (!e.target.closest('.mk-pop')) sluitMkPop();
+      if (!e.target.closest('.art-menu') && !e.target.closest('a.je-art')) sluitArtMenu();
       const doelEl = e.target.closest('button, a');
       // Klik in een tweetalige rij (niet op een link): die rij blijft opgelicht (ook op aanraakschermen).
       const rij = !doelEl && e.target.closest && e.target.closest('.tt-rij');
@@ -1502,6 +1553,7 @@
       else if (d.b === 'meldingWeg2') { const mld = doelEl.closest('.lees-melding'); if (mld) mld.remove(); }
       else if (d.hdhof) { e.preventDefault(); openZoeken({ rechtscolleges: [d.hdhof], datumVan: d.hddat, datumTot: d.hddat }); }
       else if (d.b === 'bibliotheek') api.runtime.sendMessage({ type: 'je:bib', actie: 'open' }).catch(() => {});
+      else if (d.b === 'artSluit') sluitArtMenu();
       else if (d.b === 'zoeken') openZoeken({});
       else if (d.b === 'wieCiteert') openZoeken({ ecli: meta.ecli, ecliAangehaald: true });
       else if (d.b === 'origineel') { document.body.classList.remove('je-herstijld'); toonTerugknop(); window.scrollTo(0, 0); }
@@ -1510,7 +1562,15 @@
       } else if (d.spring) { e.preventDefault(); const k = root.querySelector('#' + CSS.escape(d.spring)); if (k) k.scrollIntoView({ block: 'start' }); }
       else if (d.term) springTerm(Number(d.term));
       else if (d.rol) { e.preventDefault(); openZoeken({ rolnummer: d.rol }); }
-      else if (d.art) { e.preventDefault(); openZoeken({ wetsartikelTekst: `art. ${d.art} ${d.afk}` }); }
+      else if (d.art) { e.preventDefault(); artikelMenu(doelEl); }
+      else if (d.artZoek) { sluitArtMenu(); openZoeken({ wetsartikelTekst: d.artZoek }); }
+      else if (d.b === 'fisconetAan') {
+        inst.fisconetLinks = true;
+        JE.opslag.bewaarInstellingen({ fisconetLinks: true });
+        const a = root.querySelector('.art-menu');
+        const bron = a && root.querySelector(`a.je-art[data-menu-id="${a.dataset.voor}"]`);
+        if (bron) artikelMenu(bron);
+      } else if (doelEl.closest('.art-menu') && doelEl.tagName === 'A') setTimeout(sluitArtMenu, 0);
       else if (d.noot) { e.preventDefault(); toonNoot(d.noot, doelEl); }
     });
     // Nummer en voetnoot lichten samen op (B 43).
@@ -1584,6 +1644,7 @@
     document.addEventListener('keydown', (e) => {
       if (!e.isTrusted) return;
       if (!document.body.classList.contains('je-herstijld') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && root.querySelector('.art-menu')) { sluitArtMenu(); return; }
       if (e.key === 'Escape' && root.querySelector('.mk-pop')) { sluitMkPop(true); return; }
       if (e.key === 'Escape' && root.classList.contains('focus') && !root.querySelector('dialog[open]')) { wisselFocus(false); return; }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('mark.je-mk')) { e.preventDefault(); openMarkering(e.target); return; }

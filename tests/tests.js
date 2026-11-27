@@ -314,6 +314,23 @@
     waar('export: CSV met BOM en geen formules', (() => { const c = JE.uitvoer.csv([{ rechtscollege: '=HYPERLINK("x")', ecli: 'ECLI:BE:CASS:2020:ARR.1', datum: '2020-01-01' }], instT, ['a', 'b', 'c', 'd', 'e', 'f']); return c.startsWith(String.fromCharCode(0xfeff)) && c.includes(`"'=HYPERLINK(""x"")"`); })());
     waar('export: HTML-bestand escapet de tekst', !JE.uitvoer.htmlBestand({ ecli: 'E', rechtscollege: '<script>', blokken: [{ soort: 'p', tekst: '<img onerror=x>', inhoud: [] }] }, instT, { gedownload: '', bron: '' }).includes('<img'));
 
+    // ------------------------------------------------------------ R 13: Franse citeerwijze (voorstel)
+    JE.citaat.zetTaal('FR');
+    gelijk('citeren FR: Cass., 5 juin 2020, C.19.0550.F.', JE.citaat.maak({ rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F' }, {}), 'Cass., 5 juin 2020, C.19.0550.F.');
+    gelijk('citeren FR: 1er + C.C. + n°', JE.citaat.maak({ rechtscollege: 'Grondwettelijk Hof', hofCode: 'GHCC', datum: '2021-07-01', rolnummer: '99/2021' }, {}), 'C.C., 1er juillet 2021, n° 99/2021.');
+    gelijk('citeren FR: zetels vertaald (voorstel)', ['Hof van beroep van Gent', 'Arbeidshof van Luik', 'Rechtbank eerste aanleg Oost-Vlaanderen', 'Ondernemingsrechtbank Gent', 'Tribunal de première instance de Liège'].map((x) => JE.citaat.afkorting(x)), ['Gand', 'C. trav. Liège', 'Civ. Flandre orientale', 'Entr. Gand', 'Civ. Liège']);
+    gelijk('citeren FR: punt → point', JE.citaat.punt('5'), 'point 5');
+    JE.citaat.zetTaal('NL');
+    gelijk('citeren NL: Franse naam → Nederlandse afkorting', ['Cour d\'appel de Liège', 'Cour du travail de Mons', 'Tribunal de l\'entreprise de Liège'].map((x) => JE.citaat.afkorting(x)), ['Luik', 'Arbh. Bergen', 'Ondern. Luik']);
+
+    // ------------------------------------------------------------ R 10 / R 18: Fisconetplus en rechtsleer
+    const fis = JE.links.fisconet('49', 'Wetboek van Inkomstenbelastingen', 'NL');
+    gelijk('Fisconetplus: zoeklink artikel (vastgesteld patroon, zonder aanhalingstekens)', fis.artikel.url, 'https://www.minfin.fgov.be/myminfin-web/pages/public/fisconet/search/nl/Artikel%2049%20WIB%2092');
+    gelijk('Fisconetplus: niet-fiscaal wetboek → geen link', JE.links.fisconet('1382', 'Burgerlijk Wetboek', 'NL'), null);
+    gelijk('rechtsleer: AFT 1983 → archief AFT', JE.rechtsleer.link('A.F.T.', '1983'), { url: 'https://bib.kuleuven.be/rbib/collectie/archieven/aft', soort: 'zoeklink' });
+    gelijk('rechtsleer: na 2000 → geen link; kleine letters → geen link', [JE.rechtsleer.link('TFR', '2005'), JE.rechtsleer.link('rw', '1990')], [null, null]);
+    waar('rechtsleer: patroon herkent "R.W" en "C&FP" (punt erna hoort bij het verwijzingspatroon)', ['R.W', 'RW', 'C&FP'].every((x) => new RegExp(`^(?:${JE.rechtsleer.patroon()})$`, 'u').test(x)));
+
     // ------------------------------------------------------------ R 17: links naar andere bronnen
     gelijk('links: Kamerstuk 54-2864/001 → pdf (vastgesteld patroon)', JE.links.kamerStuk('54', '2864', '001').url, 'https://www.dekamer.be/FLWB/PDF/54/2864/54K2864001.pdf');
     gelijk('links: Kamerstuk met nummer van 3 cijfers → geen link (niet vastgesteld)', JE.links.kamerStuk('55', '123', '001'), null);

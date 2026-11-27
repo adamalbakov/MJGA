@@ -491,6 +491,11 @@ dialog.download-dlg { width: min(40rem, 96vw); }
 .download-dlg progress { width: 100%; height: 0.8rem; }
 .download-dlg .knoppen { display: flex; flex-wrap: wrap; gap: var(--r2); margin-top: var(--r3); }
 .ok-tekst { color: var(--ok); }
+/* Artikelmenu (R 10), "Nieuw op Juportal" en gelezen (R 20) */
+.art-keuzes { list-style: none; padding: 0; margin: 0 0 var(--r2); display: flex; flex-direction: column; gap: 0.35rem; }
+.badge { display: inline-block; min-width: 1.3em; padding: 0 0.4em; border-radius: 999px; background: var(--accent); color: var(--knop-tekst, #fff); font-size: var(--t-xs); font-weight: 700; text-align: center; }
+.r-gelezen { font-size: var(--t-xs); color: var(--zacht); border: 1px solid var(--lijn); border-radius: 999px; padding: 0 0.5em; }
+.resultaat.gelezen .r-titel { color: var(--zacht); }
 @media (max-width: 700px) { .bib-balk { grid-template-columns: 1fr; } .bib-item { grid-template-columns: auto minmax(0, 1fr); } .bib-acties { grid-column: 2; justify-content: flex-start; } }
 
 /* ============================================================ 5c. tests */

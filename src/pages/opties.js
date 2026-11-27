@@ -34,6 +34,7 @@
 
   function voorbeeld() {
     const sj = $('#citeerSjabloon').value || JE.citaat.STANDAARD_SJABLOON;
+    JE.citaat.zetTaal($('#citeerTaal').value);
     JE.vervang($('#citeerVoorbeeld'), VOORBEELDEN.map((v, i) => [i ? el('br') : null, JE.citaat.maak(v, { sjabloon: sj, afkortingen: afk })]));
   }
 
@@ -73,6 +74,8 @@
     JE.vertaalPagina(document);
     afk = { ...(inst.afkortingen || {}) };
     $('#citeerSjabloon').value = inst.citeerSjabloon;
+    $('#citeerTaal').value = inst.citeerTaal === 'FR' ? 'FR' : 'NL';
+    $('#citeerTaal').addEventListener('change', voorbeeld);
     $('#cacheDagen').value = inst.cacheDagen;
     $('#geschiedenisBijhouden').checked = inst.geschiedenisBijhouden === true;
     $('#taal').value = inst.taal;
@@ -85,6 +88,8 @@
     $('#herstijlen').checked = inst.herstijlen !== false;
     $('#meldingGeenVertaling').checked = inst.meldingGeenVertaling !== false;
     $('#citeerConclusie').checked = inst.citeerConclusie !== false;
+    $('#fisconetLinks').checked = inst.fisconetLinks === true;
+    if (!inst.beleid.extraBronnenToegestaan) { $('#fisconetLinks').checked = false; $('#fisconetLinks').disabled = true; }
     $('#linkTaal').value = inst.linkTaal || 'origineel';
     $('#fichesWeergave').value = ['alle', 'eerste', 'ingeklapt'].includes(inst.fichesWeergave) ? inst.fichesWeergave : 'alle';
     $('#aiOpdrachten').value = (inst.aiOpdrachten || []).join('\n');
@@ -110,6 +115,7 @@
         herstijlen: $('#herstijlen').checked,
         meldingGeenVertaling: $('#meldingGeenVertaling').checked,
         citeerConclusie: $('#citeerConclusie').checked,
+        fisconetLinks: inst.beleid.extraBronnenToegestaan ? $('#fisconetLinks').checked : false,
         linkTaal: $('#linkTaal').value,
         fichesWeergave: $('#fichesWeergave').value,
         aiOpdrachten: $('#aiOpdrachten').value.split('\n').map((x) => x.trim()).filter(Boolean),
@@ -128,7 +134,7 @@
     });
     $('#citeerSjabloon').addEventListener('input', voorbeeld);
     $('#knopCiteerBewaar').addEventListener('click', async () => {
-      await JE.opslag.bewaarInstellingen({ citeerSjabloon: $('#citeerSjabloon').value.trim() || JE.citaat.STANDAARD_SJABLOON });
+      await JE.opslag.bewaarInstellingen({ citeerSjabloon: $('#citeerSjabloon').value.trim() || JE.citaat.STANDAARD_SJABLOON, citeerTaal: $('#citeerTaal').value });
       melding(t('opt.citeerBewaard'));
     });
     $('#knopCiteerStandaard').addEventListener('click', () => {

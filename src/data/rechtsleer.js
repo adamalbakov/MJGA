@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Adam Albakov
+/*
+ * MJGA — rechtsleer: tijdschriften in het open-access-archief van de KU Leuven (R 18).
+ *
+ * BRON: overzichtspagina "Tijdschriftarchieven" van de Rechtsbibliotheek KU Leuven,
+ * https://bib.kuleuven.be/rbib/collectie/archieven/tijdschriften (overgenomen op 27-11-2026):
+ * afkorting zoals op die pagina → map van het archief van dat tijdschrift. Na te kijken door de
+ * gebruiker. Het archief dekt volgens de bibliotheek ongeveer 1945–2000; welke jaargangen er per
+ * tijdschrift zijn, verschilt.
+ *
+ * Weggelaten omdat ze ook gewone woorden of afkortingen zijn (valse links): De, Fi, Or., Ors., PV, NV,
+ * DD, JL.
+ *
+ * Gebruik: een verwijzing als "AFT 1983, 245" wordt een gewone link naar de archiefpagina van dat
+ * tijdschrift (de gebruiker kiest daar het nummer). De extensie haalt niets op bij de KU Leuven.
+ */
+var JE = (globalThis.JE = globalThis.JE || {});
+
+JE.rechtsleer = (function () {
+  const BRON = 'Rechtsbibliotheek KU Leuven, Tijdschriftarchieven (27-11-2026)';
+  const ARCHIEF = [
+    ["Acc.Bedr.M.", "accbedrm"],
+    ["Act.Dr.", "anndrliege"],
+    ["AEDBF Cahiers", "aedbf"],
+    ["AFT", "aft"],
+    ["AJT", "ajt"],
+    ["AM", "am"],
+    ["Amén.", "amen"],
+    ["Ann.dr.Liège", "anndrliege"],
+    ["Ann.dr.Louvain", "anndrlouvain"],
+    ["Ann.Not.", "annnot"],
+    ["APT", "apt"],
+    ["Arbbl.", "arbbl"],
+    ["Arr.Cass.", "arrcass"],
+    ["Arr.RvS", "arrrvs"],
+    ["Balans", "balans"],
+    ["Bank Fin.", "bankfin"],
+    ["Bareel", "bareel"],
+    ["Baux", "baux"],
+    ["Bilan", "bilan"],
+    ["BJ", "bj"],
+    ["BRH", "tbh"],
+    ["BS Londen", "bslonden"],
+    ["BTSZ", "btsz"],
+    ["Bull. Contr", "bullcontr"],
+    ["Bull.Bel", "bullbel"],
+    ["C&FP", "cfp"],
+    ["Cah.dr.immo.", "cahdrimmo"],
+    ["CBF Jv", "cbfjv"],
+    ["CBR Jaarboek", "cbrjaarboek"],
+    ["CBRJaarboek", "cbrjaarboek"],
+    ["CDE", "cde"],
+    ["CDPK", "cdpk"],
+    ["Chr.D.S.", "sockron"],
+    ["Chron.not.", "chronnot"],
+    ["Chron.paix", "chronpaix"],
+    ["CJ", "cj"],
+    ["Con.M.", "conm"],
+    ["DAOR", "daor"],
+    ["DCCR", "dccr"],
+    ["De Gerechtsd.", "degerechtsd"],
+    ["De Verz.", "tverz"],
+    ["Delikt en Delinkwent", "dd"],
+    ["DIT", "dit"],
+    ["ETL", "etl"],
+    ["ExCrimi", "excrimi"],
+    ["Fatik", "fatik"],
+    ["Fisc.Act.", "fiscact"],
+    ["Fisc.Koer.", "fisckoer"],
+    ["Fiscoloog", "fiscoloog"],
+    ["FJF", "fjf"],
+    ["Fund.Rechtspr.", "fundrechtspr"],
+    ["HNJV", "njv"],
+    ["IRDI", "irdi"],
+    ["ISH", "ish"],
+    ["IUS", "ius"],
+    ["Jb. Energie", "jbenergie"],
+    ["Jb.Kred.", "jbkred"],
+    ["Jb.Mens.", "jbmens"],
+    ["Jb.Mil", "jbmil"],
+    ["Jb.RD", "jbrd"],
+    ["JCB", "tbh"],
+    ["JDF", "jdf"],
+    ["JLMB", "jlmb"],
+    ["Journ.proc.", "journproc"],
+    ["JT", "jt"],
+    ["JTDE", "jtde"],
+    ["JTT", "jtt"],
+    ["Juristenblad", "juristenblad"],
+    ["KCOWV Hand.", "kcowvhand"],
+    ["KCOWV Ord/Cou/Jur", "kcowv"],
+    ["Liga MR Nwsbrf", "tvmr"],
+    ["Limb.Rechtsl.", "limbrechtsl"],
+    ["Medi-ius", "medi-ius"],
+    ["MER", "mer"],
+    ["Metanoia", "metanoia"],
+    ["NFM", "nfm"],
+    ["Notariaat", "notariaat"],
+    ["Notarius", "notarius"],
+    ["P&B", "pb"],
+    ["Pas. I", "pas"],
+    ["Pas. II+III", "pas2"],
+    ["Pasin.", "pasin"],
+    ["PolitieJ.", "politiej"],
+    ["Politiejournaal", "politiej"],
+    ["Private Veiligheid", "pv"],
+    ["R.Cass.", "rcass"],
+    ["R.Soc.R.", "rechtsprsocr"],
+    ["RABG", "rabg"],
+    ["RACE", "race"],
+    ["RAE", "rae"],
+    ["RBDC", "rbdc"],
+    ["RCJB", "rcjb"],
+    ["RDI", "rdi"],
+    ["RDIDC", "rdidc"],
+    ["RDPC", "rdpc"],
+    ["RDUE", "rdue"],
+    ["RdW", "rdw"],
+    ["REDC", "redc"],
+    ["Rev.Adm.", "revadm"],
+    ["Rev.dr.b.", "revdrb"],
+    ["Rev.dr.commun.", "revdrcommun"],
+    ["Rev.dr.Etr.", "revdretr"],
+    ["Rev.dr.ULB", "revdrulb"],
+    ["Rev.Fisc.", "revfisc"],
+    ["RGAR", "rgar"],
+    ["RGEN", "rgen"],
+    ["RGF", "rgf"],
+    ["RHA", "rha"],
+    ["RJDA", "rjda"],
+    ["RJI", "rji"],
+    ["RMThemis", "rmt"],
+    ["RNB", "rnb"],
+    ["RPDB", "rpdb"],
+    ["RPS", "rps"],
+    ["RRD", "rrd"],
+    ["RSJB", "rsjb"],
+    ["RTB", "rtb"],
+    ["RTDCiv.", "rtdciv"],
+    ["RTDF", "rtdf"],
+    ["RW", "rw"],
+    ["SEW", "sew"],
+    ["Soc.Kron.", "sockron"],
+    ["Sport & Recht", "support"],
+    ["SupPORT", "support"],
+    ["T.Aann.", "taann"],
+    ["T.Agr.R", "tagrr"],
+    ["T.App.", "tapp"],
+    ["T.Fin.R.", "tfinr"],
+    ["T.Gem.", "tgem"],
+    ["T.Gez.", "tgez"],
+    ["T.Huur", "thuur"],
+    ["T.Not.", "tnot"],
+    ["T.Orde G.", "tordeg"],
+    ["T.Sport", "tsport"],
+    ["T.Verz.", "tverz"],
+    ["T.Vred.", "tvred"],
+    ["T.Vreemd.", "tvreemd"],
+    ["TAVW", "tavw"],
+    ["TBBR", "tbbr"],
+    ["TBH", "tbh"],
+    ["TBP", "tbp"],
+    ["Tegenspraak", "tegenspraak"],
+    ["TEP", "tep"],
+    ["TFR", "tfr"],
+    ["TGR", "tgr"],
+    ["TMR", "tmr"],
+    ["TOGOR", "togor"],
+    ["TORB", "torb"],
+    ["TSR", "tsr"],
+    ["Turnh.Rechtsl.", "turnhrechtsl"],
+    ["TvBR", "twvr"],
+    ["TvMR", "tvmr"],
+    ["TVV", "tvv"],
+    ["TWVR", "twvr"],
+    ["Verkeersrecht", "verkeersrecht"],
+    ["Versl.CSW", "verslcsw"],
+    ["VF", "vf"],
+    ["Vigiles", "vigiles"],
+    ["VJV", "vjv"],
+    ["Vl.T.Gez.", "tgez"],
+    ["VRGJb", "vrgjb"],
+    ["VVSR", "vvsr"],
+    ["W.Akte", "wakte"],
+    ["Winket", "winket"]
+  ];
+  const sleutel = (afk) => String(afk).replace(/[.\s]/g, ''); // hoofdlettergevoelig: "RW", niet "rw"
+  const kaart = new Map(ARCHIEF.map(([afk, map]) => [sleutel(afk), map]));
+  /** Map in het archief voor een afkorting (punten en spaties maken niet uit), of ''. */
+  function map(afk) { return kaart.get(sleutel(afk)) || ''; }
+  /** Link naar de archiefpagina van het tijdschrift, alleen voor jaargangen tot en met 2000. */
+  function link(afk, jaar) {
+    const m = map(afk);
+    if (!m || !(Number(jaar) >= 1900 && Number(jaar) <= 2000)) return null;
+    return JE.links.kuleuvenArchief(m);
+  }
+  /** Afkortingen voor het herkenningspatroon: met optionele punten en spaties, langste eerst. */
+  function patroon() {
+    const ontsnap = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return ARCHIEF.map(([afk]) => afk).sort((a, b) => b.length - a.length)
+      .map((afk) => [...afk.replace(/[.\s]/g, '')].map(ontsnap).join('\\.?\\s?')).join('|');
+  }
+  return { BRON, ARCHIEF, map, link, patroon };
+})();

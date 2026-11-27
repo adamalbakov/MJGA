@@ -98,7 +98,7 @@ if ($linksBestand) {
   $linkDomeinen = @([regex]::Matches($lt, 'https://([a-z0-9.-]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
   $linkOphalen = @(Zoek @($linksBestand) 'fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|new\s+Image')
 }
-$toegelatenLinks = @('www.dekamer.be', 'curia.europa.eu', 'hudoc.echr.coe.int')
+$toegelatenLinks = @('www.dekamer.be', 'curia.europa.eu', 'hudoc.echr.coe.int', 'www.minfin.fgov.be', 'bib.kuleuven.be')
 $vreemd = @($linkDomeinen | Where-Object { $toegelatenLinks -notcontains $_ })
 Uitkomst 'Broncode' 'Links naar andere bronnen alleen naar vaste adressen en zonder ophalen (src\data\links.js)' (($vreemd.Count -eq 0) -and ($linkOphalen.Count -eq 0)) ("adressen: " + ($linkDomeinen -join ', ') + $(if ($vreemd.Count) { ' — NIET TOEGELATEN: ' + ($vreemd -join ', ') } else { '' }) + $(if ($linkOphalen.Count) { ' — ophalen: ' + ($linkOphalen -join ', ') } else { '' }))
 # HTML: geen inline scripts, geen event-attributen, geen inline stijlen, geen externe bronnen

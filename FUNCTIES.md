@@ -526,12 +526,12 @@ uit). Status: ✔ = gebouwd.
   zoekterm gemarkeerd; instelling alle / eerste / ingeklapt; per resultaat "Fiches inklappen".
 - R 9. ✔ De kopregel van een resultaat is de link naar de leesweergave (Enter op een geselecteerd
   resultaat); "Openen op Juportal" verdwijnt; kleine link "Origineel op Juportal" (zonder leesweergave).
-- R 10. Fiscale wetsartikelen naar Fisconetplus (sectie Q) via een klein menu, optionele bron.
+- R 10. ✔ Fiscale wetsartikelen naar Fisconetplus (sectie Q) via een klein menu, optionele bron.
 - R 11. ✔ Zoekpaneel volgens variant A (meegroeiend zoekveld, knoppen voor operatoren, uitleg, ster
   om te bewaren, periode als schakelaar, actieve filters als labels, onderdelen met samenvatting).
 - R 12. ✔ Conclusie van het OM: knop bovenaan, één keer nagaan of ze bestaat, "Arrest en conclusie
   naast elkaar" (eigen inhoudstafels, apart scrollen, omwisselbaar, op smal scherm tabbladen).
-- R 13. Frans even volwaardig: Franse citeerwijze en afkortingen (voorstel, na te kijken),
+- R 13. ✔ Frans even volwaardig: Franse citeerwijze en afkortingen (voorstel, na te kijken),
   herkenning van alle Franstalige rechtscolleges, alles getest op Franse fixtures.
 - R 14. ✔ Privacyverklaring: zin over plakken in AI-diensten geschrapt (NL en FR).
 - R 15. ✔ "Bewaard en geschiedenis" met drie tabbladen (Zoekopdrachten, Beslissingen, Geschiedenis);
@@ -540,10 +540,10 @@ uit). Status: ✔ = gebouwd.
   sneltoets.
 - R 17. ✔ Lezen: verwijzingen klikbaar (rechtstreekse link of zoeklink, nooit een gok), afkortingen
   uitgelegd, leesplaats en "Lees later", focusmodus, twee beslissingen naast elkaar.
-- R 18. Rechtsleer naar het open-access-archief van KU Leuven (optionele bron, gecachet), anders
+- R 18. ✔ Rechtsleer naar het open-access-archief van KU Leuven (optionele bron, gecachet), anders
   zoeklink.
 - R 19. ✔ Preciezer citeren: randnummers en overwegingen; Grondwettelijk Hof A- en B-paragrafen.
-- R 20. "Nieuw op Juportal" (vervangt E 71): laatst ingevoerde beslissingen, filters, gelezen
+- R 20. ✔ "Nieuw op Juportal" (vervangt E 71): laatst ingevoerde beslissingen, filters, gelezen
   markeren, één zoekopdracht per dag, gecachet.
 - R 21. Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.
 - R 22. Betrouwbaarheid: zelftest, melding bij trage of onbereikbare Juportal, herinnering om te
