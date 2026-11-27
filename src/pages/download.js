@@ -22,7 +22,8 @@ JE.download = (function () {
    */
   function open(items, inst, opties) {
     const o = opties || {};
-    if (!items.length) return;
+    // Beleid van de IT-dienst (review BR6-03): export kan centraal uitgezet worden.
+    if (!items.length || !inst.beleid || inst.beleid.exportToegestaan === false) return;
     const dlg = el('dialog', { klasse: 'download-dlg', 'aria-labelledby': 'dlTitel' });
     const keuze = (naam, waarde, label, uitleg, aan) => el('label', { klasse: 'keuze-rij' },
       el('input', { type: 'radio', name: naam, value: waarde, checked: !!aan }), ' ',
@@ -36,7 +37,7 @@ JE.download = (function () {
         keuze('vorm', 'bundel', t('dl.bundel'), t('dl.bundel.uitleg')),
         keuze('vorm', 'refs', t('dl.refs'), t('dl.refs.uitleg')),
         keuze('vorm', 'csv', t('dl.csv'), t('dl.csv.uitleg')),
-        keuze('vorm', 'tekst', t('dl.tekst'), t('dl.tekst.uitleg'))),
+        inst.beleid.aiToegestaan !== false ? keuze('vorm', 'tekst', t('dl.tekst'), t('dl.tekst.uitleg')) : null),
       el('details', { klasse: 'dl-opties' }, el('summary', null, t('dl.opties')),
         el('label', { klasse: 'rij' }, el('input', { type: 'checkbox', name: 'conclusie' }), ' ', t('dl.conclusie')),
         el('label', { klasse: 'veld' }, el('span', null, t('dl.taal')),
@@ -161,8 +162,11 @@ ${delen.map((d) => d.html).join('\n')}
 <p class="kop">${JE.html(t('dl.bronTekst'))}</p></body></html>`;
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const adres = URL.createObjectURL(blob);
-      const venster = window.open(adres, '_blank'); // pagina zonder scripts (CSP default-src 'none')
-      if (!venster) JE.uitvoer.bewaarBestand(blob, `MJGA-bundel-${vandaag()}.html`);
+      // Openen zonder verband met deze pagina (noopener, review BR6-04); de pagina heeft geen scripts (CSP default-src 'none').
+      const a = document.createElement('a');
+      a.href = adres; // controle:nagekeken — blob-adres van een document dat de extensie zelf maakt
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(adres), 120000);
     }
 

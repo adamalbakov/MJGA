@@ -1031,7 +1031,9 @@
   // ------------------------------------------------------------------ markeringen (R 3, C 55–60)
   function notitiesAan() { return inst.notitiesAan !== false && inst.beleid.notitiesToegestaan !== false; }
   function mkBetekenis(k) { return JE.markeringen.betekenis(k, inst.markeerBetekenissen, t); }
-  function mkTitel(m) { return m.notitie && notitiesAan() ? `${mkBetekenis(m.kleur)} — ${m.notitie.slice(0, 200)}` : mkBetekenis(m.kleur); }
+  // De tekst van een notitie komt NOOIT in de Juportal-pagina (review BR6-02, beroepsgeheim): alleen
+  // de vermelding dat er een notitie is. Lezen en schrijven gebeurt op een pagina van de extensie.
+  function mkTitel(m) { return m.notitie && notitiesAan() ? `${mkBetekenis(m.kleur)} — ${t('mk.heeftNotitie')}` : mkBetekenis(m.kleur); }
   function mkLijst(ecli) { return ecli === meta.ecli ? s.mk : (s.mkAnder.get(ecli) || []); }
   /** Gegevens om de beslissing later te citeren (overzicht, export). */
   function mkInfo(ecli) {
@@ -1139,32 +1141,36 @@
   }
 
   /** Venstertje bij een markering: betekenis, kleur wijzigen, notitie, kopiëren, verwijderen. */
+  /** Alleen ECLI's waarvan we zelf markeringen geladen hebben (de pagina kan data-attributen wijzigen, BR6-06). */
+  function bekendEcli(ecli) { return ecli === meta.ecli || s.mkAnder.has(ecli); }
   function openMarkering(markEl) {
     sluitMkPop();
     const ecli = markEl.dataset.ecli; const id = markEl.dataset.mk;
+    if (!bekendEcli(ecli)) return;
     const m = mkLijst(ecli).find((x) => x.id === id);
     if (!m) return;
-    const notitie = notitiesAan() ? el('label', { klasse: 'veld mk-notitie' }, el('span', null, t('mk.notitie')),
-      el('textarea', { data: { mknotitie: '1' } }), el('span', { klasse: 'xs zacht' }, t('mk.notitieLet'))) : null;
-    const pop = el('div', { klasse: 'mk-pop', role: 'dialog', 'aria-label': t('mk.titel'), data: { mk: id, ecli } },
+    s.mkPop = { ecli, id: m.id };
+    const notitie = notitiesAan() ? el('div', { klasse: 'mk-notitie' },
+      el('p', { klasse: 'xs zacht' }, m.notitie ? t('mk.notitieAanwezig') : t('mk.notitieElders')),
+      knop('mkNotitie', m.notitie ? t('mk.notitieLezen') : t('mk.notitieSchrijven'))) : null;
+    const pop = el('div', { klasse: 'mk-pop', role: 'dialog', 'aria-label': t('mk.titel') },
       el('p', { klasse: 'mk-betekenis' }, el('span', { klasse: `mk-stip mk-${m.kleur}`, 'aria-hidden': 'true' }), ' ', el('b', null, mkBetekenis(m.kleur))),
       el('div', { klasse: 'mk-kleuren', role: 'group', 'aria-label': t('mk.kleur') },
         JE.markeringen.KLEUREN.map((k) => el('button', { type: 'button', klasse: `mk-stip mk-${k}`, data: { mkkleur: k }, 'aria-pressed': String(k === m.kleur), titel: mkBetekenis(k), 'aria-label': mkBetekenis(k) }))),
       notitie,
       el('div', { klasse: 'knoppen' }, knop('mkKopieer', t('mk.kopieer')), knop('mkWeg', t('mk.verwijder')), knop('mkSluit', t('mk.sluit'))));
-    if (notitie) notitie.querySelector('textarea').value = m.notitie;
     root.append(pop);
     const r = markEl.getBoundingClientRect();
     const rr = root.getBoundingClientRect();
     pop.style.top = `${r.bottom - rr.top + 8}px`;
     pop.style.left = `${Math.max(8, Math.min(r.left - rr.left, rr.width - 340))}px`;
-    (pop.querySelector('textarea') || pop.querySelector('button')).focus();
+    pop.querySelector('button').focus();
   }
 
   async function mkActie(d, doelEl) {
     const pop = doelEl.closest('.mk-pop');
-    if (!pop) return;
-    const ecli = pop.dataset.ecli; const id = pop.dataset.mk;
+    if (!pop || !s.mkPop || !bekendEcli(s.mkPop.ecli)) return;
+    const { ecli, id } = s.mkPop;
     if (d.mkkleur) {
       await wijzigMarkering(ecli, id, { kleur: d.mkkleur });
       toonAlleMarkeringen(true);
@@ -1190,6 +1196,11 @@
         toonAlleMarkeringen(true);
       });
     } else if (d.b === 'mkSluit') sluitMkPop(true);
+    else if (d.b === 'mkNotitie') {
+      // Notities op de pagina "Bewaard en geschiedenis → Markeringen" van de extensie (BR6-02).
+      sluitMkPop();
+      api.runtime.sendMessage({ type: 'je:bib', actie: 'markeringen' }).catch(() => {});
+    }
   }
 
   /** Inhoudstafel: mijn markeringen van deze beslissing (C 58), met sprong en export. */
@@ -1241,7 +1252,8 @@
   function zetAfdruk() {
     const ref = `${referentie()} ${referentieUrl()}`.trim();
     root.prepend(el('p', { klasse: 'print-kop', 'aria-hidden': 'true' }, ref));
-    const cssTekst = ref.replace(/[\\"\n\r\u2028\u2029<>]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
+    // Witte lijst (review BR6-05): letters, cijfers en gewone leestekens blijven; al de rest wordt een CSS-escape.
+    const cssTekst = ref.replace(/[^\p{L}\p{N} .,:;/_()°§'’-]/gu, (c) => `\\${c.codePointAt(0).toString(16)} `);
     let stijl = document.getElementById('je-print-stijl');
     if (!stijl) { stijl = document.createElement('style'); stijl.id = 'je-print-stijl'; document.head.append(stijl); }
     stijl.textContent = `@page { margin: 16mm 16mm 20mm; @bottom-left { content: "${cssTekst}"; font: 8pt sans-serif; color: #555; } @bottom-right { content: counter(page); font: 8pt sans-serif; color: #555; } }`;
@@ -1580,7 +1592,7 @@
         JE.opslag.bewaarInstellingen({ meldingGeenVertaling: false });
       }
       else if (d.mkmaak) maakMarkering(d.mkmaak);
-      else if (d.mkkleur || d.b === 'mkKopieer' || d.b === 'mkWeg' || d.b === 'mkSluit') mkActie(d, doelEl);
+      else if (d.mkkleur || d.b === 'mkKopieer' || d.b === 'mkWeg' || d.b === 'mkSluit' || d.b === 'mkNotitie') mkActie(d, doelEl);
       else if (d.b === 'mkAlles') kopieerAlleMarkeringen(doelEl);
       else if (d.mkspring) {
         const m = [...root.querySelectorAll(`mark.je-mk[data-mk="${CSS.escape(d.mkspring)}"]`)].find((x) => !x.closest('[hidden]'));
@@ -1635,18 +1647,6 @@
     window.addEventListener('resize', () => requestAnimationFrame(() => { zetBalkHoogte(); plaatsZijnoten(); planVolgLezen(); }));
     window.addEventListener('scroll', planVolgLezen, { passive: true });
     window.addEventListener('scroll', planLeesplaats, { passive: true });
-    // Notitie bij een markering: bewaren tijdens het typen (vertraagd).
-    root.addEventListener('input', (e) => {
-      if (!e.isTrusted || !e.target.dataset || !e.target.dataset.mknotitie) return;
-      const pop = e.target.closest('.mk-pop');
-      if (!pop || !notitiesAan()) return;
-      const waarde = e.target.value;
-      clearTimeout(s.mkTimer);
-      s.mkTimer = setTimeout(async () => {
-        const m = await wijzigMarkering(pop.dataset.ecli, pop.dataset.mk, { notitie: waarde });
-        if (m) for (const x of root.querySelectorAll(`mark.je-mk[data-mk="${CSS.escape(m.id)}"]`)) { x.title = mkTitel(m); x.classList.toggle('met-notitie', !!m.notitie); }
-      }, 600);
-    });
     zetBalkHoogte();
     root.addEventListener('change', (e) => {
       if (!e.isTrusted || !e.target.dataset || e.target.dataset.tt !== 'samen') return;

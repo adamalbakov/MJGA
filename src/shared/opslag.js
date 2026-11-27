@@ -185,6 +185,9 @@ JE.opslag = (function () {
 
   /** ALLE gegevens van de extensie wissen (instellingen, bewaard, geschiedenis, tijdelijke opslag). */
   async function allesWissen() {
+    // Ook de bibliotheek in IndexedDB (review BR6-01).
+    if (JE.bibliotheek && JE.bibliotheek.wisAlles) await JE.bibliotheek.wisAlles();
+    else if (globalThis.indexedDB) await new Promise((ok) => { const r = indexedDB.deleteDatabase('mjga'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
     await opslag().clear();
     try { if (JE.api.storage.session) await JE.api.storage.session.clear(); } catch (e) { /* niet beschikbaar in deze context */ }
   }
@@ -287,6 +290,9 @@ JE.opslag = (function () {
   /** Back-up terugzetten (C 60): samenvoegen (zelfde id wordt overschreven) of vervangen. */
   async function zetMarkeringenTerug(data, vervangen) {
     const nieuw = JE.markeringen.schoonAlles(data);
+    const b = await beleid();
+    const inst = await lees('instellingen', {});
+    if (!b.notitiesToegestaan || inst.notitiesAan === false) for (const v of Object.values(nieuw)) v.items = v.items.map((x) => ({ ...x, notitie: '' }));
     const alles = vervangen ? {} : await alleMarkeringen();
     let aantal = 0;
     for (const [ecli, v] of Object.entries(nieuw)) {

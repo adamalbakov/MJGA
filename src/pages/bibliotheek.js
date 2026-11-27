@@ -194,6 +194,7 @@
   }
 
   async function exporteer() {
+    if (s.inst.beleid.exportToegestaan === false) throw new Error(t('bib.exportUit'));
     const data = { soort: 'MJGA-bibliotheek', versie: 1, tijd: new Date().toISOString(), dossiers: dossiers(), beslissingen: await JE.bibliotheek.alle(), markeringen: await JE.opslag.alleMarkeringen() };
     JE.uitvoer.bewaarBestand(JSON.stringify(data), `MJGA-bibliotheek-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
     await JE.opslag.bewaarInstellingen({ laatsteBackup: Date.now() });

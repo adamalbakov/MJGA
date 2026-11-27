@@ -40,7 +40,7 @@ JE.uitvoer = (function () {
   function csv(items, inst, koppen) {
     const cel = (v) => {
       let s = String(v == null ? '' : v);
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // geen formules laten uitvoeren in Excel
+      if (/^[\s]*[=+\-@]|^[\t\r\n]/.test(s)) s = "'" + s; // geen formules laten uitvoeren in Excel (ook na witruimte)
       return `"${s.replace(/"/g, '""')}"`;
     };
     const rijen = [koppen.map(cel).join(';')];

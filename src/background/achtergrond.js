@@ -104,7 +104,7 @@ function vormOk(bericht) {
     case 'je:resultaten': return isObject(bericht.data) && Array.isArray(bericht.data.resultaten) && bericht.data.resultaten.length <= 1000;
     case 'je:fout': return (bericht.melding == null || typeof bericht.melding === 'string') && (bericht.code == null || typeof bericht.code === 'string');
     case 'je:lettertype': return typeof bericht.id === 'string' && bericht.id.length < 40;
-    case 'je:bib': return ['bewaar', 'verwijder', 'bevat', 'open'].includes(bericht.actie) && (bericht.actie === 'open' || (isObject(bericht.b) && /^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(bericht.b.ecli || '') && JSON.stringify(bericht.b).length < 3000000));
+    case 'je:bib': return ['bewaar', 'verwijder', 'bevat', 'open', 'markeringen'].includes(bericht.actie) && (bericht.actie === 'open' || bericht.actie === 'markeringen' || (isObject(bericht.b) && /^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(bericht.b.ecli || '') && JSON.stringify(bericht.b).length < 3000000));
     case 'je:openZoeken': return bericht.z == null || (isObject(bericht.z) && JSON.stringify(bericht.z).length < 8000);
     default: return true;
   }
@@ -197,6 +197,10 @@ async function verwerk(bericht, afzender) {
     case 'je:bib': {
       // Bibliotheek (R 4): de leesweergave bewaart de gelezen tekst in de IndexedDB van de extensie
       // (nooit in de opslag van de Juportal-pagina). Alles wordt gezuiverd in JE.bibliotheek.schoon.
+      if (bericht.actie === 'markeringen') {
+        await api.tabs.create({ url: api.runtime.getURL('src/pages/zoeken.html?bewaard=mark'), index: afzender.tab ? afzender.tab.index + 1 : undefined });
+        return { ok: true };
+      }
       if (bericht.actie === 'open') {
         await api.tabs.create({ url: api.runtime.getURL('src/pages/bibliotheek.html'), index: afzender.tab ? afzender.tab.index + 1 : undefined });
         return { ok: true };

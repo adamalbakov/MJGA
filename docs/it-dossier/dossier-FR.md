@@ -88,6 +88,8 @@ uniquement vers juportal.be / juportal.just.fgov.be :
   du navigateur). Bouton **« Effacer toutes les données de l'extension »** dans les paramètres.
 - **Décisions enregistrées** (R 15) : uniquement les données pour les retrouver (ECLI, juridiction, date, numéro de rôle, nom choisi), en local, jusqu'à leur suppression par l'utilisateur.
 - **Surlignages et notes** (R 3) : par ECLI, le texte surligné avec un court extrait avant et après (pour retrouver l'emplacement), la couleur, le numéro du considérant et l'éventuelle note. En local, uniquement sur choix exprès de l'utilisateur (il surligne lui-même), jamais effacés automatiquement ; supprimés par « Effacer toutes les données ». Les notes peuvent être désactivées par l'utilisateur et par le service informatique (politique `notitiesToegestaan`) ; la désactivation efface les notes existantes. Chaque note porte l'avertissement de n'y mettre aucune donnée de contribuables (secret professionnel). Sauvegarde dans un fichier (JSON) uniquement sur clic de l'utilisateur ; à la restauration, le fichier est entièrement contrôlé comme une donnée non fiable (couleurs fixes, longueurs, forme de l'ECLI, liens uniquement vers Juportal).
+- **Tout effacer** (revue BR6-01) : « Effacer toutes les données de l'extension » efface aussi la bibliothèque dans IndexedDB.
+- **Navigation privée** (BR6-07) : bibliothèque, surlignages et notes sont aussi conservés dans une fenêtre de navigation privée lorsque l'utilisateur les enregistre expressément (pas le stockage temporaire ni l'historique).
 - **Bibliothèque** (R 4) : décisions enregistrées avec leur texte dans l'IndexedDB de l'extension (base `mjga`), jamais dans le stockage de la page Juportal : le mode lecture envoie la structure du texte par un message (`je:bib`) à l'arrière-plan, qui contrôle l'expéditeur et la forme et nettoie tout (champs fixes, longueurs, forme de l'ECLI, uniquement des nœuds de texte autorisés, liens uniquement https). Uniquement sur choix exprès (« Enregistrer ») ; jamais effacées automatiquement ; supprimées par « Effacer toutes les données » ou une par une. Sauvegarde dans un fichier sur clic ; restauration avec contrôle complet.
 - **Téléchargement d'une sélection** (R 6) : décisions récupérées une par une chez Juportal (pause de 1,5 s, d'abord le stockage temporaire, maximum 50 à la fois, annulation). Les fichiers sont créés localement (zip avec du code propre, sans bibliothèque externe) et enregistrés via une adresse blob et l'attribut `download` : **aucune** autorisation `downloads` nécessaire. Le document regroupé s'ouvre comme page locale sans scripts (CSP propre `default-src 'none'`). Pas de bibliothèque pdf : pdf officiels de Juportal lorsqu'ils existent, sinon HTML.
 - **Lire plus tard et position de lecture** (R 17) : liste « Lire plus tard » (mêmes données que les décisions enregistrées) ; position de lecture par ECLI (un simple pourcentage) dans le stockage temporaire, effacée automatiquement après le délai choisi ; jamais en fenêtre de navigation privée.
@@ -140,7 +142,7 @@ JavaScript propre et lisible, ni minifié ni obfusqué.
 - **Risques résiduels acceptés** (voir la revue, BR-10/11/12) : les liens externes `https:` dans le
   texte d'une décision (p. ex. liens ELI vers Justel) restent cliquables et s'ouvrent dans un nouvel
   onglet sans référent ; ce que l'extension affiche dans la page Juportal est visible pour les
-  scripts de Juportal (page partagée ; aucune donnée sensible n'y est affichée) ; les résultats
+  scripts de Juportal (page partagée). Depuis la revue de la version 0.6.0 (BR6-02), le texte des notes n'apparaît jamais dans la page de Juportal : les notes se lisent et s'écrivent uniquement sur une page de l'extension ; la page ne contient que le texte surligné (qui provient déjà de Juportal) et la mention « avec note ». Juportal peut toutefois voir quels passages sont surlignés et si une décision figure dans la bibliothèque (BR6-08) ; les résultats
   proviennent de Juportal et sont affichés uniquement comme texte, avec des liens restant sur Juportal.
 
 ## 6. Politiques de gestion (managed storage)
@@ -148,8 +150,8 @@ JavaScript propre et lisible, ni minifié ni obfusqué.
 | Clé | Type | Par défaut (sans politique) | Effet si `false` |
 |---|---|---|---|
 | `aiToegestaan` | booléen | `true` (mais la fonction elle-même est **désactivée** par défaut) | « Copier pour l'IA » et futures fonctions IA désactivées et non activables |
-| `notitiesToegestaan` | booléen | `true` | **Réservée** : les notes n'existent pas encore ; appliquée dès leur développement (phase 3) |
-| `extraBronnenToegestaan` | booléen | `true` (mais toutes les sources supplémentaires sont **désactivées** par défaut) | **Réservée** : les sources supplémentaires n'existent pas encore ; appliquée dès leur développement |
+| `notitiesToegestaan` | booléen | `true` | Notes sur les surlignages autorisées. `false` : pas de notes (boutons masqués, notes existantes non affichées, non restaurées depuis une sauvegarde et non exportées). |
+| `extraBronnenToegestaan` | booléen | `true` (mais toutes les sources supplémentaires sont **désactivées** par défaut) | Liens Fisconetplus (menu des articles, « Rechercher aussi sur »). `false` : ces liens disparaissent. Les simples liens vers curia, HUDOC, la Chambre et la KU Leuven n'en relèvent pas (encore) (BR6-08). |
 | `exportToegestaan` | booléen | `true` | Pas de téléchargement pdf par l'extension. Copier une référence ou un lien reste possible (ce n'est pas un export de fichiers). |
 
 Ce qui est **effectivement appliqué** aujourd'hui : `aiToegestaan` et `exportToegestaan` (pdf). Pour

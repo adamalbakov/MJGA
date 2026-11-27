@@ -55,6 +55,8 @@
     werkNieuwKnopBij();
     JE.vertaalPagina(document);
     setTimeout(() => toonHerinneringen().catch(() => {}), 1500);
+    // Vanuit een beslissing: meteen naar het overzicht van de markeringen (notities).
+    if (new URLSearchParams(location.search).get('bewaard') === 'mark') setTimeout(() => openBewaard('mark'), 300);
     if (JE.taal === 'FR') {
       // Voorbeelden om aan te klikken, in het Frans.
       const fr = [['wet', 'art. 49 CIR 92'], ['tekst', 'saisie-arrêt'], ['rol', 'C.19.0550.F'], ['tekst', '"avantages anormaux ou bénévoles"']];
@@ -1632,10 +1634,29 @@
             el('span', null, el('span', { klasse: `mk-stip mk-${m.kleur}`, titel: betekenis(m.kleur), 'aria-label': betekenis(m.kleur) }), ' ', `“${m.exact.replace(/\s+/g, ' ').trim().slice(0, 400)}”`),
             el('small', null, [betekenis(m.kleur), m.nr ? t('cit.punt', { nr: m.nr }) : '', m.taal].filter(Boolean).join(' · ')),
             notities && m.notitie ? el('small', { klasse: 'mk-notitie-tekst' }, m.notitie) : null),
+          notities ? el('button', { type: 'button', klasse: 'klein', data: { mkNotitie: g.ecli, mk: m.id } }, m.notitie ? t('mk.notitieWijzig') : t('mk.notitieSchrijven')) : null,
           el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: g.ecli, mk: m.id } }, t('mk.kopieer')),
           el('button', { type: 'button', klasse: 'klein', data: { mkWeg: g.ecli, mk: m.id } }, t('mk.verwijder'))))),
         el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: g.ecli } }, t('mk.kopieerDeze')))),
       el('div', { klasse: 'bw-onder' }, el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: '*' } }, t('mk.kopieerAlleZicht'))));
+  }
+
+  /** Notitie bij een markering bewerken (alleen op deze pagina van de extensie, BR6-02). */
+  async function notitieBewerken(ecli, id, knopEl) {
+    const alles = await JE.opslag.alleMarkeringen();
+    const v = alles[ecli];
+    const m = v && v.items.find((x) => x.id === id);
+    if (!m) return;
+    const veld = el('textarea', { 'aria-label': t('mk.notitie') });
+    veld.value = m.notitie;
+    const bewaar = el('button', { type: 'button', klasse: 'klein primair' }, t('mk.notitieBewaar'));
+    const vak = el('div', { klasse: 'mk-notitie-bewerk' }, el('p', { klasse: 'xs let-op-tekst' }, t('mk.notitieLet')), veld, bewaar);
+    knopEl.replaceWith(vak);
+    veld.focus();
+    bewaar.addEventListener('click', async () => {
+      await JE.opslag.bewaarMarkering(ecli, v.info, { ...m, notitie: veld.value });
+      tekenBewaard();
+    });
   }
 
   function mkReferentie(info, nr) {
@@ -2097,6 +2118,8 @@
         tekenBewaard();
       } else if (d.mkKopieer) {
         kopieerMarkeringen(d.mkKopieer, d.mk || '', el);
+      } else if (d.mkNotitie) {
+        notitieBewerken(d.mkNotitie, d.mk, el);
       } else if (d.mkWeg) {
         await JE.opslag.verwijderMarkering(d.mkWeg, d.mk);
         toonMelding(t('mk.verwijderd'), 'ok', { duur: 3000 });

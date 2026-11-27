@@ -101,6 +101,8 @@ Browser van de gebruiker                                 Juportal (FOD Justitie)
   wissen"** in de instellingen.
 - **Bewaarde beslissingen** (R 15): alleen de gegevens om ze terug te vinden (ECLI, rechtscollege, datum, rolnummer, eigen naam), lokaal, tot de gebruiker ze verwijdert.
 - **Markeringen en notities** (R 3): per ECLI de gemarkeerde tekst met een stukje tekst ervoor en erna (om de plaats terug te vinden), de kleur, het nummer van de overweging en de eventuele notitie. Lokaal, alleen op uitdrukkelijke keuze van de gebruiker (hij markeert zelf), niet automatisch gewist; verdwijnen met "Alle gegevens wissen". Notities zijn uitschakelbaar door de gebruiker en door de IT-dienst (beleid `notitiesToegestaan`); uitzetten wist de bestaande notities. Bij elke notitie staat de waarschuwing dat er geen gegevens van belastingplichtigen in horen (beroepsgeheim). Back-up als bestand (JSON) alleen op klik van de gebruiker; bij terugzetten wordt het bestand als onbetrouwbare invoer volledig nagekeken (vaste kleuren, lengtes, ECLI-vorm, links alleen naar Juportal).
+- **Alles wissen** (review BR6-01): "Alle gegevens van de extensie wissen" wist ook de bibliotheek in IndexedDB.
+- **Incognito** (BR6-07): bibliotheek, markeringen en notities worden ook in een incognitovenster bewaard als de gebruiker ze uitdrukkelijk bewaart (tijdelijke opslag en geschiedenis niet).
 - **Bibliotheek** (R 4): bewaarde beslissingen met hun tekst in IndexedDB van de extensie (database `mjga`), nooit in de opslag van de Juportal-pagina: de leesweergave stuurt de gelezen tekststructuur via een bericht (`je:bib`) naar de achtergrond, die afzender en vorm controleert en alles zuivert (vaste velden, lengtes, ECLI-vorm, alleen toegelaten tekstknopen, links alleen https). Alleen op uitdrukkelijke keuze ("Bewaar"); niet automatisch gewist; weg met "Alle gegevens wissen" of per beslissing. Back-up als bestand op klik; terugzetten met volledige controle.
 - **Downloaden van een selectie** (R 6): beslissingen één voor één opgehaald bij Juportal (pauze 1,5 s, eerst de tijdelijke opslag, maximum 50 per keer, annuleren). Bestanden worden lokaal gemaakt (zip met eigen code, zonder externe bibliotheek) en bewaard via een blob-adres en het `download`-kenmerk: **geen** `downloads`-recht nodig. Het gebundelde document opent als lokale pagina zonder scripts (eigen CSP `default-src 'none'`). Geen pdf-bibliotheek: officiële pdf's van Juportal waar die bestaan, anders HTML.
 - **Lees later en leesplaats** (R 17): lijst "Lees later" (zelfde gegevens als bewaarde beslissingen); leesplaats per ECLI (alleen een percentage) in de tijdelijke opslag, automatisch gewist na de ingestelde termijn; niet in een incognitovenster.
@@ -158,7 +160,7 @@ leesbare JavaScript, niet geminimaliseerd of geobfusceerd.
 - **Aanvaarde restrisico's** (zie de review, BR-10/11/12): externe `https:`-links in de tekst van
   een beslissing (bv. ELI-links naar Justel) blijven klikbaar en openen in een nieuw tabblad zonder
   verwijzer; wat de extensie in de Juportal-pagina toont, is zichtbaar voor de scripts van Juportal
-  (gedeelde pagina; er worden daar geen gevoelige gegevens getoond); de resultaten komen van
+  (gedeelde pagina). Sinds de review van 0.6.0 (BR6-02) komt de tekst van notities nooit in de Juportal-pagina: notities lees en schrijf je alleen op een pagina van de extensie; in de pagina staan enkel de gemarkeerde tekst (die al van Juportal komt) en de vermelding "met notitie". Juportal kan wel zien welke passages gemarkeerd zijn en of een beslissing in de bibliotheek staat (BR6-08); de resultaten komen van
   Juportal en worden enkel als tekst getoond, met links die op Juportal blijven.
 
 ## 6. Beheerinstellingen (managed storage)
@@ -166,8 +168,8 @@ leesbare JavaScript, niet geminimaliseerd of geobfusceerd.
 | Sleutel | Type | Standaard (geen beleid) | Effect bij `false` |
 |---|---|---|---|
 | `aiToegestaan` | boolean | `true` (maar de functie zelf staat standaard **uit**) | "Kopieer voor AI" en latere AI-functies uitgeschakeld en niet aan te zetten |
-| `notitiesToegestaan` | boolean | `true` | **Gereserveerd**: notities bestaan nog niet; wordt afgedwongen zodra ze gebouwd zijn (fase 3) |
-| `extraBronnenToegestaan` | boolean | `true` (maar alle extra bronnen staan standaard **uit**) | **Gereserveerd**: extra bronnen bestaan nog niet; wordt afgedwongen zodra ze gebouwd zijn |
+| `notitiesToegestaan` | boolean | `true` | Notities bij markeringen toegestaan. `false`: geen notities (knoppen verdwijnen, bestaande notities worden niet getoond, niet teruggezet uit een back-up en niet geëxporteerd). |
+| `extraBronnenToegestaan` | boolean | `true` (maar alle extra bronnen staan standaard **uit**) | Fisconetplus-links (artikelmenu, "Ook zoeken op"). `false`: die links verdwijnen. De gewone links naar curia, HUDOC, de Kamer en de KU Leuven vallen er (nog) niet onder (BR6-08). |
 | `exportToegestaan` | boolean | `true` | Geen pdf-download door de extensie. Kopiëren van een referentie of een link blijft mogelijk (dat is geen export van bestanden). |
 
 Wat vandaag **effectief afgedwongen** wordt: `aiToegestaan` en `exportToegestaan` (pdf). Bij elke
