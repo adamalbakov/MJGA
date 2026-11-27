@@ -21,6 +21,9 @@
   const t = (k, v) => JE.t(k, v);
   const P = JE.patronen;
   // Nummering van overwegingen (R 19): "1.", "5.2.", "A.1.1.", "B.5.2." (bovenaan: wordt al bij het opbouwen gebruikt).
+  // Rechtscollege in een verwijzing → waarde in de Juportal-lijst (1 = Cassatie, 39 = GwH, 25 = RvS).
+  const HOF_CODES = [[/^(?:Cass|Hof van Cassatie|Cour de cassation)/i, '1'], [/^(?:GwH|Grondwettelijk Hof|Arbitragehof|C\.\s?C|C\.\s?const|Cour constitutionnelle)/i, '39'], [/^(?:RvS|Raad van State|C\.\s?E|Conseil d)/i, '25']];
+  const MAAND_RE = `(?:${[...JE.patronen.maanden.NL, ...JE.patronen.maanden.FR].join('|')})`;
   const NUMMER_RE = /^\s*((?:[AB]\.)?\d{1,3}(?:\.\d{1,3}){0,4})\.\s+(?=\S)/;
   const el = JE.el;
 
@@ -45,7 +48,8 @@
   const paginaTaal = (/\/content\/[^/]+\/(NL|FR|DE)(?:$|[?#/])/.exec(location.pathname) || [])[1] || (['NL', 'FR', 'DE'].includes(meta.taal) ? meta.taal : 'NL');
   const versies = JE.juportal.taalversies(meta, paginaTaal); // B 147
 
-  const s = { lezen: { ...inst.lezen, letter: (JE.lettertypes.zoek(inst.lezen.letter) || JE.lettertypes.zoek(JE.lettertypes.STANDAARD)).id }, conclusie: null, termIndex: -1, samenScrollen: inst.samenScrollen !== false, tweede: null };
+  const s = { lezen: { ...inst.lezen, letter: (JE.lettertypes.zoek(inst.lezen.letter) || JE.lettertypes.zoek(JE.lettertypes.STANDAARD)).id }, conclusie: null, termIndex: -1, samenScrollen: inst.samenScrollen !== false, tweede: null,
+    mk: [], mkAnder: new Map(), duoInfo: new Map(), mkTimer: 0, plaatsTimer: 0 };
   let root = null; // #je-lees
   let volgGepland = false; // inhoudstafel: bijwerken gepland bij het scrollen
   let bewaarTimer; // leesinstellingen bewaren (vertraagd)
@@ -137,6 +141,8 @@
         meta.pdf && inst.beleid.exportToegestaan ? knop('pdf', t('b.pdf'), { titel: t('b.pdf.uitleg') }) : null,
         knop('print', t('b.print')),
         knop('bewaar', t('b.bewaar'), { 'aria-pressed': 'false' }),
+        knop('leesLater', t('b.leesLater'), { 'aria-pressed': 'false', titel: t('b.leesLater.uitleg') }),
+        knop('focus', t('b.focus'), { 'aria-pressed': 'false', titel: t('b.focus.uitleg') }),
         taalGroep(),
         knop('zoeken', t('b.zoekscherm')),
         knop('origineel', t('b.origineel'))),
@@ -151,6 +157,9 @@
     koppel();
     zoekConclusie();
     onthoudTalen();
+    laadMarkeringen();
+    herstelLeesplaats();
+    toonLeesLaterStand();
   }
 
   /** Eerste andere taalversie (NL ↔ FR voorrang), of null. */
@@ -383,6 +392,20 @@
       '(?<ecli>ECLI:BE:[A-Z0-9]+:\\d{4}:[A-Z0-9.]+[A-Z0-9])',
       '(?<rol>\\b[CPFSD]\\.\\d{2}\\.\\d{4}\\.[NFD]\\b)',
       artikelPatroon(afkRe),
+      // R 17: verwijzingen klikbaar.
+      // Grondwettelijk Hof "nr. 184/2021" (ECLI vastgesteld: ARR. + 3 cijfers) → rechtstreeks.
+      // Vóór "rechtscollege + datum", zodat "GwH 17 juli 2025, nr. 114/2025" één link wordt.
+      `(?<gwh>(?:(?:GwH|Grondwettelijk Hof|Arbitragehof|C\\.\\s?C\\.|C\\.\\s?const\\.|Cour constitutionnelle|Cour d['’]arbitrage)[^.;:]{0,40}?|${meta.hofCode === 'GHCC' ? '(?:arrest(?:en)?|arrêts?)\\s+' : '(?!)'})(?:nr\\.|n°|no\\.?)\\s*(?<gwhnr>\\d{1,3})\\/(?<gwhjaar>(?:19|20)\\d{2}))`,
+      // Rechtscollege + datum → zoeklink in MJGA (rechtscollege en datum ingevuld).
+      `(?<hd>(?<hdhof>Cass\\.?|Hof van Cassatie|Cour de cassation|GwH|Grondwettelijk Hof|Arbitragehof|C\\.\\s?C\\.|C\\.\\s?const\\.|Cour constitutionnelle|RvS|Raad van State|C\\.\\s?E\\.|Conseil d['’]État)\\s*,?\\s*(?<hddat>\\d{1,2}(?:er)?\\s+${MAAND_RE}\\s+(?:19|20)\\d{2}))`,
+      // Hof van Justitie: zaak C-123/45 → zoeklink (lijst van de zaak op curia).
+      '(?<hvj>(?<![\\p{L}\\d-])[CT]-\\d{1,4}\\/\\d{2}(?!\\d))',
+      // EHRM: verzoekschrift nr. 12345/67 → zoeklink (HUDOC).
+      '(?<ehrm>(?:verzoekschrift|verzoek|requête|application)\\s+(?:nr\\.|n°|no\\.?)\\s*(?<ehrmnr>\\d{1,6}\\/\\d{2})(?!\\d))',
+      // Parlementair stuk van de Kamer: "Parl.St. Kamer 2016-17, nr. 54-2864/001" → rechtstreeks (pdf).
+      '(?<kamer>(?:Parl\\.\\s*St\\.|Gedr\\.\\s*St\\.|Doc\\.\\s*parl\\.)\\s*,?\\s*(?:Kamer|Ch(?:ambre|\\.))[^;:]{0,40}?(?:nr\\.|n°)\\s*(?<kzp>\\d{2})[-\\s]?(?<knr>\\d{4})\\/(?<kst>\\d{3}))',
+      // Afkorting van een wetboek zonder artikel: uitleg bij het aanwijzen (R 17).
+      `(?<afk2>(?<![\\p{L}.])(?:${afkRe})(?![\\p{L}]))`,
     ];
     if (termRe) delen.push(`(?<term>(?<![\\p{L}])(?:${termRe}))`);
     const re = new RegExp(delen.join('|'), 'giu');
@@ -412,7 +435,23 @@
           nieuw = el('a', { klasse: 'je-rol', href: '#', data: { rol: g.rol }, titel: t('b.rol.uitleg') }, g.rol);
         } else if (g.art) {
           const wet = (afk.find(([a]) => new RegExp('^' + afkPatroon(a) + '$', 'i').test(g.afk)) || [])[1];
-          if (wet) nieuw = el('a', { klasse: 'je-art', href: '#', data: { art: g.artnr, afk: g.afk }, titel: t('b.art.uitleg') }, g.art);
+          if (wet) nieuw = el('a', { klasse: 'je-art', href: '#', data: { art: g.artnr, afk: g.afk }, titel: `${wet} — ${t('b.art.uitleg')}` }, g.art);
+        } else if (g.hd) {
+          const code = HOF_CODES.find(([re]) => re.test(g.hdhof));
+          const iso = JE.datumNaarIso(g.hddat.replace(/^(\d{1,2})er/, '$1'));
+          if (code && iso) nieuw = el('a', { klasse: 'je-zoek', href: '#', data: { hdhof: code[1], hddat: iso }, titel: t('b.hd.uitleg') }, g.hd);
+        } else if (g.gwh) {
+          const href = JE.juportal.veiligeUrl(JE.juportal.beslissingUrl(`ECLI:BE:GHCC:${g.gwhjaar}:ARR.${g.gwhnr.padStart(3, '0')}`, paginaTaal));
+          if (href && Number(g.gwhjaar) >= 2000) nieuw = el('a', { klasse: 'je-ecli', href, titel: t('b.link.juportal') }, g.gwh);
+        } else if (g.hvj || g.ehrm || g.kamer) {
+          const l = g.hvj ? JE.links.hvj(g.hvj) : g.ehrm ? JE.links.ehrm(g.ehrmnr) : JE.links.kamerStuk(g.kzp, g.knr, g.kst);
+          const bron = g.hvj ? 'curia' : g.ehrm ? 'hudoc' : 'kamer';
+          if (l) nieuw = el('a', { klasse: `je-ext ${l.soort}`, href: l.url, target: '_blank', rel: 'noopener noreferrer', titel: t('b.link.' + l.soort, { bron: t('b.bron.' + bron) }) }, g.hvj || g.ehrm || g.kamer);
+        } else if (g.afk2) {
+          const wet = (afk.find(([a]) => new RegExp('^' + afkPatroon(a) + '$', 'i').test(g.afk2)) || [])[1];
+          // Alleen echte afkortingen uitleggen, niet een naam die al voluit staat ("Grondwet").
+          const voluit = wet && wet.toLowerCase().startsWith(JE.schoon(g.afk2).toLowerCase());
+          if (wet && !voluit) nieuw = el('abbr',{ klasse: 'je-afk', titel: `${wet} — ${t('b.afk.voorstel')}` }, g.afk2);
         } else if (g.term) {
           nieuw = el('mark', { klasse: 'term' }, g.term);
         }
@@ -522,6 +561,7 @@
         el('button', { type: 'button', klasse: 'klein', data: { term: '1' }, 'aria-label': t('b.volgendeTerm') }, '›'))] : null,
       koppen.length ? [el('h2', null, t('b.inhoud')), el('ol', null, koppen.map((k) => el('li', { klasse: k.tagName === 'H3' ? 'n2' : '' }, el('a', { href: `#${k.id}` }, k.textContent.trim()))))] : null,
       gwhInhoud(),
+      mkInhoud(),
       el('h2', null, t('b.legende')),
       el('p', { klasse: 'xs zacht' }, meta.hofCode === 'CASS' && meta.type === 'ARR' ? t('b.legendeKern') : t('b.legendeLinks'))));
     volgLezen();
@@ -885,6 +925,7 @@
       cursiveer(c);
     }
     pasLezenToe();
+    toonAlleMarkeringen(false);
   }
 
   /** NL + FR samen kopiëren met de referentie (B 51): de geselecteerde rijen, anders alles. */
@@ -936,6 +977,7 @@
       ecli: m.ecli, hof: m.rechtscollege || '', type: m.type || '', rolnummer: m.rolnummer || '',
       titel: `${m.type === 'CONC' ? t('b.conclusie') : tp ? (tp[JE.taal] || tp.NL) : (m.soortTitel || '')} ${m.datum ? JE.isoNaarTekst(m.datum, JE.taal) : (m.datumTekst || '')}`.trim(),
       blokken: tk ? tk.blokken : [], noten: tk ? tk.noten : {}, url: veilig,
+      datum: m.datum || '', datumTekst: m.datumTekst || '', taal: (/\/(NL|FR|DE)(?:$|[?#])/.exec(veilig) || [])[1] || '',
     };
     await JE.opslag.cacheSchrijf(sleutel, v, 7 * 24 * 3600 * 1000).catch(() => {});
     return v;
@@ -950,7 +992,7 @@
     const koppen = [...tekstEl.querySelectorAll('h2, h3')];
     const nrs = Object.keys(v.noten || {}).sort((a, b) => a - b);
     const noten = nrs.length ? el('div', { klasse: 'lees-noten onderaan' }, nrs.map((n) => el('div', { klasse: 'lees-noot', id: `je-${kant}-noot-${n}`, data: { noot: n } }, el('b', null, n), JE.bouwInhoud(v.noten[n])))) : null;
-    return el('section', { klasse: 'duo-paneel', data: { kant, ecli: v.ecli || '' }, 'aria-label': `${v.hof} — ${v.titel}` },
+    return el('section', { klasse: 'duo-paneel', data: { kant, ecli: v.ecli || '', taal: v.taal || '' }, 'aria-label': `${v.hof} — ${v.titel}` },
       el('div', { klasse: 'duo-kop' },
         el('p', { klasse: 'hof' }, v.hof),
         el('h2', { klasse: 'duo-titel' }, v.titel),
@@ -959,8 +1001,231 @@
       el('div', { klasse: 'duo-scroll', tabindex: '0' }, tekstEl, noten));
   }
 
-  /** Markeringen in de panelen tonen (wordt ingevuld door R 3, markeren). */
-  function toonMarkeringenIn() { /* zie markeren */ }
+  /** Markeringen in de panelen tonen (R 3): die van de andere beslissing eerst ophalen (lokaal). */
+  async function toonMarkeringenIn(sectie) {
+    for (const p of sectie.querySelectorAll('.duo-paneel[data-ecli]')) {
+      const ecli = p.dataset.ecli;
+      if (ecli && ecli !== meta.ecli && !s.mkAnder.has(ecli)) {
+        try { s.mkAnder.set(ecli, await JE.opslag.markeringenVan(ecli)); } catch (e) { s.mkAnder.set(ecli, []); }
+      }
+    }
+    toonAlleMarkeringen(true);
+  }
+
+  // ------------------------------------------------------------------ markeringen (R 3, C 55–60)
+  function notitiesAan() { return inst.notitiesAan !== false && inst.beleid.notitiesToegestaan !== false; }
+  function mkBetekenis(k) { return JE.markeringen.betekenis(k, inst.markeerBetekenissen, t); }
+  function mkTitel(m) { return m.notitie && notitiesAan() ? `${mkBetekenis(m.kleur)} — ${m.notitie.slice(0, 200)}` : mkBetekenis(m.kleur); }
+  function mkLijst(ecli) { return ecli === meta.ecli ? s.mk : (s.mkAnder.get(ecli) || []); }
+  /** Gegevens om de beslissing later te citeren (overzicht, export). */
+  function mkInfo(ecli) {
+    if (ecli !== meta.ecli) return s.duoInfo.get(ecli) || {};
+    const item = referentieItem();
+    return { rechtscollege: item.rechtscollege, hofCode: meta.hofCode, datum: meta.datum, datumTekst: meta.datumTekst, rolnummer: item.rolnummer, url: referentieUrl(), titel: soortTitel() };
+  }
+  function mkRef(ecli, nr) {
+    if (ecli === meta.ecli) return referentie(nr);
+    return JE.citaat.vanInfo(mkInfo(ecli), nr, { sjabloon: inst.citeerSjabloon, afkortingen: inst.afkortingen, taal: 'NL' }, (n) => t('cit.punt', { nr: n }));
+  }
+
+  async function laadMarkeringen() {
+    try { s.mk = await JE.opslag.markeringenVan(meta.ecli); } catch (e) { s.mk = []; }
+    toonAlleMarkeringen(true);
+  }
+
+  /** Alle tekstblokken met hun ECLI en taal: hoofdtekst, tweetalige cellen, panelen naast elkaar. */
+  function mkHouders() {
+    const uit = [];
+    const hoofd = root.querySelector('.lees-blad .lees-tekst');
+    if (hoofd) uit.push({ el: hoofd, ecli: meta.ecli, taal: paginaTaal });
+    for (const c of root.querySelectorAll('.lees-tweetalig .tt-cel[data-kant]')) uit.push({ el: c, ecli: meta.ecli, taal: (c.getAttribute('lang') || '').toUpperCase() });
+    for (const p of root.querySelectorAll('.duo-paneel[data-ecli]')) {
+      const tk = p.querySelector('.lees-tekst');
+      if (tk) uit.push({ el: tk, ecli: p.dataset.ecli, taal: p.dataset.taal || paginaTaal });
+    }
+    return uit;
+  }
+
+  /** Markeringen in één tekstblok (opnieuw) aanbrengen; geeft het aantal teruggevonden markeringen. */
+  function pasMarkeringenToe(h) {
+    for (const m of h.el.querySelectorAll('mark.je-mk')) m.replaceWith(...m.childNodes);
+    h.el.normalize();
+    const items = mkLijst(h.ecli).filter((m) => m.taal === h.taal);
+    if (!items.length) return 0;
+    const tekstH = h.el.textContent;
+    const bereiken = JE.markeringen.zonderOverlap(items.map((m) => {
+      const r = JE.markeringen.zoek(tekstH, m);
+      return r ? [r[0], r[1], m] : null;
+    }).filter(Boolean));
+    const eerste = new Set();
+    omhulBereiken(h.el, bereiken.map(([b, e]) => [b, e]), (i) => {
+      const m = bereiken[i][2];
+      const nieuw = !eerste.has(m.id);
+      eerste.add(m.id);
+      // Alleen het eerste stuk van een markering is met het toetsenbord bereikbaar.
+      return el('mark', { klasse: `je-mk mk-${m.kleur}${m.notitie && notitiesAan() ? ' met-notitie' : ''}`, data: { mk: m.id, ecli: h.ecli }, titel: mkTitel(m), ...(nieuw ? { tabindex: '0', role: 'button' } : {}) });
+    });
+    return bereiken.length;
+  }
+
+  function toonAlleMarkeringen(metInhoud) {
+    if (!root) return;
+    for (const h of mkHouders()) pasMarkeringenToe(h);
+    if (metInhoud) tekenInhoud();
+  }
+
+  /** Nieuwe markering van de huidige selectie (alleen binnen één tekstblok). */
+  async function maakMarkering(kleur) {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !JE.markeringen.KLEUREN.includes(kleur)) return;
+    const bereik = sel.getRangeAt(0);
+    const h = mkHouders().find((x) => x.el.contains(bereik.startContainer) && x.el.contains(bereik.endContainer));
+    if (!h) { meldKort(t('mk.eenBlok')); return; }
+    const voor = document.createRange();
+    voor.selectNodeContents(h.el);
+    voor.setEnd(bereik.startContainer, bereik.startOffset);
+    const tekstH = h.el.textContent;
+    let start = voor.toString().length;
+    let eind = start + bereik.toString().length;
+    while (start < eind && /\s/.test(tekstH[start])) start++;
+    while (eind > start && /\s/.test(tekstH[eind - 1])) eind--;
+    if (eind - start < 2) return;
+    const startEl = bereik.startContainer.nodeType === 1 ? bereik.startContainer : bereik.startContainer.parentElement;
+    const alinea = startEl && startEl.closest('p[data-nr]');
+    const m = { id: JE.markeringen.nieuwId(), kleur, ...JE.markeringen.anker(tekstH, start, eind), taal: h.taal, nr: alinea && h.ecli === meta.ecli ? alinea.dataset.nr : '', notitie: '', tijd: Date.now() };
+    const bewaard = await JE.opslag.bewaarMarkering(h.ecli, mkInfo(h.ecli), m);
+    if (!bewaard) return;
+    if (h.ecli === meta.ecli) s.mk = [...s.mk, bewaard]; else s.mkAnder.set(h.ecli, [...mkLijst(h.ecli), bewaard]);
+    sel.removeAllRanges();
+    const balk = root.querySelector('.lees-selectiebalk');
+    if (balk) balk.hidden = true;
+    toonAlleMarkeringen(true);
+    const nieuw = root.querySelector(`mark.je-mk[data-mk="${CSS.escape(bewaard.id)}"]`);
+    if (nieuw && notitiesAan()) openMarkering(nieuw);
+  }
+
+  async function wijzigMarkering(ecli, id, deel) {
+    const oud = mkLijst(ecli).find((x) => x.id === id);
+    if (!oud) return null;
+    const bewaard = await JE.opslag.bewaarMarkering(ecli, mkInfo(ecli), { ...oud, ...deel });
+    if (!bewaard) return null;
+    const lijst = mkLijst(ecli).map((x) => (x.id === id ? bewaard : x));
+    if (ecli === meta.ecli) s.mk = lijst; else s.mkAnder.set(ecli, lijst);
+    return bewaard;
+  }
+
+  function sluitMkPop(terug) {
+    const pop = root && root.querySelector('.mk-pop');
+    if (!pop) return;
+    const id = pop.dataset.mk;
+    pop.remove();
+    if (terug) { const m = root.querySelector(`mark.je-mk[data-mk="${CSS.escape(id)}"][tabindex]`); if (m) m.focus(); }
+  }
+
+  /** Venstertje bij een markering: betekenis, kleur wijzigen, notitie, kopiëren, verwijderen. */
+  function openMarkering(markEl) {
+    sluitMkPop();
+    const ecli = markEl.dataset.ecli; const id = markEl.dataset.mk;
+    const m = mkLijst(ecli).find((x) => x.id === id);
+    if (!m) return;
+    const notitie = notitiesAan() ? el('label', { klasse: 'veld mk-notitie' }, el('span', null, t('mk.notitie')),
+      el('textarea', { data: { mknotitie: '1' } }), el('span', { klasse: 'xs zacht' }, t('mk.notitieLet'))) : null;
+    const pop = el('div', { klasse: 'mk-pop', role: 'dialog', 'aria-label': t('mk.titel'), data: { mk: id, ecli } },
+      el('p', { klasse: 'mk-betekenis' }, el('span', { klasse: `mk-stip mk-${m.kleur}`, 'aria-hidden': 'true' }), ' ', el('b', null, mkBetekenis(m.kleur))),
+      el('div', { klasse: 'mk-kleuren', role: 'group', 'aria-label': t('mk.kleur') },
+        JE.markeringen.KLEUREN.map((k) => el('button', { type: 'button', klasse: `mk-stip mk-${k}`, data: { mkkleur: k }, 'aria-pressed': String(k === m.kleur), titel: mkBetekenis(k), 'aria-label': mkBetekenis(k) }))),
+      notitie,
+      el('div', { klasse: 'knoppen' }, knop('mkKopieer', t('mk.kopieer')), knop('mkWeg', t('mk.verwijder')), knop('mkSluit', t('mk.sluit'))));
+    if (notitie) notitie.querySelector('textarea').value = m.notitie;
+    root.append(pop);
+    const r = markEl.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    pop.style.top = `${r.bottom - rr.top + 8}px`;
+    pop.style.left = `${Math.max(8, Math.min(r.left - rr.left, rr.width - 340))}px`;
+    (pop.querySelector('textarea') || pop.querySelector('button')).focus();
+  }
+
+  async function mkActie(d, doelEl) {
+    const pop = doelEl.closest('.mk-pop');
+    if (!pop) return;
+    const ecli = pop.dataset.ecli; const id = pop.dataset.mk;
+    if (d.mkkleur) {
+      await wijzigMarkering(ecli, id, { kleur: d.mkkleur });
+      toonAlleMarkeringen(true);
+      const m = root.querySelector(`mark.je-mk[data-mk="${CSS.escape(id)}"]`);
+      if (m) openMarkering(m);
+    } else if (d.b === 'mkKopieer') {
+      const m = mkLijst(ecli).find((x) => x.id === id);
+      if (!m) return;
+      const tekstC = JE.markeringen.alsCitaten([{ info: {}, m }], () => mkRef(ecli, m.nr), { betekenis: mkBetekenis, metNotitie: notitiesAan() });
+      await JE.citaat.kopieer(tekstC, ecli === meta.ecli ? referentieUrl() : (mkInfo(ecli).url || ''));
+      doelEl.textContent = t('bewaard.gekopieerd');
+    } else if (d.b === 'mkWeg') {
+      await JE.opslag.verwijderMarkering(ecli, id);
+      const lijst = mkLijst(ecli).filter((x) => x.id !== id);
+      if (ecli === meta.ecli) s.mk = lijst; else s.mkAnder.set(ecli, lijst);
+      sluitMkPop();
+      toonAlleMarkeringen(true);
+      meldKort(t('mk.verwijderd'));
+    } else if (d.b === 'mkSluit') sluitMkPop(true);
+  }
+
+  /** Inhoudstafel: mijn markeringen van deze beslissing (C 58), met sprong en export. */
+  function mkInhoud() {
+    const lijst = s.mk || [];
+    if (!lijst.length) return null;
+    return [el('h2', null, t('mk.inhoud', { n: lijst.length })),
+      el('ol', { klasse: 'mk-lijst' }, lijst.map((m) => {
+        const hier = [...root.querySelectorAll(`mark.je-mk[data-mk="${CSS.escape(m.id)}"]`)].some((x) => !x.closest('[hidden]'));
+        const kort = m.exact.replace(/\s+/g, ' ').trim();
+        const label = [el('span', { klasse: `mk-stip mk-${m.kleur}`, 'aria-hidden': 'true' }), ' ', kort.length > 70 ? kort.slice(0, 70) + '…' : kort];
+        return el('li', null, hier
+          ? el('button', { type: 'button', klasse: 'mk-sprong', data: { mkspring: m.id }, titel: mkBetekenis(m.kleur) }, label)
+          : el('span', { klasse: 'zacht', titel: t('mk.nietHier', { taal: m.taal }) }, label, ' ', el('span', { klasse: 'xs' }, `(${m.taal})`)));
+      })),
+      el('div', { klasse: 'snel' }, knop('mkAlles', t('mk.kopieerAlle')))];
+  }
+
+  async function kopieerAlleMarkeringen(doelEl) {
+    const tekstC = JE.markeringen.alsCitaten(s.mk.map((m) => ({ info: {}, m })), (i, nr) => referentie(nr), { betekenis: mkBetekenis, metNotitie: notitiesAan() });
+    await JE.citaat.kopieer(tekstC, '');
+    doelEl.textContent = t('bewaard.gekopieerd');
+    setTimeout(() => { doelEl.textContent = t('mk.kopieerAlle'); }, 2500);
+  }
+
+  // ------------------------------------------------------------------ leesplaats, "Lees later", focus (R 17)
+  /** Leesplaats bewaren (vertraagd, bij scrollen); niet in de weergave naast elkaar. */
+  function planLeesplaats() {
+    clearTimeout(s.plaatsTimer);
+    s.plaatsTimer = setTimeout(() => {
+      if (!document.body.classList.contains('je-herstijld') || root.querySelector('.lees-duo')) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 200) JE.opslag.bewaarLeesplaats(meta.ecli, window.scrollY / max).catch(() => {});
+    }, 1500);
+  }
+  async function herstelLeesplaats() {
+    let deel = 0;
+    try { deel = await JE.opslag.leesplaats(meta.ecli); } catch (e) { return; }
+    if (deel < 0.05 || termen.length) return;
+    const blad = root.querySelector('.lees-blad');
+    blad.prepend(el('div', { klasse: 'lees-melding lees-verder', role: 'status' },
+      el('p', null, t('b.verder.tekst', { pct: Math.round(deel * 100) })),
+      el('div', { klasse: 'knoppen' }, knop('verderLezen', t('b.verder'), { data: { b: 'verderLezen', deel: String(deel) } }), knop('meldingWeg2', t('b.meldingWeg')))));
+  }
+  async function toonLeesLaterStand() {
+    const k = root && root.querySelector('[data-b="leesLater"]');
+    if (!k) return;
+    const aan = (await JE.opslag.leesLater()).some((b) => b.ecli === meta.ecli);
+    k.textContent = aan ? t('b.leesLater.aan') : t('b.leesLater');
+    k.setAttribute('aria-pressed', String(aan));
+  }
+  function wisselFocus(aan) {
+    const nu = aan === undefined ? !root.classList.contains('focus') : aan;
+    root.classList.toggle('focus', nu);
+    const k = root.querySelector('[data-b="focus"]');
+    if (k) { k.setAttribute('aria-pressed', String(nu)); k.textContent = nu ? t('b.focus.uit') : t('b.focus'); }
+    if (nu) meldKort(t('b.focus.melding'));
+  }
 
   async function openDuo(url, knopEl) {
     const raster = root.querySelector('.lees-raster');
@@ -972,7 +1237,8 @@
     normaal.after(sectie);
     try {
       const ander = await laadBeslissing(url);
-      const eigen = { ecli: meta.ecli, hof: meta.rechtscollege, titel: soortTitel(), type: meta.type, blokken: (tekst && tekst.blokken) || [], noten: (tekst && tekst.noten) || {} };
+      const eigen = { ecli: meta.ecli, hof: meta.rechtscollege, titel: soortTitel(), type: meta.type, taal: paginaTaal, blokken: (tekst && tekst.blokken) || [], noten: (tekst && tekst.noten) || {} };
+      if (ander.ecli) s.duoInfo.set(ander.ecli, { rechtscollege: ander.hof, hofCode: (/^ECLI:BE:([A-Z0-9]+):/.exec(ander.ecli) || [])[1] || '', datum: ander.datum || '', datumTekst: ander.datumTekst || '', rolnummer: ander.rolnummer, url: ander.url, titel: ander.titel });
       // Arrest links, conclusie rechts; anders: deze beslissing links.
       const [a, b] = eigen.type === 'CONC' && ander.type === 'ARR' ? [ander, eigen] : [eigen, ander];
       normaal.hidden = true;
@@ -1111,18 +1377,21 @@
     const tekst = sel && !sel.isCollapsed ? sel.toString().trim() : '';
     const bereik = tekst && sel.rangeCount ? sel.getRangeAt(0) : null;
     const binnen = bereik && (bereik.commonAncestorContainer.nodeType === 1 ? bereik.commonAncestorContainer : bereik.commonAncestorContainer.parentElement);
-    if (!bereik || !binnen || !binnen.closest('.lees-tekst, .lees-tweetalig') || !root.contains(binnen) || tekst.split(/\s+/).length < 3) {
+    if (!bereik || !binnen || !binnen.closest('.lees-tekst, .lees-tweetalig') || !root.contains(binnen) || tekst.length < 2) {
       if (balk) balk.hidden = true;
       return;
     }
     if (!balk) {
       balk = el('div', { klasse: 'lees-selectiebalk', role: 'toolbar', 'aria-label': t('b.selectie') },
+        el('span', { klasse: 'mk-kleuren', role: 'group', 'aria-label': t('mk.markeer') },
+          JE.markeringen.KLEUREN.map((k) => el('button', { type: 'button', klasse: `mk-stip mk-${k}`, data: { mkmaak: k }, titel: t('mk.markeerAls', { betekenis: mkBetekenis(k) }), 'aria-label': t('mk.markeerAls', { betekenis: mkBetekenis(k) }) }))),
         knop('meerZoals', t('b.meerZoals'), { titel: t('b.meerZoals.uitleg') }));
       // Klikken in de balk mag de selectie niet opheffen.
       balk.addEventListener('mousedown', (e) => e.preventDefault());
       root.append(balk);
     }
     s.selectieTekst = tekst.slice(0, 3000);
+    balk.querySelector('[data-b="meerZoals"]').hidden = tekst.split(/\s+/).length < 3;
     const r = bereik.getBoundingClientRect();
     const rr = root.getBoundingClientRect();
     balk.style.top = `${r.bottom - rr.top + 8}px`;
@@ -1138,6 +1407,11 @@
     root.addEventListener('click', (e) => {
       // Alleen echte klikken van de gebruiker: een script van de pagina kan geen acties uitlokken (review BR-02).
       if (!e.isTrusted) return;
+      // Klik op een markering (zonder selectie): venstertje openen (R 3).
+      const mkEl = e.target.closest && e.target.closest('mark.je-mk');
+      const selNu = window.getSelection();
+      if (mkEl && root.contains(mkEl) && (!selNu || selNu.isCollapsed) && !e.target.closest('a')) { openMarkering(mkEl); return; }
+      if (!e.target.closest('.mk-pop')) sluitMkPop();
       const doelEl = e.target.closest('button, a');
       // Klik in een tweetalige rij (niet op een link): die rij blijft opgelicht (ook op aanraakschermen).
       const rij = !doelEl && e.target.closest && e.target.closest('.tt-rij');
@@ -1199,6 +1473,28 @@
         inst.meldingGeenVertaling = false;
         JE.opslag.bewaarInstellingen({ meldingGeenVertaling: false });
       }
+      else if (d.mkmaak) maakMarkering(d.mkmaak);
+      else if (d.mkkleur || d.b === 'mkKopieer' || d.b === 'mkWeg' || d.b === 'mkSluit') mkActie(d, doelEl);
+      else if (d.b === 'mkAlles') kopieerAlleMarkeringen(doelEl);
+      else if (d.mkspring) {
+        const m = [...root.querySelectorAll(`mark.je-mk[data-mk="${CSS.escape(d.mkspring)}"]`)].find((x) => !x.closest('[hidden]'));
+        if (m) { m.scrollIntoView({ block: 'center' }); m.focus({ preventScroll: true }); }
+      }
+      else if (d.b === 'leesLater') {
+        (async () => {
+          const aan = (await JE.opslag.leesLater()).some((b) => b.ecli === meta.ecli);
+          await JE.opslag.zetLeesLater(bewaarItem(), !aan);
+          toonLeesLaterStand();
+        })();
+      }
+      else if (d.b === 'focus') wisselFocus();
+      else if (d.b === 'verderLezen') {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollTo(0, Math.max(0, Number(d.deel) || 0) * max);
+        const mld = doelEl.closest('.lees-melding'); if (mld) mld.remove();
+      }
+      else if (d.b === 'meldingWeg2') { const mld = doelEl.closest('.lees-melding'); if (mld) mld.remove(); }
+      else if (d.hdhof) { e.preventDefault(); openZoeken({ rechtscolleges: [d.hdhof], datumVan: d.hddat, datumTot: d.hddat }); }
       else if (d.b === 'zoeken') openZoeken({});
       else if (d.b === 'wieCiteert') openZoeken({ ecli: meta.ecli, ecliAangehaald: true });
       else if (d.b === 'origineel') { document.body.classList.remove('je-herstijld'); toonTerugknop(); window.scrollTo(0, 0); }
@@ -1222,6 +1518,19 @@
     root.addEventListener('focusout', (e) => licht(e, false));
     window.addEventListener('resize', () => requestAnimationFrame(() => { zetBalkHoogte(); plaatsZijnoten(); planVolgLezen(); }));
     window.addEventListener('scroll', planVolgLezen, { passive: true });
+    window.addEventListener('scroll', planLeesplaats, { passive: true });
+    // Notitie bij een markering: bewaren tijdens het typen (vertraagd).
+    root.addEventListener('input', (e) => {
+      if (!e.isTrusted || !e.target.dataset || !e.target.dataset.mknotitie) return;
+      const pop = e.target.closest('.mk-pop');
+      if (!pop || !notitiesAan()) return;
+      const waarde = e.target.value;
+      clearTimeout(s.mkTimer);
+      s.mkTimer = setTimeout(async () => {
+        const m = await wijzigMarkering(pop.dataset.ecli, pop.dataset.mk, { notitie: waarde });
+        if (m) for (const x of root.querySelectorAll(`mark.je-mk[data-mk="${CSS.escape(m.id)}"]`)) { x.title = mkTitel(m); x.classList.toggle('met-notitie', !!m.notitie); }
+      }, 600);
+    });
     zetBalkHoogte();
     root.addEventListener('change', (e) => {
       if (!e.isTrusted || !e.target.dataset || e.target.dataset.tt !== 'samen') return;
@@ -1268,6 +1577,9 @@
     document.addEventListener('keydown', (e) => {
       if (!e.isTrusted) return;
       if (!document.body.classList.contains('je-herstijld') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && root.querySelector('.mk-pop')) { sluitMkPop(true); return; }
+      if (e.key === 'Escape' && root.classList.contains('focus') && !root.querySelector('dialog[open]')) { wisselFocus(false); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('mark.je-mk')) { e.preventDefault(); openMarkering(e.target); return; }
       if (e.target.matches('input, textarea, select') || root.querySelector('dialog[open]')) return;
       if (e.key === 'n') springTerm(1);
       else if (e.key === 'N') springTerm(-1);

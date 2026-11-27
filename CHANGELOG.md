@@ -36,6 +36,30 @@ automatische updates buiten die kanalen om).
 - **Sneller zoeken**: rechtsklik "Zoek in MJGA" (nieuw recht `contextMenus`, zonder toegang tot
   andere sites), adresbalk "mj …", sneltoets Alt+Shift+M, "Meer zoals dit" bij een selectie.
 
+### Stap 3 (R 7, 5, 12, 19, 17, 3)
+- Citaten in beslissingen cursief (alle soorten aanhalingstekens, citaatblokken over meerdere
+  alinea's, apostroffen uitgesloten); instelbaar: cursief, cursief met kleur of uit.
+- Leesweergave: tekstbreedte (schuifregelaar en snelkeuzes, ook volledige breedte), marges links en
+  rechts, ruimte tussen alinea's.
+- Conclusie van het openbaar ministerie: "Arrest en conclusie naast elkaar" met eigen inhoudstafels,
+  apart scrollen, omwisselen, tabbladen op een smal scherm; ook twee willekeurige beslissingen naast
+  elkaar.
+- Preciezer citeren: nummer van de overweging ("punt 5", "B.5.2") in de referentie bij kopiëren;
+  Grondwettelijk Hof: A-paragrafen (standpunten van de partijen) en B-paragrafen (beoordeling)
+  zichtbaar onderscheiden, inhoudstafel A/B, waarschuwing bij kopiëren uit een A-paragraaf,
+  arrestnummer uit het ECLI ("GwH 17 juli 2025, nr. 114/2025.").
+- Verwijzingen in de tekst klikbaar: arrest van het Grondwettelijk Hof (rechtstreeks), rechtscollege
+  + datum (zoeklink in MJGA), zaak bij het Hof van Justitie (zoeklink curia), EHRM-verzoekschrift
+  (zoeklink HUDOC), parlementair stuk van de Kamer (rechtstreeks naar de pdf). Rechtstreekse link ↗,
+  zoeklink ⌕; nooit een gok. Afkortingen van wetboeken uitgelegd bij het aanwijzen (voorstel).
+- Leesplaats onthouden ("Verder lezen waar je was"), lijst "Lees later", focusmodus (Esc).
+- Markeren in vijf kleuren met eigen betekenis (standaard: kernoverweging, gunstig, ongunstig,
+  feiten, procedure), notitie per markering (uitschakelbaar, ook door beleid), robuust verankerd per
+  ECLI, ook zichtbaar in de tweetalige weergave en naast de conclusie; overzicht in "Bewaard en
+  geschiedenis" (tabblad Markeringen, filter per kleur), export als citaten met referentie,
+  back-up en terugzetten als bestand (instellingen).
+- Hersteld: in de leesweergave werden de voetnoten soms niet getoond (fout bij het opbouwen).
+
 ## 0.4.0 — 2026-11-26 (niet gepubliceerd / non publiée)
 
 ### Publicatie voorbereid

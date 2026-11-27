@@ -9,7 +9,10 @@
  *   lijsten               — keuzelijsten van het Juportal-formulier (cache, 7 dagen)
  *   geschiedenis          — laatste zoekopdrachten (max. 50)
  *   bewaard               — bewaarde zoekopdrachten
- *   cache:<sleutel>       — tijdelijke opslag: resultaten, conclusies, taalversies
+ *   cache:<sleutel>       — tijdelijke opslag: resultaten, conclusies, taalversies, leesplaats
+ *   bewaardeBeslissingen  — bewaarde beslissingen (alleen gegevens om ze terug te vinden)
+ *   leesLater             — lijst "Lees later"
+ *   markeringen           — markeringen en notities per ECLI (zie markeringen.js)
  *
  * Privacy (CLAUDE.md, regels 11 en 19): nooit storage.sync. Tijdelijke opslag en
  * zoekgeschiedenis worden automatisch gewist na de ingestelde termijn (standaard 30 dagen).
@@ -51,6 +54,8 @@ JE.opslag = (function () {
       autoMarkeringen: true,
       citaten: 'cursief', // citaten: 'cursief', 'kleur' (cursief met lichte kleur) of 'uit' (R 7) // kernoverwegingen bij Cassatie markeren
     },
+    notitiesAan: true, // notitie per markering (R 3); uitschakelbaar door de gebruiker en door beleid
+    markeerBetekenissen: {}, // eigen betekenis per kleur, bv. { geel: 'Kernoverweging' }; leeg = standaardtekst
     aiKopieren: false, // "Kopieer voor AI": standaard UIT (beveiligingsregel 12)
     aiOpdrachten: [
       'Vat samen: feiten, vraagstelling, beoordeling, beslissing.',
@@ -97,6 +102,7 @@ JE.opslag = (function () {
     const inst = { ...STANDAARD_INSTELLINGEN, ...eigen, lezen: { ...STANDAARD_INSTELLINGEN.lezen, ...(eigen.lezen || {}) }, beleid: b };
     // Beleid gaat voor op de eigen keuze van de gebruiker.
     if (!b.aiToegestaan) inst.aiKopieren = false;
+    if (!b.notitiesToegestaan) inst.notitiesAan = false;
     return inst;
   }
   async function bewaarInstellingen(deel) {
@@ -245,7 +251,79 @@ JE.opslag = (function () {
     await schrijf('bewaardeBeslissingen', (await bewaardeBeslissingen()).map((x) => (x.ecli === ecli ? { ...x, naam: String(naam).slice(0, 200) } : x)));
   }
 
+  // ------------------------------------------------------------ markeringen en notities (R 3)
+  // Alleen op uitdrukkelijke keuze van de gebruiker (hij markeert zelf); nooit automatisch gewist.
+  async function alleMarkeringen() {
+    return JE.markeringen.schoonAlles(await lees('markeringen', {}));
+  }
+  async function markeringenVan(ecli) {
+    const alles = await alleMarkeringen();
+    return alles[ecli] ? alles[ecli].items : [];
+  }
+  /** Markering toevoegen of wijzigen (zelfde id). info = gegevens om de beslissing te citeren. */
+  async function bewaarMarkering(ecli, info, m) {
+    const schoonM = JE.markeringen.schoon(m);
+    if (!schoonM || !/^ECLI:BE:[A-Z0-9]+:\d{4}:[A-Z0-9.]+$/.test(ecli || '')) return null;
+    const alles = await alleMarkeringen();
+    const huidig = alles[ecli] || { info: {}, items: [] };
+    const items = huidig.items.filter((x) => x.id !== schoonM.id);
+    const oud = huidig.items.find((x) => x.id === schoonM.id);
+    if (oud) items.splice(huidig.items.indexOf(oud), 0, schoonM); else items.push(schoonM);
+    alles[ecli] = { info: JE.markeringen.schoonInfo({ ...huidig.info, ...(info || {}) }), items };
+    await schrijf('markeringen', alles);
+    return schoonM;
+  }
+  async function verwijderMarkering(ecli, id) {
+    const alles = await alleMarkeringen();
+    if (!alles[ecli]) return;
+    alles[ecli].items = alles[ecli].items.filter((x) => x.id !== id);
+    if (!alles[ecli].items.length) delete alles[ecli];
+    await schrijf('markeringen', alles);
+  }
+  /** Back-up terugzetten (C 60): samenvoegen (zelfde id wordt overschreven) of vervangen. */
+  async function zetMarkeringenTerug(data, vervangen) {
+    const nieuw = JE.markeringen.schoonAlles(data);
+    const alles = vervangen ? {} : await alleMarkeringen();
+    let aantal = 0;
+    for (const [ecli, v] of Object.entries(nieuw)) {
+      const huidig = alles[ecli] || { info: v.info, items: [] };
+      const ids = new Set(v.items.map((x) => x.id));
+      alles[ecli] = { info: { ...huidig.info, ...v.info }, items: [...huidig.items.filter((x) => !ids.has(x.id)), ...v.items] };
+      aantal += v.items.length;
+    }
+    await schrijf('markeringen', alles);
+    return aantal;
+  }
+  /** Notities wissen (bij het uitzetten van notities): de markeringen zelf blijven. */
+  async function wisNotities() {
+    const alles = await alleMarkeringen();
+    for (const v of Object.values(alles)) v.items = v.items.map((x) => ({ ...x, notitie: '' }));
+    await schrijf('markeringen', alles);
+  }
+
+  // ------------------------------------------------------------ leesplaats en "Lees later" (R 17)
+  /** Leesplaats per ECLI (fractie van de tekst); tijdelijk, volgt de termijn van de tijdelijke opslag. */
+  async function bewaarLeesplaats(ecli, deel) {
+    if (incognito()) return;
+    await cacheSchrijf('plaats:' + ecli, { deel: Math.max(0, Math.min(1, Number(deel) || 0)) });
+  }
+  async function leesplaats(ecli) {
+    const v = await cacheLees('plaats:' + ecli);
+    return v && v.data && typeof v.data.deel === 'number' ? v.data.deel : 0;
+  }
+  async function leesLater() {
+    const lijst = await lees('leesLater', []);
+    return Array.isArray(lijst) ? lijst.map(schoonBeslissing).filter(Boolean) : [];
+  }
+  async function zetLeesLater(b, aan) {
+    const lijst = (await leesLater()).filter((x) => x.ecli !== (b && b.ecli));
+    const nieuw = aan ? schoonBeslissing({ ...b, tijd: Date.now() }) : null;
+    await schrijf('leesLater', nieuw ? [nieuw, ...lijst].slice(0, 1000) : lijst);
+  }
+
   return {
+    alleMarkeringen, markeringenVan, bewaarMarkering, verwijderMarkering, zetMarkeringenTerug, wisNotities,
+    bewaarLeesplaats, leesplaats, leesLater, zetLeesLater,
     STANDAARD_INSTELLINGEN, STANDAARD_BELEID, beleid, lees, schrijf, instellingen, bewaarInstellingen,
     cacheLees, cacheSchrijf, cacheWissen, opruimen, allesWissen, voegToeAanGeschiedenis, bewaarZoekopdracht, verwijderBewaard,
     hernoemBewaard, verwijderGeschiedenis, wisLijst, bewaardeBeslissingen, bewaarBeslissing, verwijderBeslissing, hernoemBeslissing,

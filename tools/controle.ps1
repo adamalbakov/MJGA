@@ -87,8 +87,20 @@ foreach ($r in $regels) {
   Uitkomst 'Broncode' $r[0] ($t.Count -eq 0) ($(if ($t.Count) { $t -join ', ' } else { 'geen treffers' }))
 }
 # Andere domeinen dan Juportal in de code (buiten commentaar)
-$domeinen = Zoek $js 'https://(?!juportal\.be|juportal\.just\.fgov\.be)[a-z0-9.-]+\.[a-z]{2,}'
-Uitkomst 'Broncode' 'Geen adressen van andere servers in de code' ($domeinen.Count -eq 0) ($(if ($domeinen.Count) { $domeinen -join ', ' } else { 'geen treffers' }))
+# Uitzondering: src\data\links.js bevat gewone links (R 17) naar vaste openbare bronnen; die worden
+# nooit opgehaald, alleen geopend door een klik van de gebruiker. Apart gecontroleerd hieronder.
+$linksBestand = $js | Where-Object { $_.FullName -like '*\src\data\links.js' }
+$domeinen = Zoek ($js | Where-Object { $_.FullName -notlike '*\src\data\links.js' }) 'https://(?!juportal\.be|juportal\.just\.fgov\.be)[a-z0-9.-]+\.[a-z]{2,}'
+Uitkomst 'Broncode' 'Geen adressen van andere servers in de code (behalve de links in src\data\links.js)' ($domeinen.Count -eq 0) ($(if ($domeinen.Count) { $domeinen -join ', ' } else { 'geen treffers' }))
+$linkDomeinen = @(); $linkOphalen = @()
+if ($linksBestand) {
+  $lt = Get-Content $linksBestand.FullName -Raw -Encoding UTF8
+  $linkDomeinen = @([regex]::Matches($lt, 'https://([a-z0-9.-]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+  $linkOphalen = @(Zoek @($linksBestand) 'fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|new\s+Image')
+}
+$toegelatenLinks = @('www.dekamer.be', 'curia.europa.eu', 'hudoc.echr.coe.int')
+$vreemd = @($linkDomeinen | Where-Object { $toegelatenLinks -notcontains $_ })
+Uitkomst 'Broncode' 'Links naar andere bronnen alleen naar vaste adressen en zonder ophalen (src\data\links.js)' (($vreemd.Count -eq 0) -and ($linkOphalen.Count -eq 0)) ("adressen: " + ($linkDomeinen -join ', ') + $(if ($vreemd.Count) { ' — NIET TOEGELATEN: ' + ($vreemd -join ', ') } else { '' }) + $(if ($linkOphalen.Count) { ' — ophalen: ' + ($linkOphalen -join ', ') } else { '' }))
 # HTML: geen inline scripts, geen event-attributen, geen inline stijlen, geen externe bronnen
 $inline = @(); $events = @(); $stijl = @(); $extern = @()
 foreach ($h in $html) {

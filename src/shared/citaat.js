@@ -92,6 +92,16 @@ JE.citaat = (function () {
     return `${regel ? regel[1] : 'adv.-gen.'} ${kort}`;
   }
 
+  /**
+   * Referentie uit bewaarde gegevens (markeringen, R 3), met het nummer van de overweging.
+   * puntTekst(nr) geeft "punt 5" in de taal van de interface; A./B.-nummers blijven zoals ze zijn.
+   */
+  function vanInfo(info, nr, opties, puntTekst) {
+    const item = { ...(info || {}) };
+    if (nr) item.nummer = /^[AB]\./.test(nr) ? nr : puntTekst(nr);
+    return maak(item, { ...(opties || {}), metConclusie: false });
+  }
+
   /** Klembord: platte tekst + HTML met hyperlink naar Juportal. */
   async function kopieer(tekst, url) {
     const html = url ? `<a href="${JE.html(url)}">${JE.html(tekst)}</a>` : JE.html(tekst);
@@ -108,5 +118,5 @@ JE.citaat = (function () {
     return true;
   }
 
-  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, kopieer, conclusieNaam };
+  return { STANDAARD_SJABLOON, afkortingRegels, afkorting, maak, vanInfo, kopieer, conclusieNaam };
 })();

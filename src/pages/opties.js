@@ -45,6 +45,20 @@
       el('td', null, el('input', { type: 'text', data: { naam: n }, value: afk[n] || '', placeholder: t('opt.gebruikVoorstel'), 'aria-label': n })))));
   }
 
+  /** Betekenis per kleur (vooraf ingevuld met de standaard) en de keuze voor notities. */
+  function tekenMarkeerInstellingen() {
+    const eigen = inst.markeerBetekenissen || {};
+    JE.vervang($('#mkBetekenissen'), JE.markeringen.KLEUREN.map((k) => el('label', { klasse: 'veld mk-veld', for: `mk-${k}` },
+      el('span', null, el('span', { klasse: `mk-stip mk-${k}`, 'aria-hidden': 'true' }), ' ', t('opt.mkKleur.' + k)),
+      el('input', { type: 'text', id: `mk-${k}`, value: JE.markeringen.betekenis(k, eigen, t), placeholder: t('mk.k.' + k) }))));
+    $('#notitiesAan').checked = inst.notitiesAan !== false;
+    if (!inst.beleid.notitiesToegestaan) {
+      $('#notitiesAan').checked = false;
+      $('#notitiesAan').disabled = true;
+      $('#notitiesAan').closest('label').append(el('span', { klasse: 'vastgelegd' }, t('opt.vastgelegdUit')));
+    }
+  }
+
   function tekenVerborgen() {
     const lijst = inst.verborgenRechtscolleges || [];
     JE.vervang($('#verborgen'), lijst.length
@@ -66,6 +80,7 @@
     tekenAfkortingen();
     tekenVerborgen();
     voorbeeld();
+    tekenMarkeerInstellingen();
 
     $('#herstijlen').checked = inst.herstijlen !== false;
     $('#meldingGeenVertaling').checked = inst.meldingGeenVertaling !== false;
@@ -152,6 +167,42 @@
       inst.verborgenRechtscolleges = (inst.verborgenRechtscolleges || []).filter((n) => n !== b.dataset.toon);
       await JE.opslag.bewaarInstellingen({ verborgenRechtscolleges: inst.verborgenRechtscolleges });
       tekenVerborgen();
+    });
+    // Markeringen en notities (R 3).
+    $('#knopMkBewaar').addEventListener('click', async () => {
+      const betekenissen = {};
+      for (const k of JE.markeringen.KLEUREN) {
+        const v = $(`#mk-${k}`).value.trim().slice(0, 60);
+        if (v && v !== t('mk.k.' + k)) betekenissen[k] = v;
+      }
+      const notities = inst.beleid.notitiesToegestaan ? $('#notitiesAan').checked : false;
+      if (!notities && inst.notitiesAan !== false) await JE.opslag.wisNotities();
+      await JE.opslag.bewaarInstellingen({ markeerBetekenissen: betekenissen, notitiesAan: notities });
+      inst.markeerBetekenissen = betekenissen; inst.notitiesAan = notities;
+      melding(t('opt.bewaard'));
+    });
+    $('#knopMkExport').addEventListener('click', async () => {
+      const data = { soort: 'MJGA-markeringen', versie: 1, tijd: new Date().toISOString(), markeringen: await JE.opslag.alleMarkeringen() };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; // controle:nagekeken — blob-adres van een bestand dat de extensie zelf maakt (back-up)
+      a.download = `MJGA-markeringen-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    });
+    $('#mkImport').addEventListener('change', async (e) => {
+      const bestand = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!bestand) return;
+      try {
+        if (bestand.size > 20 * 1024 * 1024) throw new Error(t('opt.mkTeGroot'));
+        const data = JSON.parse(await bestand.text());
+        if (!data || data.soort !== 'MJGA-markeringen') throw new Error(t('opt.mkGeenBackup'));
+        const n = await JE.opslag.zetMarkeringenTerug(data.markeringen, false);
+        melding(t('opt.mkTeruggezet', { n }));
+      } catch (fout) {
+        melding(t('opt.fout', { fout: fout.message }), 'fout');
+      }
     });
     $('#knopCacheBewaar').addEventListener('click', async () => {
       const dagen = Math.max(1, Math.min(365, parseInt($('#cacheDagen').value, 10) || 30));

@@ -1355,7 +1355,7 @@
       b.setAttribute('aria-selected', String(aan));
       b.tabIndex = aan ? 0 : -1;
     }
-    const panelen = { zoek: '#paneelZoek', besl: '#paneelBesl', gesch: '#paneelGesch' };
+    const panelen = { zoek: '#paneelZoek', besl: '#paneelBesl', mark: '#paneelMark', gesch: '#paneelGesch' };
     for (const [k, sel] of Object.entries(panelen)) $(sel).hidden = k !== s.bwTab;
     const datum = (ms) => new Date(ms).toLocaleString(JE.taal === 'FR' ? 'fr-BE' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
     const knopK = (data, label, extra) => el('button', { type: 'button', klasse: 'klein', data, ...(extra || {}) }, label);
@@ -1373,13 +1373,22 @@
         : el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.zoek'))));
     } else if (s.bwTab === 'besl') {
       const lijst = await JE.opslag.bewaardeBeslissingen();
-      JE.vervang($('#paneelBesl'), lijst.length ? [el('ul', { klasse: 'lijst' }, lijst.map((b) => el('li', null,
+      // "Lees later" (R 17): eigen lijstje bovenaan.
+      const later = await JE.opslag.leesLater();
+      const laterBlok = later.length ? [el('h3', { klasse: 'klein' }, t('bw.leesLater', { n: later.length })), el('ul', { klasse: 'lijst' }, later.map((b) => el('li', null,
+        el('span', { klasse: 'wat' }, el('strong', null, `${b.rechtscollege} ${b.datumTekst || (b.datum ? JE.isoNaarTekst(b.datum, JE.taal) : '')}`.trim()),
+          el('small', null, [b.rolnummer, b.ecli].filter(Boolean).join(' · '))),
+        el('a', { klasse: 'knoplink klein', href: JE.juportal.veiligeUrl(b.url) || JE.juportal.beslissingUrl(b.ecli, b.taal), target: '_blank', rel: 'noopener noreferrer' }, t('bw.openen')),
+        knopK({ bwLater: b.ecli }, t('bw.weg'))))), el('h3', { klasse: 'klein' }, t('bw.bewaardeBesl'))] : null;
+      JE.vervang($('#paneelBesl'), laterBlok, lijst.length ? [el('ul', { klasse: 'lijst' }, lijst.map((b) => el('li', null,
         el('span', { klasse: 'wat' }, naamVeld('besl', b.ecli, b.naam || `${b.rechtscollege} ${b.datumTekst || (b.datum ? JE.isoNaarTekst(b.datum, JE.taal) : '')}`.trim()),
           el('small', null, [b.rolnummer, b.ecli].filter(Boolean).join(' · '))),
         el('a', { klasse: 'knoplink klein', href: JE.juportal.veiligeUrl(b.url) || JE.juportal.beslissingUrl(b.ecli, b.taal), target: '_blank', rel: 'noopener noreferrer' }, t('bw.openen')),
         knopK({ bwHernoem: 'besl', sleutel: b.ecli }, t('bw.hernoem')),
         knopK({ bwWeg: 'besl', sleutel: b.ecli }, t('bw.weg'))))), allesWissen('besl')]
         : el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.besl'))));
+    } else if (s.bwTab === 'mark') {
+      await tekenMarkeringen();
     } else {
       const aan = s.inst.geschiedenisBijhouden === true;
       const lijst = await JE.opslag.lees('geschiedenis', []);
@@ -1391,6 +1400,55 @@
         knopK({ bwWeg: 'gesch', sleutel: g.sleutel }, t('bw.weg'))))), allesWissen('gesch')]
         : (aan ? el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.gesch'))) : null));
     }
+  }
+
+  /** Overzicht van alle markeringen (R 3, C 58–60): per beslissing, filter per kleur, export als citaten. */
+  async function tekenMarkeringen() {
+    const alles = await JE.opslag.alleMarkeringen();
+    const kleur = s.mkFilter || '';
+    const notities = s.inst.notitiesAan !== false && s.inst.beleid.notitiesToegestaan !== false;
+    const betekenis = (k) => JE.markeringen.betekenis(k, s.inst.markeerBetekenissen, t);
+    const groepen = Object.entries(alles).map(([ecli, v]) => ({ ecli, info: v.info, items: v.items.filter((m) => !kleur || m.kleur === kleur) }))
+      .filter((g) => g.items.length).sort((a, b) => Math.max(...b.items.map((m) => m.tijd)) - Math.max(...a.items.map((m) => m.tijd)));
+    const totaal = Object.values(alles).reduce((n, v) => n + v.items.length, 0);
+    const filter = el('div', { klasse: 'mk-filter', role: 'group', 'aria-label': t('mk.filter') },
+      el('button', { type: 'button', klasse: 'klein', data: { mkFilter: '' }, 'aria-pressed': String(!kleur) }, t('mk.alleKleuren')),
+      JE.markeringen.KLEUREN.map((k) => el('button', { type: 'button', klasse: 'klein', data: { mkFilter: k }, 'aria-pressed': String(kleur === k) },
+        el('span', { klasse: `mk-stip mk-${k}`, 'aria-hidden': 'true' }), ' ', betekenis(k))));
+    if (!totaal) { JE.vervang($('#paneelMark'), el('div', { klasse: 'bw-leeg' }, el('p', null, t('bw.leeg.mark')))); return; }
+    JE.vervang($('#paneelMark'), filter,
+      groepen.map((g) => el('section', { klasse: 'mk-groep' },
+        el('h3', { klasse: 'klein' }, g.info.url ? el('a', { href: JE.juportal.veiligeUrl(g.info.url), target: '_blank', rel: 'noopener noreferrer' }, mkReferentie(g.info, '')) : mkReferentie(g.info, '')),
+        el('ul', { klasse: 'lijst mk-items' }, g.items.map((m) => el('li', null,
+          el('span', { klasse: 'wat' },
+            el('span', null, el('span', { klasse: `mk-stip mk-${m.kleur}`, titel: betekenis(m.kleur), 'aria-label': betekenis(m.kleur) }), ' ', `“${m.exact.replace(/\s+/g, ' ').trim().slice(0, 400)}”`),
+            el('small', null, [betekenis(m.kleur), m.nr ? t('cit.punt', { nr: m.nr }) : '', m.taal].filter(Boolean).join(' · ')),
+            notities && m.notitie ? el('small', { klasse: 'mk-notitie-tekst' }, m.notitie) : null),
+          el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: g.ecli, mk: m.id } }, t('mk.kopieer')),
+          el('button', { type: 'button', klasse: 'klein', data: { mkWeg: g.ecli, mk: m.id } }, t('mk.verwijder'))))),
+        el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: g.ecli } }, t('mk.kopieerDeze')))),
+      el('div', { klasse: 'bw-onder' }, el('button', { type: 'button', klasse: 'klein', data: { mkKopieer: '*' } }, t('mk.kopieerAlleZicht'))));
+  }
+
+  function mkReferentie(info, nr) {
+    return JE.citaat.vanInfo(info, nr, { sjabloon: s.inst.citeerSjabloon, afkortingen: s.inst.afkortingen, taal: 'NL' }, (n) => t('cit.punt', { nr: n }));
+  }
+
+  async function kopieerMarkeringen(ecli, id, knopEl) {
+    const alles = await JE.opslag.alleMarkeringen();
+    const kleur = s.mkFilter || '';
+    const lijst = [];
+    for (const [e, v] of Object.entries(alles)) {
+      if (ecli !== '*' && e !== ecli) continue;
+      for (const m of v.items) if ((!id || m.id === id) && (id || !kleur || m.kleur === kleur)) lijst.push({ info: v.info, m });
+    }
+    if (!lijst.length) return;
+    const notities = s.inst.notitiesAan !== false && s.inst.beleid.notitiesToegestaan !== false;
+    const tekstC = JE.markeringen.alsCitaten(lijst, (info, nr) => mkReferentie(info, nr), { betekenis: (k) => JE.markeringen.betekenis(k, s.inst.markeerBetekenissen, t), metNotitie: notities });
+    await JE.citaat.kopieer(tekstC, lijst.length === 1 ? lijst[0].info.url : '');
+    const oud = knopEl.textContent;
+    knopEl.textContent = t('bewaard.gekopieerd');
+    setTimeout(() => { if (knopEl.isConnected) knopEl.textContent = oud; }, 2500);
   }
 
   /** Naam ter plekke wijzigen (Enter = bewaren, Esc = annuleren). */
@@ -1511,7 +1569,7 @@
     // Tabbladen in "Bewaard en geschiedenis": pijltjes links/rechts.
     $('#dlgBewaard .tabs').addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const tabs = ['zoek', 'besl', 'gesch'];
+      const tabs = ['zoek', 'besl', 'mark', 'gesch'];
       const i = tabs.indexOf(s.bwTab);
       openBewaard(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]);
     });
@@ -1682,6 +1740,18 @@
         if (el.dataset.zeker !== '1') { el.dataset.zeker = '1'; el.textContent = t('bw.zeker'); setTimeout(() => { if (el.isConnected) { el.dataset.zeker = ''; el.textContent = t('bw.allesWissen'); } }, 5000); return; }
         await JE.opslag.wisLijst({ zoek: 'bewaard', besl: 'bewaardeBeslissingen', gesch: 'geschiedenis' }[d.bwWis]);
         if (d.bwWis === 'besl') { s.bewaardeEcli.clear(); if (s.res) tekenResultaten(); }
+        tekenBewaard();
+      } else if (d.bwLater) {
+        await JE.opslag.zetLeesLater({ ecli: d.bwLater }, false);
+        tekenBewaard();
+      } else if (d.mkFilter !== undefined) {
+        s.mkFilter = d.mkFilter;
+        tekenBewaard();
+      } else if (d.mkKopieer) {
+        kopieerMarkeringen(d.mkKopieer, d.mk || '', el);
+      } else if (d.mkWeg) {
+        await JE.opslag.verwijderMarkering(d.mkWeg, d.mk);
+        toonMelding(t('mk.verwijderd'), 'ok', { duur: 3000 });
         tekenBewaard();
       } else if (d.bwGeschAan) {
         s.inst.geschiedenisBijhouden = true;

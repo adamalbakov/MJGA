@@ -273,6 +273,34 @@
     const citFeit = await citatenIn('beslissing-feitenrechter.html');
     waar('citaten feitenrechter: "de afgifte van een afschrift van de akte …"', citFeit.some((c) => /^"de afgifte van een afschrift van de akte/.test(c)), JSON.stringify(citFeit));
 
+    // ------------------------------------------------------------ R 3: markeringen (verankering, export)
+    const MK = JE.markeringen;
+    const mkTekst = 'Het middel faalt. Het middel faalt naar recht, want de belasting is verschuldigd. Het middel faalt opnieuw.';
+    const tweede = mkTekst.indexOf('Het middel faalt', 5);
+    const anker2 = MK.anker(mkTekst, tweede, tweede + 'Het middel faalt'.length);
+    gelijk('markeringen: tweede van drie gelijke zinnen teruggevonden via prefix/suffix', MK.zoek(mkTekst, anker2), [tweede, tweede + 16]);
+    gelijk('markeringen: ook na extra tekst ervoor', MK.zoek('Inleiding. ' + mkTekst, anker2), [tweede + 11, tweede + 27]);
+    gelijk('markeringen: andere witruimte', MK.zoek('Het  middel\nfaalt naar recht', { exact: 'middel faalt naar', prefix: '', suffix: '' }), [5, 22]);
+    gelijk('markeringen: niet gevonden → null', MK.zoek(mkTekst, { exact: 'bestaat niet', prefix: '', suffix: '' }), null);
+    gelijk('markeringen: overlap weg (eerste wint)', MK.zonderOverlap([[5, 10], [0, 6], [12, 14]]).map((r) => r.slice(0, 2)), [[0, 6], [12, 14]]);
+    gelijk('markeringen: ongeldige kleur geweigerd', MK.schoon({ kleur: 'oranje', exact: 'x y' }), null);
+    const mkS = MK.schoon({ id: 'abc123', kleur: 'geel', exact: 'tekst', prefix: 'p'.repeat(100), nr: '<b>', taal: 'XX', notitie: 5 });
+    gelijk('markeringen: zuiveren (prefix ingekort, nr/taal/notitie gecontroleerd)', [mkS.prefix.length, mkS.nr, mkS.taal, mkS.notitie], [32, '', 'NL', '']);
+    gelijk('markeringen: back-up met vreemde sleutels en links gezuiverd', Object.keys(MK.schoonAlles({ 'ECLI:BE:CASS:2020:ARR.20200605.1F.3': { info: { url: 'javascript:alert(1)' }, items: [{ kleur: 'rood', exact: 'abc' }] }, '__proto__': { items: [] }, 'x': {} })), ['ECLI:BE:CASS:2020:ARR.20200605.1F.3']);
+    gelijk('markeringen: link in info alleen naar Juportal', MK.schoonInfo({ url: 'https://evil.example/' }).url, '');
+    const tNL = (k) => JE.t(k);
+    gelijk('markeringen: export als citaat met referentie en nummer',
+      MK.alsCitaten([{ info: { rechtscollege: 'Hof van Cassatie', datum: '2020-06-05', rolnummer: 'C.19.0550.F' }, m: MK.schoon({ kleur: 'geel', exact: 'Het  middel\nfaalt.', nr: '5', notitie: 'kern' }) }],
+        (info, nr) => JE.citaat.vanInfo(info, nr, {}, (n) => `punt ${n}`), { betekenis: (k) => MK.betekenis(k, {}, tNL) }),
+      '“Het middel faalt.” (Cass. 5 juni 2020, C.19.0550.F, punt 5.)\n[Kernoverweging] kern');
+    gelijk('markeringen: eigen betekenis gaat voor', MK.betekenis('rood', { rood: 'Tegen de fiscus' }, tNL), 'Tegen de fiscus');
+
+    // ------------------------------------------------------------ R 17: links naar andere bronnen
+    gelijk('links: Kamerstuk 54-2864/001 → pdf (vastgesteld patroon)', JE.links.kamerStuk('54', '2864', '001').url, 'https://www.dekamer.be/FLWB/PDF/54/2864/54K2864001.pdf');
+    gelijk('links: Kamerstuk met nummer van 3 cijfers → geen link (niet vastgesteld)', JE.links.kamerStuk('55', '123', '001'), null);
+    gelijk('links: HvJ C-123/45 → zoeklink', JE.links.hvj('C-123/45'), { url: 'https://curia.europa.eu/juris/liste.jsf?num=C-123/45', soort: 'zoeklink' });
+    gelijk('links: EHRM-nummer ongeldig → geen link', JE.links.ehrm('12a/45'), null);
+
     // ------------------------------------------------------------ B 51 / B 147: taalversies en uitlijning
     const tVert = JE.juportal.leesTekst(await pagina('beslissing-cassatie-nl-vertaling.html'));
     const tv = (bestand, taal) => pagina(bestand).then((d) => JE.juportal.taalversies(JE.juportal.leesBeslissing(d), taal));

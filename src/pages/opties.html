@@ -76,6 +76,21 @@
       <div class="knoppen"><button type="button" id="knopLezenBewaar" class="primair" data-t="opt.bewaren">Bewaren</button></div>
     </section>
 
+    <section class="paneel" aria-labelledby="h-mk">
+      <h2 id="h-mk" data-t="opt.mk">Markeringen en notities</h2>
+      <p class="hint" data-t="opt.mkUitleg">Selecteer tekst in een beslissing en kies een kleur. Hier kies je wat elke kleur betekent. Alles blijft in deze browser.</p>
+      <div id="mkBetekenissen" class="mk-instellingen"></div>
+      <label class="rij"><input type="checkbox" id="notitiesAan"> <span data-t="opt.notitiesAan">Notities bij markeringen toestaan</span></label>
+      <p class="let-op-tekst" data-t="opt.notitiesLet">Schrijf in notities geen namen of gegevens van belastingplichtigen (beroepsgeheim). Zet je notities uit, dan worden de bestaande notities gewist; de markeringen blijven.</p>
+      <div class="knoppen"><button type="button" id="knopMkBewaar" class="primair" data-t="opt.bewaren">Bewaren</button></div>
+      <h3 class="klein mt4" data-t="opt.mkBackup">Back-up</h3>
+      <p class="hint" data-t="opt.mkBackupUitleg">Bewaar je markeringen en notities als bestand, of zet een eerder bewaard bestand terug (bestaande markeringen blijven, gelijke markeringen worden vervangen).</p>
+      <div class="knoppen">
+        <button type="button" id="knopMkExport" data-t="opt.mkExport">Markeringen bewaren als bestand</button>
+        <label class="knoplink"><span data-t="opt.mkImport">Bestand terugzetten…</span> <input type="file" id="mkImport" accept=".json,application/json" class="verborgen-invoer"></label>
+      </div>
+    </section>
+
     <section class="paneel" aria-labelledby="h-afk">
       <h2 id="h-afk" data-t="opt.afk">Afkortingen van rechtscolleges</h2>
       <p class="let-op-tekst" data-t="opt.afkLetop">Voorstel, na te kijken. Alleen "Cass." komt uit jouw citeervoorbeeld; de andere afkortingen zijn een voorstel. Vul je eigen afkorting in om het voorstel te vervangen.</p>
@@ -138,6 +153,7 @@
   <script src="../shared/teksten.js"></script>
   <script src="../shared/patronen.js"></script>
   <script src="../shared/citaat.js"></script>
+  <script src="../shared/markeringen.js"></script>
   <script src="../shared/opslag.js"></script>
   <script src="opties.js"></script>
 </body>

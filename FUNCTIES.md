@@ -511,15 +511,15 @@ uit). Status: ✔ = gebouwd.
   Juportal-syntaxis (eerst live testen), uitleg in gewone taal tijdens het typen, zoekhulp met
   invulvakken, controle met verbetervoorstel, gewicht per woord (> <), zoeken binnen de resultaten;
   NL↔FR-woordenlijst (A1 10) naar voren gehaald.
-- R 3. Markeren met kleuren en eigen betekenis, notitie per markering, per ECLI bewaard en robuust
+- R 3. ✔ Markeren met kleuren en eigen betekenis, notitie per markering, per ECLI bewaard en robuust
   verankerd, ook in tweetalige weergave en naast de conclusie, overzicht, export als citaten (C 55–60).
 - R 4. Offline bibliotheek (IndexedDB) met volledige tekst, automatisch geordend met vaste regels,
   zelf herschikken ("handmatig" wordt onthouden), doorzoekbaar, export/back-up, ongedaan maken (F 73–74).
-- R 5. Marges en tekstbreedte in de leesweergave (schuifregelaar + snelkeuzes, marges, ruimte tussen
+- R 5. ✔ Marges en tekstbreedte in de leesweergave (schuifregelaar + snelkeuzes, marges, ruimte tussen
   alinea's), overal toegepast.
 - R 6. Meerdere resultaten selecteren en downloaden (zip met vaste namen of één gebundelde pdf met
   inhoudstafel), volgens de regels van L 107–112.
-- R 7. Citaten cursiveren in beslissingen (alle soorten aanhalingstekens, geneste citaten,
+- R 7. ✔ Citaten cursiveren in beslissingen (alle soorten aanhalingstekens, geneste citaten,
   citaatblokken; apostroffen uitgesloten), uitschakelbaar.
 - R 8. ✔ Fiches uitgeklapt in de resultaten: kleinere, zachtere tekst met lichte tint, label
   "Fiche n", trefwoorden als grijze labels, lange fiches na ±4 regels afgekapt met "Meer lezen",
@@ -529,7 +529,7 @@ uit). Status: ✔ = gebouwd.
 - R 10. Fiscale wetsartikelen naar Fisconetplus (sectie Q) via een klein menu, optionele bron.
 - R 11. ✔ Zoekpaneel volgens variant A (meegroeiend zoekveld, knoppen voor operatoren, uitleg, ster
   om te bewaren, periode als schakelaar, actieve filters als labels, onderdelen met samenvatting).
-- R 12. Conclusie van het OM: knop bovenaan, één keer nagaan of ze bestaat, "Arrest en conclusie
+- R 12. ✔ Conclusie van het OM: knop bovenaan, één keer nagaan of ze bestaat, "Arrest en conclusie
   naast elkaar" (eigen inhoudstafels, apart scrollen, omwisselbaar, op smal scherm tabbladen).
 - R 13. Frans even volwaardig: Franse citeerwijze en afkortingen (voorstel, na te kijken),
   herkenning van alle Franstalige rechtscolleges, alles getest op Franse fixtures.
@@ -538,11 +538,11 @@ uit). Status: ✔ = gebouwd.
   geschiedenis blijft standaard uit, met melding en knop "Geschiedenis aanzetten".
 - R 16. ✔ Sneller zoeken: contextmenu "Zoek in MJGA", trefwoord in de adresbalk, "Meer zoals dit",
   sneltoets.
-- R 17. Lezen: verwijzingen klikbaar (rechtstreekse link of zoeklink, nooit een gok), afkortingen
+- R 17. ✔ Lezen: verwijzingen klikbaar (rechtstreekse link of zoeklink, nooit een gok), afkortingen
   uitgelegd, leesplaats en "Lees later", focusmodus, twee beslissingen naast elkaar.
 - R 18. Rechtsleer naar het open-access-archief van KU Leuven (optionele bron, gecachet), anders
   zoeklink.
-- R 19. Preciezer citeren: randnummers en overwegingen; Grondwettelijk Hof A- en B-paragrafen.
+- R 19. ✔ Preciezer citeren: randnummers en overwegingen; Grondwettelijk Hof A- en B-paragrafen.
 - R 20. "Nieuw op Juportal" (vervangt E 71): laatst ingevoerde beslissingen, filters, gelezen
   markeren, één zoekopdracht per dag, gecachet.
 - R 21. Afdrukweergave met marges, markeringen, cursieve citaten en referentie in de voettekst.

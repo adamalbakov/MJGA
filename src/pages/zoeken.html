@@ -324,10 +324,12 @@
     <div class="tabs" role="tablist" aria-labelledby="dlgBewaardTitel">
       <button type="button" role="tab" id="tabZoek" data-tab="zoek" aria-controls="paneelZoek" aria-selected="true" data-t="bw.tab.zoek">Zoekopdrachten</button>
       <button type="button" role="tab" id="tabBesl" data-tab="besl" aria-controls="paneelBesl" aria-selected="false" tabindex="-1" data-t="bw.tab.besl">Beslissingen</button>
+      <button type="button" role="tab" id="tabMark" data-tab="mark" aria-controls="paneelMark" aria-selected="false" tabindex="-1" data-t="bw.tab.mark">Markeringen</button>
       <button type="button" role="tab" id="tabGesch" data-tab="gesch" aria-controls="paneelGesch" aria-selected="false" tabindex="-1" data-t="bw.tab.gesch">Geschiedenis</button>
     </div>
     <div role="tabpanel" id="paneelZoek" class="tabpaneel" aria-labelledby="tabZoek" tabindex="0"></div>
     <div role="tabpanel" id="paneelBesl" class="tabpaneel" aria-labelledby="tabBesl" tabindex="0" hidden></div>
+    <div role="tabpanel" id="paneelMark" class="tabpaneel" aria-labelledby="tabMark" tabindex="0" hidden></div>
     <div role="tabpanel" id="paneelGesch" class="tabpaneel" aria-labelledby="tabGesch" tabindex="0" hidden></div>
     <form method="dialog" class="onderaan"><button data-t="sluiten">Sluiten</button></form>
   </dialog>
@@ -369,6 +371,7 @@
   <script src="../data/woordenlijst.js"></script>
   <script src="../shared/zoekvraag.js"></script>
   <script src="../shared/citaat.js"></script>
+  <script src="../shared/markeringen.js"></script>
   <script src="../shared/opslag.js"></script>
   <script src="keuzelijst.js"></script>
   <script src="wetboeklijst.js"></script>
